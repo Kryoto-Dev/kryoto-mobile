@@ -1,20 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar, ProfileLink, TeamName } from '@/mobile/identity'
-import { Check, ChevronRight, Copy, ExternalLink, MapPin, QrCode } from '@/ui/pixel-icons'
+import { Bell, Check, Copy, Diamond, ExternalLink, Library, MapPin, PenLine, Settings as SettingsIcon } from '@/ui/pixel-icons'
 import { Button, Caption, Section, Stat, Tag } from '@/ui'
 import { cn } from '@/lib/utils'
-import { isTauri } from '@/lib/bridge'
 import { formatPlaytime } from '@/lib/format'
 import { STATUS_LABEL, STATUSES, isPlayStatus } from '@/hooks/useSaved'
-import { anchorId } from '@/lib/setting-anchor'
-import { API, openExternal, parseSignInCode, profile as loadProfile, siteUrl, type AccountProfile } from '@/mobile/auth'
+import { API, openExternal, profile as loadProfile, siteUrl, type AccountProfile } from '@/mobile/auth'
 import { savedLibrary, type SavedCounts, type SavedEntry } from '@/mobile/catalog'
-import { AdultArtSetting, useHideAdult, withoutAdult } from '@/mobile/adult'
+import { useHideAdult, withoutAdult } from '@/mobile/adult'
 import { useApp } from '@/mobile/context'
-import { RemoteConsentCard } from '@/mobile/remote'
-import { Block, Note, Poster, Strip, TopInset } from '@/mobile/parts'
+import { Block, LinkRow, Note, Poster, Strip, TopInset } from '@/mobile/parts'
 import { Badges } from '@/mobile/badges'
-import { ScanCancelled, scanQr } from '@/mobile/scan'
 import { EmojiGlyph } from '@/rich/EmojiGlyph'
 import { RichText } from '@/rich/RichText'
 
@@ -35,21 +31,12 @@ function Covers({ entries, onOpen }: { entries: SavedEntry[]; onOpen: (slug: str
   )
 }
 
-function LinkRow({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="kryo-radius flex items-center justify-between border border-border bg-card px-4 py-3 text-left text-xs text-foreground">
-      {label}
-      <ChevronRight className="size-4 text-muted-foreground" />
-    </button>
-  )
-}
-
 const updatedMs = (e: SavedEntry) => Date.parse(e.updatedAt ?? '') || 0
 
-/** Profile: the account, what you have played on the PC, and the PC link. */
+/** Profile: who you are, your lists and play time, then Notifications, Settings and Sign out. */
 export function Profile() {
-  const { token, me, signedIn, signIn, signOut, links, setLinks, link, push, toast, fail } = useApp()
-  const { snapshot, state, route } = link
+  const { token, me, signedIn, signIn, signOut, links, link, push, toast, fail, unread } = useApp()
+  const { snapshot } = link
   const [counts, setCounts] = useState<Partial<SavedCounts> | null>(null)
   const [entries, setEntries] = useState<SavedEntry[]>([])
   const [copied, setCopied] = useState(false)
@@ -97,19 +84,7 @@ export function Profile() {
   const hideAdult = useHideAdult()
   const recent = useMemo(() => withoutAdult([...entries], hideAdult).sort((a, b) => updatedMs(b) - updatedMs(a)).filter((e) => isPlayStatus(e.status)).slice(0, 8), [entries, hideAdult])
 
-  const linked = !!(links.lan || links.relay)
   const pcName = links.lan?.name || links.relay?.name || ''
-  // What the last answer actually came through; before the first one, what is set up.
-  const how =
-    state === 'offline'
-      ? 'Not connected right now'
-      : route === 'lan'
-        ? 'Local: on this Wi-Fi'
-        : route === 'relay'
-          ? 'Remote: through kryo.to'
-          : links.lan
-            ? 'Local: on this Wi-Fi'
-            : 'Remote: through kryo.to'
 
   // Who this is: the signed-in account, else whoever is signed in on the linked PC.
   const pc = snapshot?.profile ?? null
@@ -145,19 +120,6 @@ export function Profile() {
         kryos: prof ? prof.kryos : (account.kryos?.balance ?? null),
       }
     : null
-
-  const scanSignIn = async () => {
-    try {
-      const code = parseSignInCode(await scanQr())
-      if (!code) {
-        toast('That is not a kryo.to sign-in code. Scan the QR code under Sign in with your phone on kryo.to.')
-        return
-      }
-      push({ kind: 'approve', code })
-    } catch (e) {
-      if (!(e instanceof ScanCancelled)) toast(e instanceof Error ? e.message : String(e))
-    }
-  }
 
   const copyName = (text: string) => {
     navigator.clipboard.writeText(text).then(() => toast(`Copied ${text}`)).catch(() => {})
@@ -299,27 +261,27 @@ export function Profile() {
 
         {signedIn ? (
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => push({ kind: 'collections' })}>
-              Collections
-            </Button>
-            <Button size="sm" onClick={() => open(`${API}/settings#profile`)}>
+            <Button size="sm" onClick={() => push({ kind: 'editProfile' })}>
+              <PenLine className="size-3.5" aria-hidden />
               Edit profile
             </Button>
-            <Button size="sm" onClick={() => open(`${API}/perks`)}>
-              Perks
+            <Button size="sm" onClick={() => push({ kind: 'collections' })}>
+              <Library className="size-3.5" aria-hidden />
+              Collections
             </Button>
-            <Button size="sm" onClick={() => open(`${API}/settings`)}>
-              Settings
+            {/* Perks live on kryo.to: the mark says the button leaves the app. */}
+            <Button size="sm" onClick={() => open(`${API}/perks`)}>
+              <Diamond className="size-3.5" aria-hidden />
+              Perks
+              <ExternalLink className="size-3" aria-label="Opens kryo.to" />
             </Button>
           </div>
         ) : null}
 
-        <Section title="Adult games">
-          <AdultArtSetting />
-        </Section>
-
-        <LinkRow label="Notifications & updates" onClick={() => push({ kind: 'notifications' })} />
-        <LinkRow label="Help and support tickets" onClick={() => open(`${API}/support`)} />
+        <div className="grid gap-2">
+          {signedIn ? <LinkRow icon={<Bell />} label="Notifications" badge={unread} onClick={() => push({ kind: 'notifications' })} /> : null}
+          <LinkRow icon={<SettingsIcon />} label="Settings" hint="This phone, your PC and Remote, chat, your kryo.to account." onClick={() => push({ kind: 'settings' })} />
+        </div>
 
         {cells.some(([, value]) => value > 0) ? (
           <div className="kryo-radius grid grid-cols-3 gap-px overflow-hidden border border-border bg-border">
@@ -335,7 +297,7 @@ export function Profile() {
         {recent.length ? (
           <Section title="Recently updated">
             <Covers entries={recent} onOpen={(slug) => push({ kind: 'game', slug })} />
-            <LinkRow label="Manage my library" onClick={() => open(`${API}/library`)} />
+            <LinkRow label="Manage my lists on kryo.to" external onClick={() => open(`${API}/library`)} />
           </Section>
         ) : null}
 
@@ -362,56 +324,6 @@ export function Profile() {
               ) : null}
           </Section>
         ) : null}
-
-        {signedIn && isTauri() ? (
-          <Section title="Sign in on another device">
-            <Note>On kryo.to's sign-in page, choose Sign in with your phone and scan its QR code here. Works for Kryoto Desktop too.</Note>
-            <Button onClick={() => void scanSignIn()}>
-              <QrCode className="size-4" />
-              Scan a sign-in code
-            </Button>
-          </Section>
-        ) : null}
-
-        <Section title="Your PC">
-          <Block>
-            {linked ? (
-              <>
-                <div className="grid gap-0.5">
-                  <span className="text-xs font-bold text-foreground">{pcName || 'Your PC'}</span>
-                  <Caption>{how}</Caption>
-                </div>
-                <div className="flex gap-2">
-                  <Button size="sm" onClick={() => push({ kind: 'connect' })}>
-                    Re-pair
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() => {
-                      setLinks({})
-                      toast(`Forgot ${pcName || 'your PC'}.`, { undo: () => setLinks(links) })
-                    }}
-                  >
-                    Forget PC
-                  </Button>
-                </div>
-              </>
-            ) : (
-              <>
-                <Note>No PC is connected.</Note>
-                <Button size="sm" onClick={() => push({ kind: 'connect' })}>
-                  Connect a PC
-                </Button>
-              </>
-            )}
-            {signedIn ? (
-              <div id={anchorId('remote')} className="border-t border-border pt-3">
-                <RemoteConsentCard compact />
-              </div>
-            ) : null}
-          </Block>
-        </Section>
 
         {signedIn ? (
           <Button size="sm" variant="danger" onClick={signOut}>

@@ -4,6 +4,7 @@ import { friendName, useFriends } from '@/hooks/useFriends'
 import { useSocialBadge } from '@/hooks/useSocialBadge'
 import { CallOverlay } from '@/friends/CallOverlay'
 import { FriendsPage } from '@/friends/FriendsPage'
+import { ChatSettingsPanel } from '@/friends/ChatSettings'
 import { on, useWebBackend } from '@/lib/bridge'
 import { nameThisDevice, startActiveBeacon, useChatStatus, type ChatMessage } from '@/lib/chat'
 import { API, openExternal, siteUrl, type Me } from '@/mobile/auth'
@@ -85,6 +86,19 @@ export function ChatsTab({ onConversation }: { onConversation: (close: (() => vo
       onConversation={onConversation}
     />
   )
+}
+
+/**
+ * Settings > Friends & chat > Chat and calls: the same panel as the friends
+ * list's gear (src/friends/ChatSettings.tsx), on a page of its own. It needs
+ * the engine, so opening it starts chat on this phone as the Chats tab does.
+ */
+export function ChatSettingsScreen() {
+  const { token, me, fail } = useApp()
+  const account = useMemo(() => (me ? accountOf(me) : null), [me])
+  if (!token || !me?.id || !account) return null
+  install(token, me.id, () => void fail(new Error('Signed out.')))
+  return <ChatSettingsPanel available={!!account.chat} calls={!!account.voice} />
 }
 
 /**

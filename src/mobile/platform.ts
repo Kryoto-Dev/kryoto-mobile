@@ -47,7 +47,7 @@ export function useMobileNotifications(token: string | null, links: Links, snaps
   const config = JSON.stringify({ api: API, token, ...links, prefs })
   useEffect(() => {
     if (!isTauri()) return
-    void mobileAction('configure', { config }).catch(() => toast('Could not save Android notification settings. Open Notifications to try again.'))
+    void mobileAction('configure', { config }).catch(() => toast('Could not save Android notification settings. Try again in Settings, Notifications on this phone.'))
   }, [config, toast])
   useEffect(() => {
     if (!isTauri() || !token || !Object.values(prefs).some(Boolean)) return

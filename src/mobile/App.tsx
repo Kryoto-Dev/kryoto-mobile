@@ -20,7 +20,10 @@ import {
 } from '@/mobile/auth'
 import { App as AppContextProvider, type AppContext, type Page, type ToastOptions } from '@/mobile/context'
 import { CollectionPage, CollectionsPage } from '@/mobile/Collections'
-import { revealSetting, type MobileSetting } from '@/mobile/settings-links'
+import { revealSetting, SETTING_PLACE, type MobileSetting } from '@/mobile/settings-links'
+import { SettingsPage } from '@/mobile/Settings'
+import { EditProfile } from '@/mobile/account/EditProfile'
+import { openCount } from '@/mobile/Downloads'
 import { GamePage } from '@/mobile/GamePage'
 import { remoteConsent, setRemoteConsent, useLibraryLink } from '@/mobile/link'
 import { ConnectPage, Library, LibraryGamePage } from '@/mobile/Library'
@@ -29,7 +32,7 @@ import { API, socialOn } from '@/mobile/auth'
 import { syncEmojiUsage } from '@/rich/emoji-usage'
 import { Profile } from '@/mobile/Profile'
 import { clock } from '@/mobile/format'
-import { Block, Note, Toast, type ToastMessage } from '@/mobile/parts'
+import { Block, CountBadge, Note, Toast, type ToastMessage } from '@/mobile/parts'
 import { applyLook } from '@/mobile/look'
 import { followAccount } from '@/mobile/adult'
 import { store, type Links } from '@/mobile/storage'
@@ -48,12 +51,23 @@ import { PreviewReportButton } from '@/mobile/PreviewReport'
 type Phase = 'splash' | 'welcome' | 'main'
 type Tab = 'store' | 'library' | 'chats' | 'profile'
 
+/** What a tab's count means, for screen readers. */
+const BADGE_LABEL: Partial<Record<Tab, (n: number) => string>> = {
+  chats: (n) => `${n} unread`,
+  library: (n) => `${n} ${n === 1 ? 'download' : 'downloads'} running`,
+  profile: (n) => `${n} new ${n === 1 ? 'notification' : 'notifications'}`,
+}
+
+/** The tabs, named as across Kryoto: Browse is the catalog, Library your games, Friends & chat the people. */
 const ALL_TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: 'store', label: 'Store', icon: <StoreIcon className="size-3.5" /> },
-  { id: 'library', label: 'Library', icon: <LibraryIcon className="size-3.5" /> },
-  { id: 'chats', label: 'Chats', icon: <MessageSquare className="size-3.5" /> },
-  { id: 'profile', label: 'Profile', icon: <User className="size-3.5" /> },
+  { id: 'store', label: 'Browse', icon: <StoreIcon className="size-3.5 shrink-0" /> },
+  { id: 'library', label: 'Library', icon: <LibraryIcon className="size-3.5 shrink-0" /> },
+  { id: 'chats', label: 'Friends & chat', icon: <MessageSquare className="size-3.5 shrink-0" /> },
+  { id: 'profile', label: 'Profile', icon: <User className="size-3.5 shrink-0" /> },
 ]
+
+/** How often the unread count is asked for while the app is open. */
+const UNREAD_POLL_MS = 60_000
 
 export function App() {
   const [phase, setPhase] = useState<Phase>('splash')
@@ -220,6 +234,38 @@ export function App() {
     }
   }, [token, signedOut, fail])
 
+  const reloadMe = useCallback(async () => {
+    const t = tokenRef.current
+    if (!t) return
+    const user = await loadMe(t)
+    if (user) setMe(user)
+    else signedOut()
+  }, [signedOut])
+
+  // Unread kryo.to notifications, for the Profile tab's badge and its Notifications row.
+  const [unread, setUnread] = useState(0)
+  useEffect(() => {
+    if (!token) {
+      setUnread(0)
+      return
+    }
+    let current = true
+    const ask = () => {
+      if (document.visibilityState !== 'visible') return
+      void request<{ unreadCount?: number }>(`${API}/api/notifications?limit=1`, { token, timeoutMs: 8_000 })
+        .then(({ json }) => current && typeof json.unreadCount === 'number' && setUnread(json.unreadCount))
+        .catch(() => {})
+    }
+    ask()
+    const timer = window.setInterval(ask, UNREAD_POLL_MS)
+    document.addEventListener('visibilitychange', ask)
+    return () => {
+      current = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', ask)
+    }
+  }, [token])
+
   // Android's back button is `history.back()`: one pushed page per history
   // entry, and one for the sign-in screen, so Back closes it rather than the app.
   const signingRef = useRef(false)
@@ -295,9 +341,37 @@ export function App() {
     if (next === 'chats') setChatOpened(true)
   }
   openSettingRef.current = (where: MobileSetting) => {
+    const place = SETTING_PLACE[where]
+    const go = () => {
+      push({ kind: 'settings' })
+      if (place.section) push({ kind: 'settings', section: place.section })
+      revealSetting(place.anchor)
+    }
+    // Opening the tab takes the open pages off through history: Settings goes on once that has happened.
+    const deep = depth.current > 0
     openTab('profile')
-    revealSetting(where)
+    if (deep) window.addEventListener('popstate', () => window.setTimeout(go, 0), { once: true })
+    else go()
   }
+
+  // Download pressed with no PC linked: Connect opens over the game's page; once a PC
+  // is connected (Connect goes back by itself), the download goes, and the game's
+  // page is where the player is. Backing out of Connect drops it.
+  const [pendingSend, setPendingSend] = useState<string | null>(null)
+  const connectThenSend = useCallback(
+    (slug: string) => {
+      setPendingSend(slug)
+      push({ kind: 'connect', send: slug })
+    },
+    [push],
+  )
+  const connected = !!(liveLinks.lan || liveLinks.relay)
+  useEffect(() => {
+    if (!pendingSend || stack.some((p) => p.kind === 'connect')) return
+    const slug = pendingSend
+    setPendingSend(null)
+    if (connected) void link.download(slug)
+  }, [pendingSend, stack, connected, link])
 
   const context = useMemo<AppContext>(
     () => ({
@@ -322,11 +396,21 @@ export function App() {
       remote,
       setRemote: saveRemote,
       remoteWasOff: remoteOff,
+      reloadMe,
+      unread,
+      setUnread,
+      connectThenSend,
     }),
-    [token, me, links, setLinks, link, push, back, toast, fail, openSignIn, remote, saveRemote, remoteOff],
+    [token, me, links, setLinks, link, push, back, toast, fail, openSignIn, remote, saveRemote, remoteOff, reloadMe, unread, connectThenSend],
   )
 
   const page = stack[stack.length - 1]
+  // What waits behind each tab: messages, downloads running on the PC, unread notifications.
+  const badges: Partial<Record<Tab, number>> = {
+    chats: chatUnread,
+    library: openCount(link.snapshot?.downloads ?? []),
+    profile: unread,
+  }
   return (
     <AppContextProvider.Provider value={context}>
       <main className="relative h-full overflow-hidden bg-background text-foreground">
@@ -395,8 +479,12 @@ export function App() {
                   <CollectionsPage />
                 ) : page.kind === 'collection' ? (
                   <CollectionPage id={page.id} />
+                ) : page.kind === 'settings' ? (
+                  <SettingsPage section={page.section} />
+                ) : page.kind === 'editProfile' ? (
+                  <EditProfile />
                 ) : (
-                  <ConnectPage />
+                  <ConnectPage sending={!!page.send} />
                 )}
               </div>
             ) : null}
@@ -425,10 +513,9 @@ export function App() {
                     )}
                   >
                     {t.icon}
-                    {t.label}
-                    {t.id === 'chats' && chatUnread ? (
-                      <span className="kryo-pill grid h-4 min-w-4 place-items-center bg-destructive px-1 text-[9px] tabular-nums tracking-normal text-destructive-foreground">{chatUnread > 99 ? '99+' : chatUnread}</span>
-                    ) : null}
+                    <span className="min-w-0 leading-tight">{t.label}</span>
+                    {/* Over the corner, so a count never pushes the name onto two lines. */}
+                    {badges[t.id] ? <CountBadge count={badges[t.id]!} label={BADGE_LABEL[t.id]?.(badges[t.id]!)} className="absolute right-0.5 top-0.5" /> : null}
                   </button>
                 ))}
               </div>

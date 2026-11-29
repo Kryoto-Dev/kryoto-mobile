@@ -11,13 +11,32 @@ export type ToastOptions = {
   setting?: MobileSetting
 }
 
-/** Where a push goes: a catalog game, a game on the PC, the pairing screen, or approving another device's sign-in. */
-export type Page = { kind: 'game'; slug: string } | { kind: 'lib'; id: string } | { kind: 'connect' } | { kind: 'notifications' } | { kind: 'approve'; code: string } | { kind: 'collections' } | { kind: 'collection'; id: string }
+/**
+ * The pages inside Settings (src/mobile/Settings.tsx): this phone's
+ * notifications, chat and calls, and the kryo.to account's own pages
+ * (src/mobile/account/settings).
+ */
+export type SettingsSection = 'phone' | 'chat' | 'account' | 'appearance' | 'notifications' | 'security' | 'donations'
+
+/** Where a push goes: a catalog game, a game on the PC, the pairing screen, approving another device's sign-in, Settings, or an account screen. */
+export type Page =
+  | { kind: 'game'; slug: string }
+  | { kind: 'lib'; id: string }
+  /** `send`: a game to send to the PC once it is connected (Download with no PC linked). */
+  | { kind: 'connect'; send?: string }
+  | { kind: 'notifications' }
+  | { kind: 'approve'; code: string }
+  | { kind: 'collections' }
+  | { kind: 'collection'; id: string }
+  | { kind: 'settings'; section?: SettingsSection }
+  | { kind: 'editProfile' }
 
 export interface AppContext {
   token: string | null
   /** The signed-in account, once loaded. */
   me: Me | null
+  /** Fetch the signed-in account again (after a save changed it). */
+  reloadMe(): Promise<void>
   /** Signed in or not, loaded or not. */
   signedIn: boolean
   links: Links
@@ -37,6 +56,15 @@ export interface AppContext {
   setRemote(enabled: boolean): Promise<void>
   /** kryo.to said Remote is off: follow it here, without saving anything. */
   remoteWasOff(): void
+  /** Unread kryo.to notifications, for the badges; 0 signed out. */
+  unread: number
+  /** The notifications page read or marked some: the badges follow at once. */
+  setUnread(count: number): void
+  /**
+   * Download pressed with no PC linked: Connect opens, and once a PC is
+   * connected the player is back on the game's page and the download is sent.
+   */
+  connectThenSend(slug: string): void
 }
 
 export const App = createContext<AppContext | null>(null)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, ArrowRight, Play, Square } from '@/ui/pixel-icons'
+import { ArrowLeft, ArrowRight, ChevronRight, ExternalLink, Play, Square } from '@/ui/pixel-icons'
 import { AsciiBar, Button, Caption, IconButton, Label } from '@/ui'
 import { cn } from '@/lib/utils'
 import { useShowAdult } from '@/mobile/adult'
@@ -38,7 +38,7 @@ export function Poster({ src, title, nsfw, ratio = 'aspect-[2/3]', className }: 
 }
 
 /** A filter or choice pill: the white one is selected. */
-export function Chip({ active, onClick, children }: { active?: boolean; onClick: () => void; children: ReactNode }) {
+export function Chip({ active, onClick, icon, children }: { active?: boolean; onClick: () => void; icon?: ReactNode; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -46,11 +46,45 @@ export function Chip({ active, onClick, children }: { active?: boolean; onClick:
       aria-pressed={active}
       className={cn(
         'kryo-pill h-8 shrink-0 whitespace-nowrap border px-3.5 text-[11px] font-bold uppercase tracking-wider transition-colors',
+        icon && 'inline-flex items-center gap-1.5',
         active ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground',
       )}
     >
+      {icon}
       {children}
     </button>
+  )
+}
+
+/**
+ * A row that opens a page: here (a chevron), or on kryo.to in the browser
+ * (`external`: the external-link mark, so leaving the app is never a surprise).
+ * `badge` counts what waits there.
+ */
+export function LinkRow({ label, hint, onClick, external, badge, icon }: { label: ReactNode; hint?: ReactNode; onClick: () => void; external?: boolean; badge?: number; icon?: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="kryo-radius flex w-full items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-left text-xs text-foreground">
+      <span className="flex min-w-0 items-center gap-2.5">
+        {icon ? <span className="shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span> : null}
+        <span className="grid min-w-0 gap-0.5">
+          <span className="[overflow-wrap:anywhere]">{label}</span>
+          {hint ? <span className="text-[11px] leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{hint}</span> : null}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        {badge ? <CountBadge count={badge} label={`${badge} new`} /> : null}
+        {external ? <ExternalLink aria-label="Opens kryo.to" className="size-4 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
+      </span>
+    </button>
+  )
+}
+
+/** A count over a tab or a row: unread messages and notifications, downloads running. */
+export function CountBadge({ count, label, className }: { count: number; label?: string; className?: string }) {
+  return (
+    <span aria-label={label} className={cn('kryo-pill grid h-4 min-w-4 place-items-center bg-destructive px-1 text-[9px] font-bold tabular-nums tracking-normal text-destructive-foreground', className)}>
+      {count > 99 ? '99+' : count}
+    </span>
   )
 }
 

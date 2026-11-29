@@ -38,6 +38,31 @@ export type Me = {
   features?: Partial<Record<string, boolean>> | null
   /** Whether Remote is on for the account (kryo.to lib/remote-consent.ts). Missing is off. */
   remote?: RemoteConsent | null
+  // What the account's own settings show and edit (Settings > Account, Edit profile).
+  email?: string | null
+  emailVerifiedAt?: string | null
+  hasPassword?: boolean
+  isProfilePublic?: boolean
+  isLibraryPublic?: boolean
+  isAnonymous?: boolean
+  profileLocation?: { country?: string | null; state?: string | null; city?: string | null } | null
+  profileLinks?: { platform: string; url: string; label?: string }[]
+  profileAvatarFrame?: string | null
+  profileCustomStatusIcon?: string | null
+  recentAvatars?: string[]
+  recentBanners?: string[]
+  /** Every perk the account holds, from its rank or bought. */
+  perks?: string[]
+  diePersonalised?: boolean | null
+  /** The linked Discord's name, null when none is linked. */
+  discordName?: string | null
+  appearanceTheme?: string | null
+  appearancePalette?: string | null
+  appearanceTypeface?: string | null
+  appearanceRadius?: string | null
+  appearanceMotion?: 'full' | 'reduced' | null
+  /** Two-step sign-in (kryo.to lib/two-factor.ts). */
+  twoFactor?: { enabled: boolean; required: boolean } | null
 }
 
 /** Friends and chat are on for this account (kryo.to's `friends` flag; chat itself is `chat` and `chat_web`). */

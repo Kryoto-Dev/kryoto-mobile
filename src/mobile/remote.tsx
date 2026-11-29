@@ -12,7 +12,7 @@ import { Note } from '@/mobile/parts'
 const WHAT =
   "kryo.to keeps which of your PCs are open (name, system, app version), their games and what is running, and their downloads. From here and kryo.to/remote you can then send a game to a PC, start and stop games, pause, resume, cancel or clear downloads, and take games off a PC, from anywhere."
 
-/** The question, or the switch: `compact` for Profile, where it is a setting. */
+/** The question, or the switch: `compact` for Settings, where it is a setting. */
 export function RemoteConsentCard({ compact = false }: { compact?: boolean }) {
   const { remote, setRemote, toast, signedIn } = useApp()
   const [saving, setSaving] = useState(false)
@@ -23,7 +23,7 @@ export function RemoteConsentCard({ compact = false }: { compact?: boolean }) {
     try {
       await setRemote(enabled)
       // Turning it off deletes what the PCs reported, so only turning it on
-      // can be taken back. Away from Profile, the toast says where it lives.
+      // can be taken back. Away from Settings, the toast says where it lives.
       toast(enabled ? 'Remote is on.' : 'Remote is off.', {
         undo: enabled ? () => choose(false) : undefined,
         setting: compact ? undefined : 'remote',
@@ -57,7 +57,7 @@ export function RemoteConsentCard({ compact = false }: { compact?: boolean }) {
       <Note>Reach your PCs away from home. A PC paired on your Wi-Fi works either way.</Note>
       <details className="group text-[11px] text-muted-foreground">
         <summary className="cursor-pointer list-none font-bold uppercase tracking-wider [&::-webkit-details-marker]:hidden">What it shares</summary>
-        <p className="mt-2 leading-relaxed">{WHAT} You can turn it off again in Profile or on kryo.to.</p>
+        <p className="mt-2 leading-relaxed">{WHAT} You can turn it off again in Settings, under Your PC and Remote, or on kryo.to.</p>
       </details>
       <Button disabled={saving} onClick={() => void choose(true)}>
         {saving ? 'Saving...' : 'Turn on Remote'}

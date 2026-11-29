@@ -592,13 +592,18 @@ function Machines({ token, onPick, fail }: { token: string; onPick(m: AccountMac
   )
 }
 
-/** The pairing screen on its own page, for Profile's "Re-pair". */
-export function ConnectPage() {
+/**
+ * The pairing screen on its own page: Settings' "Change connection", and
+ * Download pressed with no PC linked (`sending`), where it goes back to the
+ * game's page and the download is sent as soon as a PC is connected (App.tsx).
+ */
+export function ConnectPage({ sending = false }: { sending?: boolean }) {
   const { back } = useApp()
   return (
     <div className="flex min-h-full flex-col">
       <PageHeader title="Connect" onBack={back} />
-      <div className="px-4 py-6">
+      <div className="grid gap-4 px-4 py-6">
+        {sending ? <Note className="kryo-radius border border-primary/60 bg-card p-3 text-foreground">Connect your PC and the download is sent to it. You come back to the game's page.</Note> : null}
         <Connect onDone={back} />
       </div>
     </div>

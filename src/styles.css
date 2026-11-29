@@ -204,6 +204,7 @@
 @media (prefers-reduced-motion: reduce) {
   .kryo-deep-link-target { animation: none; box-shadow: 0 0 0 2px var(--primary); }
 }
+html[data-motion='reduced'] .kryo-deep-link-target { animation: none; box-shadow: 0 0 0 2px var(--primary); }
 .kryo-fade { animation: kryo-fade var(--kryo-dur-fast) ease both; }
 /* Kryoto Mobile: a tab or page arriving slides a little in from --kryo-slide, fading up. */
 @keyframes kryo-slide { from { opacity: 0; transform: translateX(var(--kryo-slide, 24px)); } to { opacity: 1; transform: none; } }

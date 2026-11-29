@@ -59,11 +59,12 @@ const BADGE_LABEL: Partial<Record<Tab, (n: number) => string>> = {
 }
 
 /** The tabs, in Kryoto's canonical names (UX-AUDIT-TRACKER.md): Browse is the catalog, Library the PC's games, Friends the people and their chats. */
-const ALL_TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: 'store', label: 'Browse', icon: <StoreIcon className="size-3.5 shrink-0" /> },
-  { id: 'library', label: 'Library', icon: <LibraryIcon className="size-3.5 shrink-0" /> },
-  { id: 'chats', label: 'Friends', icon: <MessageSquare className="size-3.5 shrink-0" /> },
-  { id: 'profile', label: 'Profile', icon: <User className="size-3.5 shrink-0" /> },
+/** The open tab's icon is its filled picture where the icon set has one (Friends, Profile). */
+const ALL_TABS: { id: Tab; label: string; icon: (open: boolean) => ReactNode }[] = [
+  { id: 'store', label: 'Browse', icon: () => <StoreIcon className="size-3.5 shrink-0" /> },
+  { id: 'library', label: 'Library', icon: () => <LibraryIcon className="size-3.5 shrink-0" /> },
+  { id: 'chats', label: 'Friends', icon: (open) => <MessageSquare className={cn('size-3.5 shrink-0', open && 'fill-current')} /> },
+  { id: 'profile', label: 'Profile', icon: (open) => <User className={cn('size-3.5 shrink-0', open && 'fill-current')} /> },
 ]
 
 /** How often the unread count is asked for while the app is open. */
@@ -512,7 +513,7 @@ export function App() {
                       tab === t.id ? 'text-primary-foreground' : 'text-muted-foreground',
                     )}
                   >
-                    {t.icon}
+                    {t.icon(tab === t.id)}
                     <span className="min-w-0 leading-tight">{t.label}</span>
                     {/* Over the corner, so a count never pushes the name onto two lines. */}
                     {badges[t.id] ? <CountBadge count={badges[t.id]!} label={BADGE_LABEL[t.id]?.(badges[t.id]!)} className="absolute right-0.5 top-0.5" /> : null}

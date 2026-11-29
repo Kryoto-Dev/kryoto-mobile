@@ -154,7 +154,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
           <Yours token={token} />
         ) : sent ? (
           <Block className="justify-items-center text-center">
-            <Send className="size-5 text-muted-foreground" />
+            <Send className="size-6 text-muted-foreground" />
             <p className="text-sm font-bold text-foreground">Sent. Thank you.</p>
             <Note>Staff read every one. You will hear when they decide, and an accepted one can earn Kryos.</Note>
             <Button onClick={() => setKind('yours')}>See it under Yours</Button>

@@ -4,6 +4,7 @@ import { RevealArt, TitleBar } from '@/mobile/blur'
 import { Poster } from '@/mobile/parts'
 import { GenreIcon } from '@/mobile/genre-icons'
 import { VerifiedShield } from '@/mobile/pixel-badges'
+import { Triangle } from '@/ui/pixel-icons'
 import { hasProgress, nameRevealOf, PHASE_LABEL, revealOf, useLoadingWord, type UploadSlot } from '@/mobile/upload'
 
 const DAY = 86_400_000
@@ -69,14 +70,7 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
             {game.download_size ? <span>{game.download_size}</span> : null}
             {game.rating > 0 ? (
               <span className="flex items-center gap-1 text-foreground">
-                <svg
-                  viewBox="0 0 10 10"
-                  aria-hidden="true"
-                  className={cn('size-3', liked ? 'fill-current' : 'fill-none stroke-current stroke-[1.2]')}
-                  style={{ transform: liked ? 'none' : 'rotate(180deg)' }}
-                >
-                  <polygon points="5,1 9.33,9 0.67,9" />
-                </svg>
+                <Triangle aria-hidden className={liked ? 'size-3 fill-current' : 'size-3 rotate-180'} />
                 {game.rating}%<span className="sr-only">{liked ? ' positive' : ' mixed'}</span>
               </span>
             ) : null}

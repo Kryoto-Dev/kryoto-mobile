@@ -225,7 +225,7 @@ export function ScreenshotViewer({ shots, index, title, blur, onClose }: { shots
           {shots.length > 1 ? <span className="ml-2 tabular-nums text-white/60">{at + 1} / {shots.length}</span> : null}
         </p>
         <button type="button" onClick={onClose} aria-label="Close" className="kryo-pill pointer-events-auto -mr-2 grid size-11 shrink-0 place-items-center">
-          <X className="size-5" />
+          <X className="size-6" />
         </button>
       </div>
     </div>,

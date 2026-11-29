@@ -69,7 +69,7 @@ export function ApprovePage({ code }: { code: string }) {
           <>
             <Block>
               <div className="flex items-center gap-3">
-                <MonitorSmartphone className="size-5 shrink-0 text-primary" />
+                <MonitorSmartphone className="size-6 shrink-0 text-primary" />
                 <div className="grid min-w-0 gap-0.5">
                   <span className="truncate text-sm font-bold text-foreground">{state.request.clientLabel}</span>
                   {state.request.deviceName ? <Caption className="truncate normal-case tracking-normal">{state.request.deviceName}</Caption> : null}

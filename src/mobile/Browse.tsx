@@ -4,6 +4,7 @@ import { CatalogGameCard, UploadCard } from '@/mobile/cards'
 import { compareBy, loadCatalog, useCatalog, type Sort } from '@/mobile/catalog-store'
 import { useApp } from '@/mobile/context'
 import { Busy, Chip, Notice, Sentinel, Strip } from '@/mobile/parts'
+import { GenreIcon } from '@/mobile/genre-icons'
 import { useUploadSlots } from '@/mobile/upload'
 
 /** How many games Browse draws at first, and each time the end comes into view. */
@@ -70,7 +71,7 @@ export function Browse() {
           All
         </Chip>
         {genres.map((g) => (
-          <Chip key={g} active={genre === g} onClick={() => setGenre(g)}>
+          <Chip key={g} active={genre === g} onClick={() => setGenre(g)} icon={<GenreIcon genre={g} className="size-3.5 shrink-0" />}>
             {g}
           </Chip>
         ))}

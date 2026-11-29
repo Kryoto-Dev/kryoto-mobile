@@ -11,7 +11,7 @@ import { useApp } from '@/mobile/context'
 import { API, openExternal } from '@/mobile/auth'
 import { accountMachines, atLeast, pairFromQr, pairLan, PHONE_SERVER_VERSION, RemoteOff, type AccountMachine } from '@/mobile/link'
 import { RemoteConsentCard } from '@/mobile/remote'
-import { clock } from '@/mobile/format'
+import { clock, seenAt } from '@/mobile/format'
 import { Block, Busy, Note, Notice, PageHeader, PlayButton, Poster, Sheet, SheetRow, TopInset } from '@/mobile/parts'
 import { Downloads, openCount } from '@/mobile/Downloads'
 import { AchievementsCard } from '@/mobile/Achievements'
@@ -186,7 +186,7 @@ export function Library({ downloadsRequest = 0 }: { downloadsRequest?: number } 
 
       {state === 'offline' ? (
         <p className="border-b border-border bg-card px-4 py-2.5 text-[11px] leading-relaxed text-muted-foreground" role="status">
-          Can't reach {snapshot.name}. Showing what it looked like {lastSeen ? `at ${new Date(lastSeen).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'the last time it answered'}.
+          Can't reach {snapshot.name}. Showing what it looked like {lastSeen ? `at ${seenAt(lastSeen)}` : 'the last time it answered'}.
         </p>
       ) : null}
 

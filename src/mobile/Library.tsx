@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PixelSplash } from '@/ui/pixel-icons-motion'
-import { ArrowDownUp, ArrowLeft, ChevronRight, Download, EyeOff, Gamepad2, Hammer, LayoutGrid, List, Monitor, ScanLine, Search, Trash2 } from '@/ui/pixel-icons'
+import { ArrowDownUp, ArrowLeft, ChevronRight, CircleHelp, Download, EyeOff, Gamepad2, Hammer, LayoutGrid, List, Monitor, ScanLine, Search, Store as StoreIcon, Trash2 } from '@/ui/pixel-icons'
 import { Button, Caption, Stat, Tag, inputCls } from '@/ui'
 import { cn } from '@/lib/utils'
 import { isTauri } from '@/lib/bridge'
@@ -16,6 +16,7 @@ import { Block, Busy, Note, Notice, PageHeader, PlayButton, Poster, Sheet, Sheet
 import { Downloads, openCount } from '@/mobile/Downloads'
 import { AchievementsCard } from '@/mobile/Achievements'
 import { Writeups } from '@/mobile/game-sections'
+import { ProblemSheet } from '@/mobile/GamePage'
 import { store, type SortMode, type ViewMode } from '@/mobile/storage'
 import { ScanCancelled, scanQr } from '@/mobile/scan'
 import type { PhoneGame } from '@/mobile/types'
@@ -291,11 +292,12 @@ function useSessionSeconds(running: boolean, startedUnix: number | null): number
 
 /** A game on the PC: art, stats, and Play or Stop. */
 export function LibraryGamePage({ id }: { id: string }) {
-  const { link, back } = useApp()
+  const { link, back, push } = useApp()
   const { snapshot, state, starting, play, stop } = link
   const game = snapshot?.games.find((g) => g.id === id)
   const [hero, setHero] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
+  const [problem, setProblem] = useState(false)
   const running = (game && snapshot?.running.includes(game.id)) ?? false
   const session = useSessionSeconds(running, game?.lastPlayed ?? null)
 
@@ -339,9 +341,22 @@ export function LibraryGamePage({ id }: { id: string }) {
             <PlayButton running={running} starting={starting.has(id)} offline={offline} onPlay={() => void play(id)} onStop={() => void stop(id)} size="lg" />
             {offline ? <Caption className="text-center">PC is offline</Caption> : null}
           </div>
+          {game.slug ? (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => push({ kind: 'game', slug: game.slug! })}>
+                <StoreIcon className="size-3" />
+                Game page
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setProblem(true)}>
+                <CircleHelp className="size-3" />
+                Problem with this game?
+              </Button>
+            </div>
+          ) : null}
           <AchievementsCard id={id} />
           {/* What players thought, with their reactions: the game page's section, its two most helpful. */}
           {game.slug ? <Writeups slug={game.slug} version={null} limit={2} /> : null}
+          {game.slug ? <ProblemSheet open={problem} onClose={() => setProblem(false)} slug={game.slug} /> : null}
           <Block title="Manage">
             <Button variant="danger" disabled={offline || running} onClick={() => setRemoving(true)}>
               <Trash2 className="size-3.5" />
@@ -404,7 +419,7 @@ export function Connect({ onDone }: { onDone?: () => void }) {
       <div className="grid justify-items-center gap-1 text-center">
         <PixelSplash icon="MonitorSmartphone" className="mb-1 size-20 text-foreground" />
         <p className="text-sm font-bold text-foreground">Connect to your PC</p>
-        <Note className="mx-auto max-w-xs">In Kryoto Desktop, open Settings, then Phone, and turn on On this network. It shows the code, and the address and port to enter by hand.</Note>
+        <Note className="mx-auto max-w-xs">In Kryoto Desktop, open Settings, then Devices, and turn on On this network. It shows the QR code, and the address, port and code to enter by hand.</Note>
       </div>
       {error ? <Note className="text-destructive">{error}</Note> : null}
       {error && isTauri() && /local network/i.test(error) ? <Button onClick={() => void mobileAction('settings', { section: 'network' }).catch((e: unknown) => toast(fail(e)))}>Open Android app permissions</Button> : null}
@@ -528,8 +543,8 @@ function MachineSheet({ machine, onClose, onScan, onType }: { machine: AccountMa
           <Note className="px-1 pb-2">
             Kryoto Desktop on this PC tells kryo.to about its downloads, but the phone can't open its library through kryo.to yet. Connect on the PC's Wi-Fi instead.
             {old
-              ? ` It runs version ${machine.version || 'unknown'}: update Kryoto Desktop to ${PHONE_SERVER_VERSION} or later, then turn on Settings > Phone > On this network.`
-              : ' On the PC, open Settings > Phone and turn on On this network.'}
+              ? ` It runs version ${machine.version || 'unknown'}: update Kryoto Desktop to ${PHONE_SERVER_VERSION} or later, then turn on Settings > Devices > On this network.`
+              : ' On the PC, open Settings > Devices and turn on On this network.'}
           </Note>
           {onScan ? (
             <SheetRow active onClick={onScan}>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bookmark, Download, FileText } from '@/ui/pixel-icons'
+import { Bookmark, CircleHelp, Download, ExternalLink, FileText, Library as LibraryIcon } from '@/ui/pixel-icons'
 import { Button, Caption, Label, Stat, Tag } from '@/ui'
 import { cn } from '@/lib/utils'
 import { STATUS_LABEL, STATUSES, type SavedStatus } from '@/hooks/useSaved'
@@ -14,7 +14,9 @@ import { useApp } from '@/mobile/context'
 import { ago } from '@/mobile/format'
 import { Comments, Description, Information, LaunchOptions, Requirements, Reviews, TestedBlock, Writeups } from '@/mobile/game-sections'
 import { ProfileLink, TeamName } from '@/mobile/identity'
-import { Block, Busy, Note, Notice, PageHeader, Poster, Sheet, SheetRow } from '@/mobile/parts'
+import { Block, Busy, Note, Notice, PageHeader, PlayButton, Poster, Sheet, SheetRow } from '@/mobile/parts'
+import { openCount } from '@/mobile/Downloads'
+import { GenreIcon } from '@/mobile/genre-icons'
 import { VerifiedShield } from '@/mobile/pixel-badges'
 import { CommunityBuildNote, isCommunityRelease } from '@/mobile/community-build'
 import { ScreenshotStrip } from '@/mobile/screenshots'
@@ -52,9 +54,34 @@ function CreditLine({ label, who }: { label: string; who: Credit }) {
   )
 }
 
+/**
+ * "Problem with this game?": the two ways kryo.to helps, behind one button on
+ * the game's page and on a PC game's page. Both open kryo.to: the help flow
+ * (`?help=1`, which opens a ticket) and an update request.
+ */
+export function ProblemSheet({ open, onClose, slug }: { open: boolean; onClose: () => void; slug: string }) {
+  const visit = (path: string) => {
+    onClose()
+    void openExternal(`${API}${path}`)
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title="Problem with this game?">
+      <Note className="px-1 pb-2">Both open kryo.to in your browser.</Note>
+      <SheetRow onClick={() => visit(`/game/${encodeURIComponent(slug)}?help=1`)}>
+        It does not work: get help
+        <ExternalLink className="size-3.5" aria-label="Opens kryo.to" />
+      </SheetRow>
+      <SheetRow onClick={() => visit(`/requests/new?update=${encodeURIComponent(slug)}`)}>
+        The build is out of date: ask for an update
+        <ExternalLink className="size-3.5" aria-label="Opens kryo.to" />
+      </SheetRow>
+    </Sheet>
+  )
+}
+
 /** A catalog game as kryo.to's page shows it: the download box, then everything about the game, then more like it. */
 export function GamePage({ slug }: { slug: string }) {
-  const { back, push, link, links, signedIn, signIn, token, toast, fail } = useApp()
+  const { back, push, link, links, signedIn, signIn, token, toast, fail, connectThenSend } = useApp()
   const blurAdult = !useShowAdult()
   const [detail, setDetail] = useState<GameDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -64,6 +91,7 @@ export function GamePage({ slug }: { slug: string }) {
   const [infoSheet, setInfoSheet] = useState(false)
   const [rels, setRels] = useState<Release[] | null>(null)
   const [sending, setSending] = useState(false)
+  const [problemSheet, setProblemSheet] = useState(false)
   // Not published but on its way: kryo.to's coming-soon page at the same address.
   const [arriving, setArriving] = useState<ComingSoon | null>(null)
 
@@ -118,12 +146,19 @@ export function GamePage({ slug }: { slug: string }) {
 
   const send = async () => {
     if (!g || sending) return
+    // No PC yet: Connect, then back here with the download sent (App.tsx).
+    if (link.state === 'unlinked') return connectThenSend(g.slug)
     setSending(true)
     await link.download(g.slug)
     setSending(false)
   }
 
   const pcName = links.lan?.name || links.relay?.name
+  // What the linked PC already has: the game installed (Play), or its download on the way.
+  const onPc = link.snapshot?.games.find((x) => x.slug === slug) ?? null
+  const running = !!onPc && !!link.snapshot?.running.includes(onPc.id)
+  const coming = openCount((link.snapshot?.downloads ?? []).filter((d) => d.slug === slug)) > 0
+  const openDownloads = () => window.dispatchEvent(new CustomEvent('mobile-notification-open', { detail: 'downloads' }))
   const { addedBy, reviewedBy } = detail?.credits ?? {}
   const controller = g?.features?.find((f) => /controller/i.test(f))
 
@@ -148,7 +183,10 @@ export function GamePage({ slug }: { slug: string }) {
               {g.genres.length ? (
                 <div className="flex flex-wrap gap-1.5">
                   {g.genres.map((x) => (
-                    <Tag key={x}>{x}</Tag>
+                    <Tag key={x}>
+                      <GenreIcon genre={x} />
+                      {x}
+                    </Tag>
                   ))}
                 </div>
               ) : null}
@@ -176,10 +214,25 @@ export function GamePage({ slug }: { slug: string }) {
             {/* The download box. */}
             <Block className="gap-4 border-primary/60">
               <div className="grid gap-2">
-                <Button variant="primary" size="lg" className="tracking-wider" disabled={sending} onClick={() => void send()}>
-                  <Download className="size-4" />
-                  {sending ? 'Sending...' : `Download${g.download_size ? ` - ${g.download_size}` : ''}`}
-                </Button>
+                {onPc ? (
+                  <>
+                    <PlayButton size="lg" running={running} starting={link.starting.has(onPc.id)} offline={link.state === 'offline'} onPlay={() => void link.play(onPc.id)} onStop={() => void link.stop(onPc.id)} />
+                    <Button size="sm" variant="ghost" onClick={() => push({ kind: 'lib', id: onPc.id })}>
+                      <LibraryIcon className="size-3" />
+                      Installed on {pcName || 'your PC'}
+                    </Button>
+                  </>
+                ) : coming ? (
+                  <Button variant="primary" size="lg" className="tracking-wider" onClick={openDownloads}>
+                    <Download className="size-4 m-working" />
+                    Downloading on {pcName || 'your PC'}
+                  </Button>
+                ) : (
+                  <Button variant="primary" size="lg" className="tracking-wider" disabled={sending} onClick={() => void send()}>
+                    <Download className="size-4" />
+                    {sending ? 'Sending...' : `Download${g.download_size ? ` - ${g.download_size}` : ''}`}
+                  </Button>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <Button onClick={signedIn ? () => setSaveSheet(true) : signIn}>
                     <Bookmark className={cn('size-3', status && 'fill-current')} />
@@ -190,25 +243,17 @@ export function GamePage({ slug }: { slug: string }) {
                     Release info
                   </Button>
                 </div>
-                <Note>{pcName ? `Sends to ${pcName}, as if you pressed Download there.` : 'Connect a PC in the Library tab to send downloads to it.'}</Note>
+                {onPc || coming ? null : <Note>{pcName ? `Sends to ${pcName}, as if you pressed Download there.` : 'Connect your PC and the download is sent to it.'}</Note>}
               </div>
               <dl className="grid grid-cols-3 gap-x-3 gap-y-3.5">
-                {g.source ? <Stat label="Source" value={g.source} /> : null}
                 {g.version ? <Stat label="Version" value={g.version} /> : null}
-                {g.steam_build_id ? <Stat label="Steam build" value={g.steam_build_id} /> : null}
                 {g.size ? <Stat label="Install" value={g.size} /> : null}
                 {g.created_at ? <Stat label="Added" value={ago(g.created_at)} /> : null}
-                {g.view_count != null ? <Stat label="Views" value={g.view_count.toLocaleString()} /> : null}
-                {g.download_count != null ? <Stat label="Downloads" value={g.download_count.toLocaleString()} /> : null}
               </dl>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => void openExternal(`${API}/game/${g.slug}?help=1`)}>
-                  Game not working? Get help
-                </Button>
-                <Button size="sm" onClick={() => void openExternal(`${API}/requests/new?update=${encodeURIComponent(g.slug)}`)}>
-                  Build out of date? Ask for an update
-                </Button>
-              </div>
+              <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setProblemSheet(true)}>
+                <CircleHelp className="size-3" />
+                Problem with this game?
+              </Button>
             </Block>
 
             <ScreenshotStrip shots={detail.screenshots} title={g.title} blur={!!g.nsfw && blurAdult} />
@@ -248,7 +293,17 @@ export function GamePage({ slug }: { slug: string }) {
       </Sheet>
       <AddToCollection open={listSheet} onClose={() => setListSheet(false)} slug={slug} title={detail?.game.title ?? ''} />
 
+      <ProblemSheet open={problemSheet} onClose={() => setProblemSheet(false)} slug={slug} />
+
       <Sheet open={infoSheet} onClose={() => setInfoSheet(false)} title="Release info">
+        {g && (g.source || g.steam_build_id || g.view_count != null || g.download_count != null) ? (
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-3 border-b border-border px-1 pb-3">
+            {g.source ? <Stat label="Source" value={g.source} /> : null}
+            {g.steam_build_id ? <Stat label="Steam build" value={g.steam_build_id} /> : null}
+            {g.view_count != null ? <Stat label="Views" value={g.view_count.toLocaleString()} /> : null}
+            {g.download_count != null ? <Stat label="Downloads" value={g.download_count.toLocaleString()} /> : null}
+          </dl>
+        ) : null}
         {!rels ? (
           <Busy />
         ) : !rels.length ? (

@@ -80,7 +80,7 @@ export type RemoteDevice = {
  */
 export const PHONE_RELAY_PROTOCOL = 3
 
-/** The first Kryoto Desktop with the phone server a phone pairs with on Wi-Fi (Settings > Phone). */
+/** The first Kryoto Desktop with the phone server a phone pairs with on Wi-Fi (Settings > Devices). */
 export const PHONE_SERVER_VERSION = '0.2.21'
 
 /** A machine kryo.to knows for this account: a Kryoto Desktop, or a Kryoto Forge. */
@@ -240,7 +240,7 @@ export function parsePairingUri(text: string): { code: string; hosts: string[]; 
  */
 export async function pairFromQr(text: string, token?: string | null): Promise<Links> {
   const parsed = parsePairingUri(text)
-  if (!parsed) throw new Error("That is not a Kryoto pairing code. Scan the QR code in the PC's Settings > Phone.")
+  if (!parsed) throw new Error("That is not a Kryoto pairing code. Scan the QR code in Kryoto Desktop's Settings > Devices.")
 
   // Probe without spending the one-use code. VPNs and virtual adapters must not
   // delay the real Wi-Fi address, nor race multiple pairing POSTs against it.
@@ -540,7 +540,7 @@ export function useLibraryLink(
     async (slug: string) => {
       const link = active()
       if (!link) {
-        toast('Connect your PC first. Open the Library tab.')
+        toast('Connect your PC first: Library, then Scan QR code.')
         return false
       }
       try {

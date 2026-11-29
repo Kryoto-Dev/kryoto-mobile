@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
 import { Camera, Inbox, MessageSquarePlus, Paperclip, Send, Sparkles, TriangleAlert, X } from '@/ui/pixel-icons'
 import { Button, IconButton, Label } from '@/ui'
 import { EmojiButton, RichTextarea } from '@/rich/RichEditor'
 import { RichText } from '@/rich/RichText'
-import { isTauri } from '@/lib/bridge'
 import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { cn } from '@/lib/utils'
 import { API } from '@/mobile/auth'
-import { request } from '@/mobile/net'
+import { putUpload, request } from '@/mobile/net'
 import { Block, Note } from '@/mobile/parts'
 
 /**
@@ -95,10 +93,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
   async function upload(blob: Blob, name: string): Promise<string> {
     if (blob.size > MAX) throw new Error(`${name} is larger than 8 MB.`)
     const { json } = await request<{ id: string; uploadUrl: string }>(`${API}/api/preview/reports/attachments`, { method: 'POST', token, body: { name, type: blob.type || 'image/png', size: blob.size } })
-    const bytes = new Uint8Array(await blob.arrayBuffer())
-    const status = isTauri()
-      ? await invoke<number>('net_upload', { url: json.uploadUrl, contentType: blob.type || 'image/png', body: Array.from(bytes) })
-      : (await fetch(json.uploadUrl, { method: 'PUT', headers: { 'content-type': blob.type }, body: bytes })).status
+    const status = await putUpload(json.uploadUrl, blob.type ? blob : new Blob([blob], { type: 'image/png' }))
     if (status < 200 || status >= 300) throw new Error(`Uploading ${name} failed (${status}).`)
     return json.id
   }

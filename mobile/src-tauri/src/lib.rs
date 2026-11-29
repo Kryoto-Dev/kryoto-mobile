@@ -1,4 +1,5 @@
-//! Kryoto Mobile's native side: one command, `net_request`, and the opener.
+//! Kryoto Mobile's native side: `net_request`, `net_upload` (a file to the
+//! storage address kryo.to hands out) and the opener.
 //!
 //! Why the web layer does not just `fetch`: kryo.to's account routes
 //! (`/api/account/*`, `/api/desktop/*`, `/api/auth/*`) allow cross-origin calls
@@ -110,17 +111,39 @@ async fn net_request(req: NetRequest) -> Result<NetResponse, String> {
     Ok(NetResponse { status, body })
 }
 
-/// A report's screenshot or file to the upload address kryo.to handed out for
-/// it (a presigned PUT on the storage bucket; kryo.to /api/preview/reports/attachments).
-/// Only there, only https, only a PUT, at most 8 MB.
+/// The most one upload carries: a profile picture or banner (kryo.to
+/// /api/account/media), a donation screenshot, or a Preview report's file.
+const UPLOAD_MAX: usize = 12 * 1024 * 1024;
+
+/// The presigned storage address kryo.to hands out for an upload: https on
+/// Backblaze B2, with no credentials, no port and a real path.
+fn upload_allowed(url: &Url) -> bool {
+    url.scheme() == "https"
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url
+            .host_str()
+            .is_some_and(|h| h.ends_with(".backblazeb2.com"))
+        && url.path().len() > 1
+}
+
+/// Something to send, and no more than `UPLOAD_MAX`.
+fn upload_size_ok(len: usize) -> bool {
+    len > 0 && len <= UPLOAD_MAX
+}
+
+/// A file to the upload address kryo.to handed out for it (a presigned PUT on
+/// the storage bucket: /api/account/media, /api/preview/reports/attachments).
+/// Only there, only a PUT, never a redirect, at most 12 MB.
 #[tauri::command]
 async fn net_upload(url: String, content_type: String, body: Vec<u8>) -> Result<u16, String> {
     let url = Url::parse(&url)
         .ok()
-        .filter(|u| u.scheme() == "https" && u.host_str().is_some_and(|h| h.ends_with(".backblazeb2.com")))
+        .filter(upload_allowed)
         .ok_or("Blocked address.")?;
-    if body.is_empty() || body.len() > 8 * 1024 * 1024 {
-        return Err("Files from the phone go up to 8 MB.".into());
+    if !upload_size_ok(body.len()) {
+        return Err("Files from the phone go up to 12 MB.".into());
     }
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(120))
@@ -208,5 +231,28 @@ mod tests {
         assert!(!ok("http://192.168.1.5/v1/../other"));
         assert!(!ok("https://192.168.1.5/v1/snapshot"));
         assert!(!ok("http://localhost/v1/x"));
+    }
+
+    #[test]
+    fn uploads_only_to_backblaze_over_https() {
+        let up = |u: &str| Url::parse(u).is_ok_and(|u| upload_allowed(&u));
+        assert!(up(
+            "https://s3.us-west-004.backblazeb2.com/bucket/key?X-Amz-Signature=x"
+        ));
+        assert!(!up("http://s3.us-west-004.backblazeb2.com/bucket/key"));
+        assert!(!up("https://backblazeb2.com.evil.com/x"));
+        assert!(!up("https://evil.com@s3.us-west-004.backblazeb2.com/x"));
+        assert!(!up("https://user:pw@s3.us-west-004.backblazeb2.com/x"));
+        assert!(!up("https://s3.us-west-004.backblazeb2.com:8443/x"));
+        assert!(!up("https://kryo.to/x"));
+        assert!(!up("https://s3.us-west-004.backblazeb2.com/"));
+    }
+
+    #[test]
+    fn uploads_stop_at_twelve_megabytes() {
+        assert!(!upload_size_ok(0));
+        assert!(upload_size_ok(1));
+        assert!(upload_size_ok(12 * 1024 * 1024));
+        assert!(!upload_size_ok(12 * 1024 * 1024 + 1));
     }
 }

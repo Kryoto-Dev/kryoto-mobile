@@ -42,6 +42,7 @@ try {
   if (shots) await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: process.env.THEME === 'light' ? 'light' : 'dark' })
   const calls = []
   let sent = false
+  let installed = false
   await page.route('https://kryo.to/**', async (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -63,7 +64,7 @@ try {
     if (p === '/api/forge/agents') return json({ agents: [] })
     if (p === '/api/account/remote') return json({ remote: { enabled: true, decided: true } })
     if (p === '/api/desktop/remote' && method === 'GET') {
-      const device = { installId: 'desktop-1234', name: 'Test PC', version: '0.4.1', os: 'windows', online: true, updatedAt: new Date().toISOString(), protocol: 3, running: [], games: [], downloads: sent ? [{ id: 'd1', slug: SLUG, title: 'Test Game', status: 'downloading', received: 10, total: 100, speed: 1, extracted: 0, extractTotal: null, error: null, queueOrder: 0, addedAt: 0 }] : [] }
+      const device = { installId: 'desktop-1234', name: 'Test PC', version: '0.4.1', os: 'windows', online: true, updatedAt: new Date().toISOString(), protocol: 3, running: [], games: installed ? [{ id: 'g1', title: 'Test Game', slug: SLUG, cover: null, header: null, playtimeSeconds: 0, lastPlayed: null, addedAt: 0, nsfw: false }] : [], downloads: sent && !installed ? [{ id: 'd1', slug: SLUG, title: 'Test Game', status: 'downloading', received: 10, total: 100, speed: 1, extracted: 0, extractTotal: null, error: null, queueOrder: 0, addedAt: 0 }] : [] }
       return json({ devices: [device] })
     }
     if (p === '/api/desktop/remote' && method === 'POST') {
@@ -103,7 +104,7 @@ try {
 
   await page.getByRole('button', { name: /^Settings/ }).click()
   for (const group of ['This phone', 'Your PC and Remote', 'Your kryo.to account']) await page.getByText(group, { exact: true }).waitFor()
-  for (const row of ['Notifications on this phone', 'Edit profile', 'Account', 'Appearance', 'Security', 'Donations and achievements']) assert.ok(await page.getByRole('button', { name: new RegExp(`^${row}`) }).count(), row)
+  for (const row of ['Notifications on this phone', 'Edit profile', 'Account', 'Appearance', 'Security', 'Kryos and perks']) assert.ok(await page.getByRole('button', { name: new RegExp(`^${row}`) }).count(), row)
   assert.equal(await page.getByText('Remote, away from home').count(), 1, 'Remote lives in Settings')
   await shot(page, 'settings')
   pass('Settings shows its groups and the account rows')
@@ -158,6 +159,13 @@ try {
   await page.getByText('It does not work: get help').waitFor()
   await shot(page, 'problem-sheet')
   pass('the game page has one Problem with this game? sheet')
+  await page.keyboard.press('Escape')
+  await page.goBack()
+  installed = true
+  await page.getByRole('button', { name: 'Play', exact: true }).first().waitFor({ timeout: 20_000 })
+  await page.getByRole('button', { name: /^Installed on Test PC/ }).waitFor()
+  await shot(page, 'game-installed')
+  pass('the game page shows Play once the PC has the game')
 
   const seen = await page.evaluate(async () => {
     const { seenAt } = await import('/src/mobile/format.ts')

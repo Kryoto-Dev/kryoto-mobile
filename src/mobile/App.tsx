@@ -58,11 +58,11 @@ const BADGE_LABEL: Partial<Record<Tab, (n: number) => string>> = {
   profile: (n) => `${n} new ${n === 1 ? 'notification' : 'notifications'}`,
 }
 
-/** The tabs, named as across Kryoto: Browse is the catalog, Library your games, Friends & chat the people. */
+/** The tabs, in Kryoto's canonical names (UX-AUDIT-TRACKER.md): Browse is the catalog, Library the PC's games, Friends the people and their chats. */
 const ALL_TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: 'store', label: 'Browse', icon: <StoreIcon className="size-3.5 shrink-0" /> },
   { id: 'library', label: 'Library', icon: <LibraryIcon className="size-3.5 shrink-0" /> },
-  { id: 'chats', label: 'Friends & chat', icon: <MessageSquare className="size-3.5 shrink-0" /> },
+  { id: 'chats', label: 'Friends', icon: <MessageSquare className="size-3.5 shrink-0" /> },
   { id: 'profile', label: 'Profile', icon: <User className="size-3.5 shrink-0" /> },
 ]
 

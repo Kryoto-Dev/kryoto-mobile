@@ -34,7 +34,7 @@ const TITLE: Record<SettingsSection, string> = {
   appearance: 'Appearance',
   notifications: 'Notifications',
   security: 'Security',
-  donations: 'Donations and achievements',
+  donations: 'Kryos and perks',
 }
 
 /** The account's pages need it signed in; the phone's own do not. */
@@ -114,7 +114,7 @@ function SettingsHome() {
         </Section>
 
         {socialOn(me) ? (
-          <Section title="Friends & chat">
+          <Section title="Friends">
             <LinkRow icon={<MessageCircle />} label="Chat and calls" hint="Chat on this phone, read receipts, what notifications show, your microphone." onClick={() => open('chat')} />
           </Section>
         ) : null}
@@ -128,9 +128,9 @@ function SettingsHome() {
               <LinkRow icon={<Palette />} label="Appearance" hint="Theme, palette, corners, motion and adult games." onClick={() => open('appearance')} />
               <LinkRow icon={<BellRing />} label="Notifications" hint="How kryo.to reaches you: on the site, by email, in a browser, on Discord." onClick={() => open('notifications')} />
               <LinkRow icon={<Shield />} label="Security" hint="Password, recovery code, signed-in devices, deleting the account." onClick={() => open('security')} />
-              <LinkRow icon={<Heart />} label="Donations and achievements" hint="Claim a donation, the donor board, achievements saved to your account." onClick={() => open('donations')} />
+              <LinkRow icon={<Heart />} label="Kryos and perks" hint="Claim a donation, your name on the donor board, achievements saved to your account." onClick={() => open('donations')} />
               {isTauri() ? <LinkRow icon={<QrCode />} label="Sign in on another device" hint="Scan the QR code under Sign in with your phone on kryo.to's sign-in page. Works for Kryoto Desktop too." onClick={() => void scanSignIn()} /> : null}
-              <LinkRow icon={<LifeBuoy />} label="Help and support tickets" external onClick={() => void openExternal(`${API}/support`)} />
+              <LinkRow icon={<LifeBuoy />} label="Support" hint="Get help with a game or your account, and your tickets." external onClick={() => void openExternal(`${API}/support`)} />
             </>
           ) : (
             <Block>

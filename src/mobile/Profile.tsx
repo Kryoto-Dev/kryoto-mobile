@@ -269,11 +269,10 @@ export function Profile() {
               <Library className="size-3.5" aria-hidden />
               Collections
             </Button>
-            {/* Perks live on kryo.to: the mark says the button leaves the app. */}
-            <Button size="sm" onClick={() => open(`${API}/perks`)}>
+            {/* Claims and the donor board are here; the page opens kryo.to's /perks for the rest. */}
+            <Button size="sm" onClick={() => push({ kind: 'settings', section: 'donations' })}>
               <Diamond className="size-3.5" aria-hidden />
-              Perks
-              <ExternalLink className="size-3" aria-label="Opens kryo.to" />
+              Kryos and perks
             </Button>
           </div>
         ) : null}

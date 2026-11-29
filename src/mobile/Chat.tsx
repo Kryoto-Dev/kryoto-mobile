@@ -89,7 +89,7 @@ export function ChatsTab({ onConversation }: { onConversation: (close: (() => vo
 }
 
 /**
- * Settings > Friends & chat > Chat and calls: the same panel as the friends
+ * Settings > Friends > Chat and calls: the same panel as the friends
  * list's gear (src/friends/ChatSettings.tsx), on a page of its own. It needs
  * the engine, so opening it starts chat on this phone as the Chats tab does.
  */

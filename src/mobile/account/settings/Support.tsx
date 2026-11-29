@@ -112,14 +112,14 @@ function DonationsPanel({ me }: { me: Me & { discordName?: string | null } }) {
   }
 
   return (
-    <Panel title="Donations">
+    <Panel title="Claim a donation">
       <div className="kryo-radius flex items-center gap-3 border border-primary/40 bg-primary/5 p-3">
         <Heart className="size-4 shrink-0 text-primary" aria-hidden />
         <span className="text-xs leading-relaxed text-muted-foreground">
           <span className="font-bold text-foreground">Your perks</span>: what your rank unlocks, where each is set, and the Sponsor priority queue.
         </span>
       </div>
-      <LinkOut label="Open your perks on kryo.to" url={`${API}/perks`} />
+      <LinkOut label="Your Kryos and perks on kryo.to" url={`${API}/perks`} />
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Claim a crypto or Ko-fi donation for K// ID <span className="text-foreground">{me.id ? formatKryoId(me.id) : me.username}</span> with a reference or screenshot.

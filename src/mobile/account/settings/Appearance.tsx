@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Busy, Check, Segmented } from '@/ui'
-import type { Me } from '@/mobile/auth'
+import { Busy, Button, Check, Dropdown, Segmented } from '@/ui'
+import { PSEUDO, languageInfo } from '@/i18n/languages'
+import { API, openExternal, type Me } from '@/mobile/auth'
+import { useI18n } from '@/mobile/i18n'
 import { useApp } from '@/mobile/context'
 import { applyLook } from '@/mobile/look'
 import { store } from '@/mobile/storage'
@@ -95,6 +97,50 @@ function toPhoneLook(look: Look, seasons: Seasons | null): PhoneLook {
 }
 
 const hintOf = <T extends { value: string; hint: string }>(options: readonly T[], value: string) => options.find((o) => o.value === value)?.hint
+
+/**
+ * Kryoto's language on the K// account, the same setting as kryo.to's and
+ * Kryoto Desktop's, saved at once (src/mobile/i18n.tsx draws in it). Shown
+ * once the account's `languages` flag is on; only languages staff opened are
+ * offered, plus the one already chosen.
+ */
+function LanguagePanel() {
+  const { token, fail } = useApp()
+  const { t, enabled, account, offered, setAccount, language } = useI18n()
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState<{ msg: string; ok: boolean } | null>(null)
+  if (!enabled) return null
+  const codes = offered.filter((c) => c !== PSEUDO.code)
+  if (account !== 'auto' && !codes.includes(account)) codes.push(account)
+  const options = [
+    { value: 'auto', label: t('settings.language.device') },
+    ...codes.map((code) => ({ value: code, label: languageInfo(code)?.name ?? code, hint: languageInfo(code)?.english })),
+  ]
+  async function choose(next: string) {
+    if (next === account) return
+    setBusy(true)
+    setStatus(null)
+    try {
+      await acct(token, '/api/account/ui-preferences', { method: 'PATCH', body: { language: next } })
+      setAccount(next)
+      setStatus({ msg: t('settings.language.saved'), ok: true })
+    } catch (e) {
+      setStatus({ msg: fail(e), ok: false })
+    }
+    setBusy(false)
+  }
+  return (
+    <Panel title={t('settings.language.title')}>
+      <p className="text-xs leading-relaxed text-muted-foreground">{t('settings.language.accountHint')}</p>
+      <Dropdown label={t('settings.language.title')} value={account} options={options} onChange={(v) => void choose(v)} />
+      {busy ? <Busy className="size-3" /> : <Status msg={status?.msg} ok={status?.ok} />}
+      {language !== 'en' && !offered.includes(language) ? <p className="text-[11px] leading-relaxed text-muted-foreground">{t('settings.language.notOpen')}</p> : null}
+      <Button className="w-fit" onClick={() => void openExternal(`${API}/translate`)}>
+        {t('settings.language.helpTranslate')}
+      </Button>
+    </Panel>
+  )
+}
 
 /** Settings > Appearance: what the account looks like everywhere, saved to kryo.to and applied on this phone. */
 export function AppearanceTab() {
@@ -200,6 +246,8 @@ export function AppearanceTab() {
     <>
       <p className="text-xs leading-relaxed text-muted-foreground">Choose how Kryoto looks everywhere you use this K// account.</p>
       {link.snapshot?.look ? <p className="text-[11px] leading-relaxed text-muted-foreground">While this phone is linked to your PC, it follows the PC&rsquo;s look.</p> : null}
+
+      <LanguagePanel />
 
       <Panel title="Seasonal styles">
         <p className="text-xs leading-relaxed text-muted-foreground">

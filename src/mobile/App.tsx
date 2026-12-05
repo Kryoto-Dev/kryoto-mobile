@@ -18,7 +18,7 @@ import {
   type Me,
   type RemoteConsent,
 } from '@/mobile/auth'
-import { App as AppContextProvider, type AppContext, type Page, type ToastOptions } from '@/mobile/context'
+import { App as AppContextProvider, MOBILE_CHAT_WITH, type AppContext, type Page, type ToastOptions } from '@/mobile/context'
 import { CollectionPage, CollectionsPage } from '@/mobile/Collections'
 import { revealSetting, SETTING_PLACE, type MobileSetting } from '@/mobile/settings-links'
 import { SettingsPage } from '@/mobile/Settings'
@@ -335,6 +335,22 @@ export function App() {
     window.addEventListener('mobile-notification-open', opened)
     return () => window.removeEventListener('mobile-notification-open', opened)
   }, [push])
+  // Message from a game's Players (mobile/players.tsx): the Chats tab, on that conversation.
+  const [chatWith, setChatWith] = useState<{ username: string; at: number } | null>(null)
+  useEffect(() => {
+    const open = (e: Event) => {
+      const username = (e as CustomEvent<string>).detail
+      if (typeof username !== 'string' || !username) return
+      if (depth.current > 0) history.go(-depth.current)
+      depth.current = 0
+      setStack([])
+      setChatOpened(true)
+      setTab('chats')
+      setChatWith({ username, at: Date.now() })
+    }
+    window.addEventListener(MOBILE_CHAT_WITH, open)
+    return () => window.removeEventListener(MOBILE_CHAT_WITH, open)
+  }, [])
   // A game mention or a link to a game in text (lib/window.ts): its page here, not in the browser.
   useEffect(() => {
     const game = (e: Event) => {
@@ -461,7 +477,7 @@ export function App() {
                 >
                   {chatOpened ? (
                     <Suspense fallback={null}>
-                      <ChatsTab onConversation={onConversation} />
+                      <ChatsTab onConversation={onConversation} chatWith={chatWith} />
                     </Suspense>
                   ) : null}
                 </div>

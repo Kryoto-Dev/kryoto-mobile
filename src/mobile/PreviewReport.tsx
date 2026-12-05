@@ -42,11 +42,128 @@ async function screenshot(): Promise<Blob | null> {
   }
 }
 
+/** This phone's diagnostic id: the same one each time, sent with a report made signed out. */
+export function diagnosticId(): string {
+  const key = 'kryo.preview.diagnostic'
+  try {
+    const have = localStorage.getItem(key)
+    if (have && /^[a-z0-9-]{8,64}$/i.test(have)) return have
+    const made = `mobile-${crypto.randomUUID()}`
+    localStorage.setItem(key, made)
+    return made
+  } catch {
+    return 'mobile-unknown-id'
+  }
+}
+
+/** A report made signed out (sign-in may be what is broken), kept until there is an account to send it as. */
+type Queued = { kind: 'bug' | 'idea'; what: string; steps: string; page: string; contact: string; shot: string | null }
+const QUEUE_KEY = 'kryo.preview.queue'
+
+function readQueue(): Queued[] {
+  try {
+    return JSON.parse(localStorage.getItem(QUEUE_KEY) ?? '[]') as Queued[]
+  } catch {
+    return []
+  }
+}
+
+function writeQueue(list: Queued[]) {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(-5)))
+  } catch {
+    // A picture too big to keep: the words still are.
+    try {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(-5).map((q) => ({ ...q, shot: null }))))
+    } catch {
+      /* nothing more to do */
+    }
+  }
+}
+
+const toDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result))
+    r.onerror = () => reject(r.error)
+    r.readAsDataURL(blob)
+  })
+
+/** One file up: kryo.to hands out an upload address, the phone puts the bytes there. */
+async function upload(token: string, blob: Blob, name: string): Promise<string> {
+  if (blob.size > MAX) throw new Error(`${name} is larger than 8 MB.`)
+  const { json } = await request<{ id: string; uploadUrl: string }>(`${API}/api/preview/reports/attachments`, { method: 'POST', token, body: { name, type: blob.type || 'image/png', size: blob.size } })
+  const status = await putUpload(json.uploadUrl, blob.type ? blob : new Blob([blob], { type: 'image/png' }))
+  if (status < 200 || status >= 300) throw new Error(`Uploading ${name} failed (${status}).`)
+  return json.id
+}
+
+async function sendReport(token: string, r: { kind: string; what: string; steps: string; page: string }, files: Blob[]) {
+  const ids: string[] = []
+  for (const [i, f] of files.entries()) ids.push(await upload(token, f, f instanceof File ? f.name : i === 0 ? 'screenshot.png' : `file-${i}.png`))
+  await request(`${API}/api/preview/reports`, {
+    method: 'POST',
+    token,
+    timeoutMs: 30_000,
+    body: {
+      kind: r.kind,
+      what: r.what,
+      steps: r.kind === 'bug' ? r.steps : '',
+      attachments: ids,
+      context: { app: 'mobile', version: __APP_VERSION__, os: 'Android', page: r.page, viewport: `${window.innerWidth}x${window.innerHeight}`, userAgent: navigator.userAgent },
+    },
+  })
+}
+
+/** Signed in now: the reports made signed out go, as this account, pictures included. */
+export async function flushQueuedReports(token: string) {
+  const list = readQueue()
+  if (!list.length) return
+  const left: Queued[] = []
+  for (const q of list) {
+    try {
+      const shot = q.shot ? await (await fetch(q.shot)).blob() : null
+      await sendReport(token, q, shot ? [shot] : [])
+    } catch {
+      left.push(q)
+    }
+  }
+  writeQueue(left)
+}
+
+/**
+ * Signed out: the words go at once to kryo.to's error reports with this
+ * phone's diagnostic id and the contact line (Desktop does the same,
+ * preview_report.rs), and the whole report waits for a sign-in.
+ */
+async function sendSignedOut(q: Queued): Promise<boolean> {
+  writeQueue([...readQueue(), q])
+  const line = [
+    `Preview ${q.kind === 'idea' ? 'idea' : 'bug'} while signed out (Mobile): ${q.what.trim().slice(0, 1200)}`,
+    q.steps.trim() ? `steps: ${q.steps.trim().slice(0, 800)}` : '',
+    `page: ${q.page}`,
+    q.contact.trim() ? `contact: ${q.contact.trim().slice(0, 120)}` : '',
+    q.shot ? 'a picture kept on the phone, sent with the account once signed in' : '',
+  ]
+    .filter(Boolean)
+    .join(' | ')
+  try {
+    await request(`${API}/api/desktop/reports`, {
+      method: 'POST',
+      body: { installId: diagnosticId(), version: __APP_VERSION__, os: 'android', account: null, entries: [{ at: Math.floor(Date.now() / 1000), level: 'error', scope: 'preview-report', message: line }] },
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function PreviewReportButton({ token, page, username }: { token: string | null; page: string; username: string | null }) {
   const [open, setOpen] = useState(false)
   const [taking, setTaking] = useState(false)
   const [shot, setShot] = useState<Blob | null>(null)
-  if (!IS_PREVIEW_BUILD || !token || !username) return null
+  // Signed out too: a tester who cannot sign in reports exactly that.
+  if (!IS_PREVIEW_BUILD) return null
   return (
     <>
       <button
@@ -70,7 +187,10 @@ export function PreviewReportButton({ token, page, username }: { token: string |
   )
 }
 
-function Sheet({ token, page, username, shot, dropShot, onClose }: { token: string; page: string; username: string; shot: Blob | null; dropShot: () => void; onClose: () => void }) {
+function Sheet({ token, page, username, shot, dropShot, onClose }: { token: string | null; page: string; username: string | null; shot: Blob | null; dropShot: () => void; onClose: () => void }) {
+  const signedOut = !token
+  const [contact, setContact] = useState('')
+  const [queuedSent, setQueuedSent] = useState<boolean | null>(null)
   const [kind, setKind] = useState<Kind>('bug')
   const [what, setWhat] = useState('')
   const [steps, setSteps] = useState('')
@@ -89,35 +209,17 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
     return () => URL.revokeObjectURL(u)
   }, [shot])
 
-  /** One file up: kryo.to hands out an upload address, the phone puts the bytes there. */
-  async function upload(blob: Blob, name: string): Promise<string> {
-    if (blob.size > MAX) throw new Error(`${name} is larger than 8 MB.`)
-    const { json } = await request<{ id: string; uploadUrl: string }>(`${API}/api/preview/reports/attachments`, { method: 'POST', token, body: { name, type: blob.type || 'image/png', size: blob.size } })
-    const status = await putUpload(json.uploadUrl, blob.type ? blob : new Blob([blob], { type: 'image/png' }))
-    if (status < 200 || status >= 300) throw new Error(`Uploading ${name} failed (${status}).`)
-    return json.id
-  }
-
   async function send() {
     setError(null)
     if (!what.trim()) return setError(kind === 'bug' ? 'Say what happened.' : 'Say what you would like.')
     setBusy(true)
     try {
-      const ids: string[] = []
-      if (shot) ids.push(await upload(new Blob([shot], { type: 'image/png' }), 'screenshot.png'))
-      for (const f of files) ids.push(await upload(f, f.name))
-      await request(`${API}/api/preview/reports`, {
-        method: 'POST',
-        token,
-        timeoutMs: 30_000,
-        body: {
-          kind,
-          what,
-          steps: kind === 'bug' ? steps : '',
-          attachments: ids,
-          context: { app: 'mobile', version: __APP_VERSION__, os: 'Android', page, viewport: `${window.innerWidth}x${window.innerHeight}`, userAgent: navigator.userAgent },
-        },
-      })
+      if (signedOut) {
+        const picture = shot ? await toDataUrl(new Blob([shot], { type: 'image/png' })).catch(() => null) : null
+        setQueuedSent(await sendSignedOut({ kind: kind === 'idea' ? 'idea' : 'bug', what, steps, page, contact, shot: picture }))
+      } else {
+        await sendReport(token, { kind, what, steps, page }, [...(shot ? [new Blob([shot], { type: 'image/png' })] : []), ...files])
+      }
       setSent(true)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send it.')
@@ -130,7 +232,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
     <div data-screenshot-skip className="kryo-fade absolute inset-0 z-[70] overflow-y-auto overscroll-contain bg-background pb-[calc(var(--sab)+1.5rem)] pt-[var(--sat)]">
       <header className="flex h-14 items-center gap-3 px-4">
         <div role="tablist" className="kryo-pill flex grow-0 items-center gap-1 border border-border p-0.5">
-          {(['bug', 'idea', 'yours'] as const).map((k) => (
+          {(signedOut ? (['bug', 'idea'] as const) : (['bug', 'idea', 'yours'] as const)).map((k) => (
             <button
               key={k}
               type="button"
@@ -150,8 +252,21 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
         </IconButton>
       </header>
       <div className="mx-auto grid w-full max-w-sm gap-4 px-5 pt-2">
-        {kind === 'yours' ? (
+        {kind === 'yours' && token ? (
           <Yours token={token} />
+        ) : sent && signedOut ? (
+          <Block className="justify-items-center text-center">
+            <Send className="size-6 text-muted-foreground" />
+            <p className="text-sm font-bold text-foreground">{queuedSent ? 'Sent. Thank you.' : 'Saved on this phone.'}</p>
+            <Note>
+              {queuedSent ? "Staff can read what you wrote now, under this phone's diagnostic id. " : 'kryo.to could not be reached just now. '}
+              The whole report, picture included, goes to the Preview by itself the next time you sign in.
+            </Note>
+            <Note>
+              Diagnostic id: <span className="select-all font-bold text-foreground">{diagnosticId()}</span>
+            </Note>
+            <Button onClick={onClose}>Done</Button>
+          </Block>
         ) : sent ? (
           <Block className="justify-items-center text-center">
             <Send className="size-6 text-muted-foreground" />
@@ -216,7 +331,24 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
                 </p>
               ))}
             </div>
-            <Note>Sent with it, so nobody has to ask: the screen you were on ({page}), Kryoto Mobile Preview {__APP_VERSION__}, your phone and your account ({username}).</Note>
+            {signedOut ? (
+              <div className="grid gap-1.5">
+                <Label>How to reach you (optional)</Label>
+                <input
+                  aria-label="How to reach you"
+                  maxLength={120}
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder="Your kryo.to or Discord name"
+                  className="kryo-pill h-10 w-full border border-border bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
+                />
+              </div>
+            ) : null}
+            <Note>
+              {signedOut
+                ? `You are not signed in, so it goes as this phone (its diagnostic id), with the screen you were on (${page}), Kryoto Mobile Preview ${__APP_VERSION__} and your phone. The picture follows once you sign in.`
+                : `Sent with it, so nobody has to ask: the screen you were on (${page}), Kryoto Mobile Preview ${__APP_VERSION__}, your phone and your account (${username}).`}
+            </Note>
             {error ? <p className="text-xs text-destructive" role="alert">{error}</p> : null}
             <Button variant="primary" size="lg" disabled={busy} onClick={() => void send()}>
               <Send className="size-3.5" /> {busy ? 'Sending...' : kind === 'bug' ? 'Send the report' : 'Send the suggestion'}

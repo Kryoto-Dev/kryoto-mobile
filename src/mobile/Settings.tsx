@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Bell, BellRing, Download, Heart, LifeBuoy, MessageCircle, Palette, PenLine, QrCode, Settings as SettingsIcon, Shield, User } from '@/ui/pixel-icons'
 import { Button, Caption, Check, Section } from '@/ui'
 import { isTauri } from '@/lib/bridge'
-import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { anchorId } from '@/lib/setting-anchor'
 import { API, openExternal, parseSignInCode, socialOn } from '@/mobile/auth'
 import { AdultArtSetting } from '@/mobile/adult'
@@ -148,11 +147,11 @@ function SettingsHome() {
   )
 }
 
-/** The phone's update check (Kryoto Mobile Preview gets its builds from kryo.to/preview instead). */
+/** The phone's update check (Kryoto Mobile Preview: newer Preview builds, from the `preview` pre-release). */
 function AppUpdates() {
   const { toast, fail } = useApp()
   const [updating, setUpdating] = useState<string | null>(null)
-  if (!isTauri() || IS_PREVIEW_BUILD) return <Note>Installed version {__APP_VERSION__}.</Note>
+  if (!isTauri()) return <Note>Installed version {__APP_VERSION__}.</Note>
   return (
     <Block>
       <div className="grid gap-0.5">

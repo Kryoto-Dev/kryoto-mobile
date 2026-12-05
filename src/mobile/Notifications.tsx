@@ -18,14 +18,15 @@ export function UpdatePrompt() {
   const [busy, setBusy] = useState(false)
   const { toast, fail } = useApp()
   useEffect(() => {
-    // Kryoto Mobile Preview gets its builds from kryo.to/preview, never the release's.
-    if (!isTauri() || IS_PREVIEW_BUILD) return
+    // Kryoto Mobile Preview asks for newer Preview builds (MobileUpdater.kt reads the `preview` pre-release), and soon.
+    if (!isTauri()) return
     let checked = 0
     let current = true
     const check = () => {
-      if (document.visibilityState !== 'visible' || Date.now() - checked < 6 * 60 * 60 * 1000) return
+      if (document.visibilityState !== 'visible' || Date.now() - checked < (IS_PREVIEW_BUILD ? 15 * 60 * 1000 : 6 * 60 * 60 * 1000)) return
       checked = Date.now()
       void mobileAction<Update>('checkUpdate').then((u) => {
+        // Later holds a day, and only for that build: a newer Preview build asks at once.
         if (current && u.available && Date.now() - store.updateLater(u.version) > 24 * 60 * 60 * 1000) setUpdate(u)
       }).catch(() => {})
     }

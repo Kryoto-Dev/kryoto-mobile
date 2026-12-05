@@ -1,5 +1,6 @@
 import { ApiError, request } from '@/mobile/net'
 import { API, siteUrl } from '@/mobile/auth'
+import { store } from '@/mobile/storage'
 import { rankSearch, type Crowd } from '@/mobile/search'
 import type { SavedStatus } from '@/hooks/useSaved'
 import type { UploadPhase } from '@/mobile/upload'
@@ -221,7 +222,10 @@ export type Release = {
 
 /** Every full release of a game, newest first, the one players get now flagged. */
 export async function releases(slug: string): Promise<Release[]> {
-  const body = await getJson<{ releases?: Release[] }>(`/api/games/${encodeURIComponent(slug)}/downloads`)
+  const path = `/api/games/${encodeURIComponent(slug)}/downloads`
+  // Signed in: with the session as Bearer, so kryo.to's API gate counts the call against the account.
+  const token = store.token()
+  const body = token ? (await request<{ releases?: Release[] }>(`${API}${path}`, { token })).json : await getJson<{ releases?: Release[] }>(path)
   return body.releases ?? []
 }
 

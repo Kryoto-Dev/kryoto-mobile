@@ -46,7 +46,9 @@ const ChatRuntime = lazy(() => loadChat().then((m) => ({ default: m.ChatRuntime 
 const endChat = () => void loadChat().then((m) => m.endChat())
 import { useMobileNotifications } from '@/mobile/platform'
 import { useBackCloses } from '@/mobile/parts'
-import { PreviewReportButton } from '@/mobile/PreviewReport'
+import { flushQueuedReports, PreviewReportButton } from '@/mobile/PreviewReport'
+import { PreviewPill, PreviewSheet, usePreviewRound } from '@/mobile/PreviewWelcome'
+import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 
 type Phase = 'splash' | 'welcome' | 'main'
 type Tab = 'store' | 'library' | 'chats' | 'profile'
@@ -76,6 +78,13 @@ export function App() {
   const [me, setMe] = useState<Me | null>(null)
   const [links, setLinksState] = useState<Links>(store.link)
   const [signingIn, setSigningIn] = useState(false)
+  // Kryoto Mobile Preview: what it is, once per install and per round, and from its pill.
+  const preview = usePreviewRound(token)
+  const [aboutPreview, setAboutPreview] = useState(false)
+  // Reports made while signed out go once there is an account (PreviewReport.tsx).
+  useEffect(() => {
+    if (IS_PREVIEW_BUILD && token) void flushQueuedReports(token)
+  }, [token])
   const [tab, setTab] = useState<Tab>('store')
   const [downloadsRequest, setDownloadsRequest] = useState(0)
   const [stack, setStack] = useState<Page[]>([])
@@ -493,7 +502,8 @@ export function App() {
             <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[35] h-[var(--sat)] bg-background" />
             <div aria-hidden className="m-bottom-glass m-bottom-bar pointer-events-none fixed inset-x-0 bottom-0 z-[35] h-[calc(var(--sab)+6rem)]" />
             {/* Kryoto Mobile Preview only (src/lib/endpoint.ts IS_PREVIEW_BUILD). */}
-            <PreviewReportButton token={token} page={tab} username={me?.username ?? null} />
+            <PreviewPill onOpen={() => setAboutPreview(true)} />
+            <PreviewReportButton token={token} page={page ? page.kind : tab} username={me?.username ?? null} />
             <nav aria-label="Main" className="m-bottom-bar pointer-events-none fixed inset-x-0 bottom-0 z-40 grid justify-items-center px-4 pb-[calc(var(--sab)+0.75rem)]">
               <div className="kryo-pill pointer-events-auto relative grid w-full max-w-sm gap-1 border border-border bg-card p-1 shadow-2xl shadow-black/15 dark:shadow-black/60" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
                 <span
@@ -532,6 +542,22 @@ export function App() {
               setToken(t)
               closeSignIn()
               setPhase('main')
+            }}
+          />
+        ) : null}
+        {/* Before the app opens (the welcome, sign-in) Report is there too: sign-in is what breaks most. */}
+        {IS_PREVIEW_BUILD && (phase === 'welcome' || signingIn) ? (
+          <div className="relative z-[80]">
+            <PreviewPill onOpen={() => setAboutPreview(true)} />
+            <PreviewReportButton token={token} page={signingIn ? 'sign-in' : 'welcome'} username={me?.username ?? null} />
+          </div>
+        ) : null}
+        {IS_PREVIEW_BUILD && (aboutPreview || (preview.due && (phase === 'main' || phase === 'welcome') && !signingIn)) ? (
+          <PreviewSheet
+            round={preview.round}
+            onClose={() => {
+              preview.dismiss()
+              setAboutPreview(false)
             }}
           />
         ) : null}

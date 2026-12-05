@@ -15,6 +15,10 @@ import java.security.MessageDigest
  * Android signing certificate as the installed app. Android confirms install. */
 object MobileUpdater {
     private const val RELEASE = "https://api.github.com/repos/Kryoto-Dev/kryoto-mobile/releases/latest"
+    /** Kryoto Mobile Preview (`to.kryo.mobile.preview`) updates from the rolling `preview` pre-release instead. */
+    private const val PREVIEW_RELEASE = "https://api.github.com/repos/Kryoto-Dev/kryoto-mobile/releases/tags/preview"
+
+    private fun isPreview(c: Context) = c.packageName.endsWith(".preview")
 
     private fun open(url: String, depth: Int = 0): HttpURLConnection {
         val uri = URI(url)
@@ -35,27 +39,40 @@ object MobileUpdater {
         return conn
     }
 
+    /**
+     * `1.2.3` or a Preview build's `1.2.3-preview.N`: the three numbers, then the
+     * Preview build number (a release counts above every preview of it).
+     */
     fun newer(candidate: String, installed: String): Boolean {
-        fun parts(v: String): List<Int>? = v.removePrefix("v").split('.').takeIf { it.size == 3 }?.map { it.toIntOrNull() ?: return null }
+        fun parts(v: String): List<Int>? {
+            val bare = v.removePrefix("v")
+            val core = bare.substringBefore('-')
+            val nums = core.split('.').takeIf { it.size == 3 }?.map { it.toIntOrNull() ?: return null } ?: return null
+            val pre = if (bare.contains('-')) bare.substringAfter("-preview.", "").toIntOrNull() ?: return null else Int.MAX_VALUE
+            return nums + pre
+        }
         val a = parts(candidate) ?: return false
         val b = parts(installed) ?: return false
-        for (i in 0..2) if (a[i] != b[i]) return a[i] > b[i]
+        for (i in 0..3) if (a[i] != b[i]) return a[i] > b[i]
         return false
     }
 
     fun check(c: Context): JSONObject {
-        val conn = open(RELEASE)
+        val preview = isPreview(c)
+        val conn = open(if (preview) PREVIEW_RELEASE else RELEASE)
         val release = try { conn.inputStream.bufferedReader().use { JSONObject(it.readText()) } } finally { conn.disconnect() }
-        val version = release.optString("tag_name").removePrefix("v")
+        // The rolling `preview` tag says nothing of the build: its name does ("Kryoto Mobile Preview 0.3.6-preview.12").
+        val version = if (preview) release.optString("name").substringAfterLast(' ') else release.optString("tag_name").removePrefix("v")
         @Suppress("DEPRECATION")
         val installed = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0.0.0"
         val out = JSONObject().put("version", version).put("available", false)
-        if (release.optBoolean("prerelease") || release.optBoolean("draft") || !newer(version, installed)) return out
+        if ((release.optBoolean("prerelease") && !preview) || release.optBoolean("draft") || !newer(version, installed)) return out
+        val prefix = if (preview) "Kryoto-Mobile-Preview" else "Kryoto-Mobile"
         val assets = release.optJSONArray("assets") ?: return out
         for (abi in Build.SUPPORTED_ABIS) {
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
-                if (asset.optString("name") == "Kryoto-Mobile_${version}_${abi}.apk") {
+                if (asset.optString("name") == "${prefix}_${version}_${abi}.apk") {
                     return out.put("available", true).put("url", asset.getString("browser_download_url"))
                         .put("digest", asset.optString("digest")).put("size", asset.optLong("size"))
                 }

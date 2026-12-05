@@ -21,8 +21,14 @@ const ENGLISH: Catalog = Object.assign({}, ...Object.values(english))
 const reviewed = import.meta.glob<Catalog>('../i18n/messages/*.json', { eager: true, import: 'default' })
 const FILES: Record<string, Catalog> = Object.fromEntries(Object.entries(reviewed).map(([path, catalog]) => [path.replace(/^.*\/(.+)\.json$/, '$1'), catalog]))
 
+// Machine translations (kryo.to's messages/apps/drafts), one chunk per language,
+// loaded only for a language kryo.to shows machine translated: works offline.
+const DRAFTS = import.meta.glob<Catalog>('../i18n/messages/drafts/*.json', { import: 'default' })
+const draftOf = (lang: string) => DRAFTS[`../i18n/messages/drafts/${lang}.json`]
+
 const ACCOUNT = 'kryoto.language.account'
 const OFFERED = 'kryoto.language.offered'
+const MACHINE = 'kryoto.language.machine'
 const WORDS = 'kryoto.language.words.'
 
 function readStored(key: string): string | null {
@@ -63,18 +69,21 @@ export type I18nValue = Translator & {
   /** The account's setting ('auto' or a code). */
   account: AccountLanguage
   offered: string[]
+  /** The offered languages shown machine translated (labelled, with a way to improve them). */
+  machine: string[]
   /** After a save to the account: draw in it at once. */
   setAccount: (next: AccountLanguage) => void
 }
 
 const ENGLISH_T = createTranslator(DEFAULT_LANGUAGE, null, ENGLISH)
-const I18n = createContext<I18nValue>({ ...ENGLISH_T, enabled: false, account: 'auto', offered: [DEFAULT_LANGUAGE], setAccount: () => {} })
+const I18n = createContext<I18nValue>({ ...ENGLISH_T, enabled: false, account: 'auto', offered: [DEFAULT_LANGUAGE], machine: [], setAccount: () => {} })
 
 /** The phone's language, for App to draw with and to hand down through <I18nProvider>. */
 export function useLanguage(token: string | null, me: Me | null): I18nValue {
   const enabled = Boolean(token && me?.features?.languages)
   const [account, setAccountState] = useState<AccountLanguage>(() => readStored(ACCOUNT) ?? 'auto')
   const [offered, setOffered] = useState<string[]>(() => readJson<string[]>(OFFERED) ?? [DEFAULT_LANGUAGE])
+  const [machine, setMachine] = useState<string[]>(() => readJson<string[]>(MACHINE) ?? [])
 
   // The account's choice, read again whenever the account does.
   useEffect(() => {
@@ -104,12 +113,16 @@ export function useLanguage(token: string | null, me: Me | null): I18nValue {
     setWords(language === DEFAULT_LANGUAGE ? null : readJson<Catalog>(WORDS + language))
     let live = true
     const lang = language === PSEUDO.code ? DEFAULT_LANGUAGE : language
-    request<{ messages?: Catalog; offered?: string[] }>(`${API}/api/i18n/apps/${encodeURIComponent(lang)}`)
+    request<{ messages?: Catalog; offered?: string[]; machine?: string[] }>(`${API}/api/i18n/apps/${encodeURIComponent(lang)}`)
       .then(({ json }) => {
         if (!live) return
         if (Array.isArray(json.offered)) {
           setOffered(json.offered)
           keep(OFFERED, JSON.stringify(json.offered))
+        }
+        if (Array.isArray(json.machine)) {
+          setMachine(json.machine)
+          keep(MACHINE, JSON.stringify(json.machine))
         }
         if (lang !== DEFAULT_LANGUAGE && json.messages) {
           setWords(json.messages)
@@ -132,10 +145,27 @@ export function useLanguage(token: string | null, me: Me | null): I18nValue {
     setAccountState(next)
   }, [])
 
+  const [draft, setDraft] = useState<{ lang: string; messages: Catalog } | null>(null)
+  const isMachine = enabled && machine.includes(language)
+  useEffect(() => {
+    const load = isMachine ? draftOf(language) : undefined
+    if (!load) return
+    let live = true
+    void load()
+      .then((messages) => {
+        if (live) setDraft({ lang: language, messages })
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [isMachine, language])
+
   return useMemo<I18nValue>(() => {
-    const translator = language === DEFAULT_LANGUAGE ? ENGLISH_T : createTranslator(language, { ...(FILES[language] ?? {}), ...(words ?? {}) }, ENGLISH)
-    return { ...translator, enabled, account, offered, setAccount }
-  }, [language, words, enabled, account, offered, setAccount])
+    const machineWords = isMachine && draft?.lang === language ? draft.messages : {}
+    const translator = language === DEFAULT_LANGUAGE ? ENGLISH_T : createTranslator(language, { ...machineWords, ...(FILES[language] ?? {}), ...(words ?? {}) }, ENGLISH)
+    return { ...translator, enabled, account, offered, machine, setAccount }
+  }, [language, words, enabled, account, offered, machine, setAccount, isMachine, draft])
 }
 
 export const I18nProvider = I18n.Provider

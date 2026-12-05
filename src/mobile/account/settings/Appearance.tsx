@@ -106,7 +106,7 @@ const hintOf = <T extends { value: string; hint: string }>(options: readonly T[]
  */
 function LanguagePanel() {
   const { token, fail } = useApp()
-  const { t, enabled, account, offered, setAccount, language } = useI18n()
+  const { t, enabled, account, offered, machine, setAccount, language } = useI18n()
   const [busy, setBusy] = useState(false)
   // 'saved' is drawn at render time, so it is in the language just chosen.
   const [status, setStatus] = useState<{ msg: string; ok: boolean } | 'saved' | null>(null)
@@ -115,7 +115,11 @@ function LanguagePanel() {
   if (account !== 'auto' && !codes.includes(account)) codes.push(account)
   const options = [
     { value: 'auto', label: t('settings.language.device') },
-    ...codes.map((code) => ({ value: code, label: languageInfo(code)?.name ?? code, hint: languageInfo(code)?.english })),
+    ...codes.map((code) => ({
+      value: code,
+      label: languageInfo(code)?.name ?? code,
+      hint: [languageInfo(code)?.english, machine.includes(code) ? t('settings.language.machine') : null].filter(Boolean).join(' · ') || undefined,
+    })),
   ]
   async function choose(next: string) {
     if (next === account) return
@@ -136,6 +140,7 @@ function LanguagePanel() {
       <Dropdown label={t('settings.language.title')} value={account} options={options} onChange={(v) => void choose(v)} />
       {busy ? <Busy className="size-3" /> : status === 'saved' ? <Status msg={t('settings.language.saved')} ok /> : <Status msg={status?.msg} ok={status?.ok} />}
       {language !== 'en' && !offered.includes(language) ? <p className="text-[11px] leading-relaxed text-muted-foreground">{t('settings.language.notOpen')}</p> : null}
+      {machine.includes(language) ? <p className="text-[11px] leading-relaxed text-muted-foreground">{t('settings.language.machineNote')}</p> : null}
       <Button className="w-fit" onClick={() => void openExternal(`${API}/translate`)}>
         {t('settings.language.helpTranslate')}
       </Button>

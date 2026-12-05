@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "964f09c0d7765497556a2bca9efc41dbbe83e06b",
+  "ref": "4692fccc539585a01ee8a73245cbcba600659a9a",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -71,7 +71,8 @@
     "ui/float-place.ts",
     "web/friends-poll.ts",
     "lib/screenshot-keys.ts",
-    "lib/app-links.ts"
+    "lib/app-links.ts",
+    "lib/players-text.ts"
   ],
   "hashes": {
     "env.d.ts": "32949946d8f0d36d3ebf563ceb53ac873326dbb5cea961da871a0802cceeced2",
@@ -82,12 +83,12 @@
     "friends/ChatSecurity.tsx": "0b1dc351fc8e3493608819d6cf67f3d2806ec212bec618ac46defed7d47fa2ec",
     "friends/ChatSettings.tsx": "e9e57249f44681769ca5450409159c6a67c8a47d27935066b9e4d7bc43497986",
     "friends/ChatSetup.tsx": "6b5a6e00f36c7379f4ce60600374171c9adacc2d765c9f1623e492779428a172",
-    "friends/FriendsPage.tsx": "beee0bc5d503336e5ffcb934ac8c2c8e30722d417ee45a5f2110a25ada140baa",
+    "friends/FriendsPage.tsx": "2564ffa19192a50d6c87c86574c8a27305678ec8278dbb7f15da06c273dcd1c8",
     "friends/GroupDialogs.tsx": "0dbe1848fd81fc7c84549ee0e7f150ea9cde728e73bdc614997b86c9a0bd43de",
     "friends/InvitePicker.tsx": "c7466740933d1c871118c4470a5701bde505c67830518ef0df2870e17e640ffc",
-    "friends/ReportDialog.tsx": "06eaa6d7dcc88d1aec49eb0b0c2912aa6118c8fe03c273262c0cb93d65fd03e2",
+    "friends/ReportDialog.tsx": "8a242f8d7a91268527ac38e86d5a157623c0775d444cc69ecb161d34dc5356cc",
     "friends/RoomPane.tsx": "5750a40c4243576bcba231b53c75ae17e6018db53b5219a48153de848297632a",
-    "hooks/useAccount.ts": "661e99dc9dc9ccc0af4fd8d05a1ede57c6967611b0f6327ca17c73f0510a4c47",
+    "hooks/useAccount.ts": "8997323d9e5bef3575489235e9b6831ca208cd94ab6c2182ec4d89801018c627",
     "hooks/useFriends.ts": "6ba6aac7f5f42dac4f249644b2a75fa28e900889a4fbba4aaf60cb25a30dee5e",
     "hooks/useSocialBadge.ts": "838867fdb4a80c2ce56840a71c22ab9db4162348692b986f1aed8614b4ca5cbc",
     "hooks/useInbox.ts": "ddfc8cfad80e2a8e729f732ca310a00538d35e1e1818441b5d9a0934441c154a",
@@ -108,7 +109,7 @@
     "lib/play-reports.ts": "229c7c19a2b01a90352c5fee2a243e05365f4271e0c293f51b5c664662722735",
     "lib/popup.ts": "e2dbbe2dbd3daaca4652a0839d027943127fe94752fb8233f2068990ce92c530",
     "lib/setting-anchor.ts": "54af3806a822160cad48688d605302d3c44a93f9ea02b62d0b9f1319079cd54a",
-    "lib/settings.ts": "4bf63a014502643d7bdfd3e46fc206ac50dc80a8c0c05eb6345af076969da580",
+    "lib/settings.ts": "e1713bcd2330e69eb3f3371547401f3f92c2ec6c70dbed13f7d14891e3419ad4",
     "lib/utils.ts": "e46429536f43f5910f5b2b0c50bb2769b510a4558bb4b5d20a3b0a9091dbf7c3",
     "rich/EmojiGlyph.tsx": "07941e811a0899e37d4dd482bf0a4c80e720519985e11d415e10ab94ba4505b6",
     "rich/RichEditor.tsx": "57f3c018566f2c39d7e16bcba0438b3e8b57fc0fec39251e5e703915a9bfa84f",
@@ -142,6 +143,7 @@
     "ui/float-place.ts": "7f3b1e4bd3c804a57f66d87cfadd004ae1fdb848d52019629fa78269d008244a",
     "web/friends-poll.ts": "8f437a1d5886700768130dd2e2e75dc53c414cb1e93906430b982ba4a53c02c5",
     "lib/screenshot-keys.ts": "efaa0345080c7d5870c8db42872c6b65b05684aaea77b80872ad22bcee029b49",
-    "lib/app-links.ts": "7d2eb9d408e142b8898a4ea45d930effb2d2efec3b5167f9e304c8c7a0b3fe18"
+    "lib/app-links.ts": "7d2eb9d408e142b8898a4ea45d930effb2d2efec3b5167f9e304c8c7a0b3fe18",
+    "lib/players-text.ts": "acc3df13ebb89fa74581f1b877c3fe1cb199feaee9aca116e237067f04b2f9ee"
   }
 }

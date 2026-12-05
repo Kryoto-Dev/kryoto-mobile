@@ -67,6 +67,9 @@ export interface AppContext {
   connectThenSend(slug: string): void
 }
 
+/** Opens the Chats tab on a conversation with this account (Message on a game's Players). */
+export const MOBILE_CHAT_WITH = 'mobile-chat-with'
+
 export const App = createContext<AppContext | null>(null)
 
 export function useApp(): AppContext {

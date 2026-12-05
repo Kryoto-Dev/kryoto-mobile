@@ -5,6 +5,7 @@ import { isTauri } from '@/lib/bridge'
 import { anchorId } from '@/lib/setting-anchor'
 import { API, openExternal, parseSignInCode, socialOn } from '@/mobile/auth'
 import { AdultArtSetting } from '@/mobile/adult'
+import { SameGameSetting } from '@/mobile/players'
 import { useApp, type SettingsSection } from '@/mobile/context'
 import { Block, Busy, LinkRow, Note, Notice, PageHeader } from '@/mobile/parts'
 import { MOBILE_NOTIFICATIONS, mobileAction, mobileStatus, notificationPrefs, saveNotificationPrefs, type MobileStatus } from '@/mobile/platform'
@@ -115,6 +116,7 @@ function SettingsHome() {
         {socialOn(me) ? (
           <Section title="Friends">
             <LinkRow icon={<MessageCircle />} label="Chat and calls" hint="Chat on this phone, read receipts, what notifications show, your microphone." onClick={() => open('chat')} />
+            <SameGameSetting />
           </Section>
         ) : null}
 

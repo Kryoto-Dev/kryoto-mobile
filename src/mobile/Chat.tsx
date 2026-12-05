@@ -66,11 +66,12 @@ function accountOf(me: Me): Account {
     groups: !!f.chat_groups,
     room: !!f.chat_room,
     voice: !!f.voice,
+    looking: !!f.looking_to_play,
   }
 }
 
 /** The Chats tab: friends and conversations, then a conversation filling the screen. */
-export function ChatsTab({ onConversation }: { onConversation: (close: (() => void) | null) => void }) {
+export function ChatsTab({ onConversation, chatWith = null }: { onConversation: (close: (() => void) | null) => void; chatWith?: { username: string; at: number } | null }) {
   const { token, me, push, fail } = useApp()
   const account = useMemo(() => (me ? accountOf(me) : null), [me])
   if (!token || !me?.id || !account) return null
@@ -84,6 +85,7 @@ export function ChatsTab({ onConversation }: { onConversation: (close: (() => vo
       onScanCode={scanLinkCode}
       onJoinInvite={(invite) => push({ kind: 'game', slug: invite.slug })}
       onConversation={onConversation}
+      chatWith={chatWith}
     />
   )
 }

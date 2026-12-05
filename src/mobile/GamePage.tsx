@@ -21,6 +21,7 @@ import { VerifiedShield } from '@/mobile/pixel-badges'
 import { CommunityBuildNote, isCommunityRelease } from '@/mobile/community-build'
 import { ScreenshotStrip } from '@/mobile/screenshots'
 import { ApiError } from '@/mobile/net'
+import { Players } from '@/mobile/players'
 
 /** A related game as a Browse card. */
 function toCard(g: GameFull): CatalogCard {
@@ -265,6 +266,7 @@ export function GamePage({ slug }: { slug: string }) {
             <Information game={g} />
             <Requirements game={g} />
             <Writeups slug={g.slug} version={g.version ?? null} />
+            <Players slug={g.slug} />
             <Comments slug={g.slug} />
 
             {related.length ? (

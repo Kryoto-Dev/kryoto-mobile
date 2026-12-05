@@ -108,7 +108,8 @@ function LanguagePanel() {
   const { token, fail } = useApp()
   const { t, enabled, account, offered, setAccount, language } = useI18n()
   const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState<{ msg: string; ok: boolean } | null>(null)
+  // 'saved' is drawn at render time, so it is in the language just chosen.
+  const [status, setStatus] = useState<{ msg: string; ok: boolean } | 'saved' | null>(null)
   if (!enabled) return null
   const codes = offered.filter((c) => c !== PSEUDO.code)
   if (account !== 'auto' && !codes.includes(account)) codes.push(account)
@@ -123,7 +124,7 @@ function LanguagePanel() {
     try {
       await acct(token, '/api/account/ui-preferences', { method: 'PATCH', body: { language: next } })
       setAccount(next)
-      setStatus({ msg: t('settings.language.saved'), ok: true })
+      setStatus('saved')
     } catch (e) {
       setStatus({ msg: fail(e), ok: false })
     }
@@ -133,7 +134,7 @@ function LanguagePanel() {
     <Panel title={t('settings.language.title')}>
       <p className="text-xs leading-relaxed text-muted-foreground">{t('settings.language.accountHint')}</p>
       <Dropdown label={t('settings.language.title')} value={account} options={options} onChange={(v) => void choose(v)} />
-      {busy ? <Busy className="size-3" /> : <Status msg={status?.msg} ok={status?.ok} />}
+      {busy ? <Busy className="size-3" /> : status === 'saved' ? <Status msg={t('settings.language.saved')} ok /> : <Status msg={status?.msg} ok={status?.ok} />}
       {language !== 'en' && !offered.includes(language) ? <p className="text-[11px] leading-relaxed text-muted-foreground">{t('settings.language.notOpen')}</p> : null}
       <Button className="w-fit" onClick={() => void openExternal(`${API}/translate`)}>
         {t('settings.language.helpTranslate')}

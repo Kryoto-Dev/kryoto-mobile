@@ -13,6 +13,7 @@ import { Block, LinkRow, Note, Poster, Strip, TopInset } from '@/mobile/parts'
 import { Badges } from '@/mobile/badges'
 import { EmojiGlyph } from '@/rich/EmojiGlyph'
 import { RichText } from '@/rich/RichText'
+import { useT } from '@/i18n'
 
 /** A sideways strip of game covers, the list each one is in over its corner. */
 function Covers({ entries, onOpen }: { entries: SavedEntry[]; onOpen: (slug: string) => void }) {
@@ -35,6 +36,7 @@ const updatedMs = (e: SavedEntry) => Date.parse(e.updatedAt ?? '') || 0
 
 /** Profile: who you are, your lists and play time, then Notifications, Settings and Sign out. */
 export function Profile() {
+  const t = useT()
   const { token, me, signedIn, signIn, signOut, links, link, push, toast, fail, unread } = useApp()
   const { snapshot } = link
   const [counts, setCounts] = useState<Partial<SavedCounts> | null>(null)
@@ -90,7 +92,7 @@ export function Profile() {
   const pc = snapshot?.profile ?? null
   const ident =
     signedIn
-      ? { name: me ? me.displayName || me.username : 'Loading...', username: me?.username, avatar: siteUrl(me?.avatarUrl), supporter: me?.isSupporter, kryos: me?.kryos?.balance ?? null, fromPc: false }
+      ? { name: me ? me.displayName || me.username : t('mobile.profile.loading'), username: me?.username, avatar: siteUrl(me?.avatarUrl), supporter: me?.isSupporter, kryos: me?.kryos?.balance ?? null, fromPc: false }
       : pc
         ? { name: pc.displayName || pc.username, username: pc.username, avatar: siteUrl(pc.avatarUrl), supporter: pc.supporter, kryos: pc.kryos, fromPc: true }
         : null
@@ -122,7 +124,7 @@ export function Profile() {
     : null
 
   const copyName = (text: string) => {
-    navigator.clipboard.writeText(text).then(() => toast(`Copied ${text}`)).catch(() => {})
+    navigator.clipboard.writeText(text).then(() => toast(t('mobile.profile.copied', { text }))).catch(() => {})
   }
 
   const copyId = () => {
@@ -132,19 +134,19 @@ export function Profile() {
       .then(() => {
         setCopied(true)
         window.setTimeout(() => setCopied(false), 1800)
-        toast('K// ID copied.')
+        toast(t('mobile.profile.idCopied'))
       })
-      .catch(() => toast('Could not copy the K// ID.'))
+      .catch(() => toast(t('mobile.profile.idCopyFailed')))
   }
 
-  const cells: [string, number][] = listCounts
+  const cells: [string, string, number][] = listCounts
     ? [
-        ['Total', STATUSES.reduce((n, s) => (isPlayStatus(s) ? n + (listCounts[s] ?? 0) : n), 0)],
-        ['Playing', listCounts.playing ?? 0],
-        ['Completed', listCounts.completed ?? 0],
-        ['Plan', listCounts.plan ?? 0],
-        ['On hold', listCounts.onhold ?? 0],
-        ['Favorites', listCounts.favorite ?? 0],
+        ['total', t('mobile.profile.list.total'), STATUSES.reduce((n, s) => (isPlayStatus(s) ? n + (listCounts[s] ?? 0) : n), 0)],
+        ['playing', t('mobile.profile.list.playing'), listCounts.playing ?? 0],
+        ['completed', t('mobile.profile.list.completed'), listCounts.completed ?? 0],
+        ['plan', t('mobile.profile.list.plan'), listCounts.plan ?? 0],
+        ['onhold', t('mobile.profile.list.onHold'), listCounts.onhold ?? 0],
+        ['favorite', t('mobile.profile.list.favorites'), listCounts.favorite ?? 0],
       ]
     : []
 
@@ -190,7 +192,7 @@ export function Profile() {
             </div>
             <Caption>
               <button type="button" onClick={() => copyName(account.username)}><TeamName username={account.username}>@{account.username}</TeamName></button>
-              {joinedText ? ` · Joined ${joinedText}` : ''}
+              {joinedText ? ` · ${t('mobile.profile.joined', { date: joinedText })}` : ''}
             </Caption>
             {view.status ? (
               <Note className="italic">
@@ -224,12 +226,12 @@ export function Profile() {
               {kryoId ? (
                 <span className="kryo-pill inline-flex items-center gap-1.5 border border-border bg-card py-0.5 pl-3 pr-1 text-[11px] font-bold tracking-wider text-foreground">
                   {kryoId}
-                  <button type="button" aria-label="Copy K// ID" onClick={copyId} className="kryo-pill grid size-6 place-items-center text-muted-foreground">
+                  <button type="button" aria-label={t('mobile.profile.copyId')} onClick={copyId} className="kryo-pill grid size-6 place-items-center text-muted-foreground">
                     {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
                   </button>
                 </span>
               ) : null}
-              {view.kryos != null ? <Caption>{view.kryos.toLocaleString()} Kryos</Caption> : null}
+              {view.kryos != null ? <Caption>{t('mobile.profile.kryos', { count: view.kryos })}</Caption> : null}
             </div>
           </div>
         ) : ident ? (
@@ -241,20 +243,20 @@ export function Profile() {
               <ProfileLink username={ident.username} className="truncate text-base font-bold text-foreground"><TeamName username={ident.username}>{ident.name}</TeamName></ProfileLink>
               {ident.username ? <Caption><ProfileLink username={ident.username}><TeamName username={ident.username}>@{ident.username}</TeamName></ProfileLink></Caption> : null}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                {ident.supporter ? <Tag tone="primary">Supporter</Tag> : null}
-                {ident.kryos != null ? <Caption>{ident.kryos.toLocaleString()} Kryos</Caption> : null}
+                {ident.supporter ? <Tag tone="primary">{t('mobile.profile.supporter')}</Tag> : null}
+                {ident.kryos != null ? <Caption>{t('mobile.profile.kryos', { count: ident.kryos })}</Caption> : null}
               </div>
-              {ident.fromPc ? <Caption>From {pcName || 'your PC'}</Caption> : null}
+              {ident.fromPc ? <Caption>{t('mobile.profile.fromPc', { pc: pcName || t('mobile.settings.pc.fallbackNameLower') })}</Caption> : null}
             </div>
           </div>
         ) : null}
 
         {!signedIn ? (
           <Block>
-            <p className="text-sm font-bold text-foreground">{ident ? 'Sign in on this phone' : 'Sign in to see your lists'}</p>
-            <Note>{ident ? `You are seeing ${pcName || 'your PC'}'s account. Sign in with kryo.to to get your banner, badges and lists here.` : 'Your account keeps your lists, your profile and your saved games. Or connect a PC that is signed in to kryo.to.'}</Note>
+            <p className="text-sm font-bold text-foreground">{ident ? t('mobile.profile.signInOnPhone') : t('mobile.profile.signInForLists')}</p>
+            <Note>{ident ? t('mobile.profile.seeingPcAccount', { pc: pcName || t('mobile.settings.pc.fallbackNameLower') }) : t('mobile.profile.signedOutNote')}</Note>
             <Button variant="primary" onClick={signIn}>
-              Sign in with kryo.to
+              {t('mobile.settings.signIn')}
             </Button>
           </Block>
         ) : null}
@@ -263,29 +265,29 @@ export function Profile() {
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => push({ kind: 'editProfile' })}>
               <PenLine className="size-3.5" aria-hidden />
-              Edit profile
+              {t('mobile.settings.editProfile')}
             </Button>
             <Button size="sm" onClick={() => push({ kind: 'collections' })}>
               <Library className="size-3.5" aria-hidden />
-              Collections
+              {t('mobile.profile.collections')}
             </Button>
             {/* Claims and the donor board are here; the page opens kryo.to's /perks for the rest. */}
             <Button size="sm" onClick={() => push({ kind: 'settings', section: 'donations' })}>
               <Diamond className="size-3.5" aria-hidden />
-              Kryos and perks
+              {t('mobile.settings.section.donations')}
             </Button>
           </div>
         ) : null}
 
         <div className="grid gap-2">
-          {signedIn ? <LinkRow icon={<Bell />} label="Notifications" badge={unread} onClick={() => push({ kind: 'notifications' })} /> : null}
-          <LinkRow icon={<SettingsIcon />} label="Settings" hint="This phone, your PC and Remote, chat, your kryo.to account." onClick={() => push({ kind: 'settings' })} />
+          {signedIn ? <LinkRow icon={<Bell />} label={t('mobile.notifications.title')} badge={unread} onClick={() => push({ kind: 'notifications' })} /> : null}
+          <LinkRow icon={<SettingsIcon />} label={t('mobile.settings.title')} hint={t('mobile.profile.settingsHint')} onClick={() => push({ kind: 'settings' })} />
         </div>
 
-        {cells.some(([, value]) => value > 0) ? (
+        {cells.some(([, , value]) => value > 0) ? (
           <div className="kryo-radius grid grid-cols-3 gap-px overflow-hidden border border-border bg-border">
-            {cells.map(([label, value]) => (
-              <div key={label} className="grid justify-items-center gap-0.5 bg-card px-2 py-3">
+            {cells.map(([key, label, value]) => (
+              <div key={key} className="grid justify-items-center gap-0.5 bg-card px-2 py-3">
                 <span className="text-base font-bold text-foreground">{value.toLocaleString()}</span>
                 <Caption>{label}</Caption>
               </div>
@@ -294,17 +296,17 @@ export function Profile() {
         ) : null}
 
         {recent.length ? (
-          <Section title="Recently updated">
+          <Section title={t('mobile.profile.recentlyUpdated')}>
             <Covers entries={recent} onOpen={(slug) => push({ kind: 'game', slug })} />
-            <LinkRow label="Manage my lists on kryo.to" external onClick={() => open(`${API}/library`)} />
+            <LinkRow label={t('mobile.profile.manageLists')} external onClick={() => open(`${API}/library`)} />
           </Section>
         ) : null}
 
         {snapshot ? (
-          <Section title="Play time">
+          <Section title={t('mobile.profile.playTime')}>
               <dl className="grid grid-cols-2 gap-2">
-                <Stat label="Played in all" value={formatPlaytime(stats.total)} />
-                <Stat label="Games" value={String(stats.played)} />
+                <Stat label={t('mobile.profile.playedInAll')} value={formatPlaytime(stats.total)} />
+                <Stat label={t('mobile.profile.games')} value={String(stats.played)} />
               </dl>
               {stats.top.length ? (
                 <Block>
@@ -326,11 +328,11 @@ export function Profile() {
 
         {signedIn ? (
           <Button size="sm" variant="danger" onClick={signOut}>
-            Sign out
+            {t('mobile.profile.signOut')}
           </Button>
         ) : null}
 
-        <p className="text-center text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Kryoto Mobile {__APP_VERSION__}</p>
+        <p className="text-center text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{t('mobile.app.version', { version: __APP_VERSION__ })}</p>
       </div>
     </div>
   )

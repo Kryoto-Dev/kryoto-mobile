@@ -22,6 +22,7 @@ import { CommunityBuildNote, isCommunityRelease } from '@/mobile/community-build
 import { ScreenshotStrip } from '@/mobile/screenshots'
 import { ApiError } from '@/mobile/net'
 import { Players } from '@/mobile/players'
+import { useT } from '@/i18n'
 
 /** A related game as a Browse card. */
 function toCard(g: GameFull): CatalogCard {
@@ -61,20 +62,21 @@ function CreditLine({ label, who }: { label: string; who: Credit }) {
  * (`?help=1`, which opens a ticket) and an update request.
  */
 export function ProblemSheet({ open, onClose, slug }: { open: boolean; onClose: () => void; slug: string }) {
+  const t = useT()
   const visit = (path: string) => {
     onClose()
     void openExternal(`${API}${path}`)
   }
   return (
-    <Sheet open={open} onClose={onClose} title="Problem with this game?">
-      <Note className="px-1 pb-2">Both open kryo.to in your browser.</Note>
+    <Sheet open={open} onClose={onClose} title={t('mobile.game.problem.title')}>
+      <Note className="px-1 pb-2">{t('mobile.game.problem.note')}</Note>
       <SheetRow onClick={() => visit(`/game/${encodeURIComponent(slug)}?help=1`)}>
-        It does not work: get help
-        <ExternalLink className="size-3.5" aria-label="Opens kryo.to" />
+        {t('mobile.game.problem.doesNotWork')}
+        <ExternalLink className="size-3.5" aria-label={t('mobile.store.opensSite')} />
       </SheetRow>
       <SheetRow onClick={() => visit(`/requests/new?update=${encodeURIComponent(slug)}`)}>
-        The build is out of date: ask for an update
-        <ExternalLink className="size-3.5" aria-label="Opens kryo.to" />
+        {t('mobile.game.problem.outOfDate')}
+        <ExternalLink className="size-3.5" aria-label={t('mobile.store.opensSite')} />
       </SheetRow>
     </Sheet>
   )
@@ -82,6 +84,7 @@ export function ProblemSheet({ open, onClose, slug }: { open: boolean; onClose: 
 
 /** A catalog game as kryo.to's page shows it: the download box, then everything about the game, then more like it. */
 export function GamePage({ slug }: { slug: string }) {
+  const t = useT()
   const { back, push, link, links, signedIn, signIn, token, toast, fail, connectThenSend } = useApp()
   const blurAdult = !useShowAdult()
   const [detail, setDetail] = useState<GameDetail | null>(null)
@@ -167,9 +170,9 @@ export function GamePage({ slug }: { slug: string }) {
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader title={g?.title ?? 'Game'} onBack={back} />
+      <PageHeader title={g?.title ?? t('mobile.game.fallbackTitle')} onBack={back} />
       {error ? (
-        <Notice title="Could not load this game" body={error} retry={load} />
+        <Notice title={t('mobile.game.errorTitle')} body={error} retry={load} />
       ) : !g || !detail ? (
         <Busy />
       ) : (
@@ -192,22 +195,22 @@ export function GamePage({ slug }: { slug: string }) {
                 </div>
               ) : null}
               <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground">{g.title}</h2>
-              <Caption>{[g.developer, g.year].filter(Boolean).join(' - ') || 'Unknown developer'}</Caption>
+              <Caption>{[g.developer, g.year].filter(Boolean).join(' - ') || t('mobile.game.unknownDeveloper')}</Caption>
               {g.verification === 'verified' || controller ? (
                 <div className="flex flex-wrap gap-1.5">
                   {g.verification === 'verified' ? (
                     <Tag className="border-success/50 text-success">
                       <VerifiedShield className="text-[12px]" />
-                      Verified
+                      {t('mobile.game.verified')}
                     </Tag>
                   ) : null}
-                  {controller ? <Tag>{/full/i.test(controller) ? 'Full controller' : 'Controller'}</Tag> : null}
+                  {controller ? <Tag>{/full/i.test(controller) ? t('mobile.game.fullController') : t('mobile.game.controller')}</Tag> : null}
                 </div>
               ) : null}
               {addedBy || reviewedBy ? (
                 <div className="grid gap-0.5 text-[11px] text-muted-foreground">
-                  {addedBy ? <CreditLine label="Added by" who={addedBy} /> : null}
-                  {reviewedBy ? <CreditLine label="Reviewed and tested by" who={reviewedBy} /> : null}
+                  {addedBy ? <CreditLine label={t('mobile.game.addedBy')} who={addedBy} /> : null}
+                  {reviewedBy ? <CreditLine label={t('mobile.game.reviewedBy')} who={reviewedBy} /> : null}
                 </div>
               ) : null}
             </div>
@@ -220,40 +223,40 @@ export function GamePage({ slug }: { slug: string }) {
                     <PlayButton size="lg" running={running} starting={link.starting.has(onPc.id)} offline={link.state === 'offline'} onPlay={() => void link.play(onPc.id)} onStop={() => void link.stop(onPc.id)} />
                     <Button size="sm" variant="ghost" onClick={() => push({ kind: 'lib', id: onPc.id })}>
                       <LibraryIcon className="size-3" />
-                      Installed on {pcName || 'your PC'}
+                      {t('mobile.game.installedOn', { pc: pcName || t('mobile.settings.pc.fallbackNameLower') })}
                     </Button>
                   </>
                 ) : coming ? (
                   <Button variant="primary" size="lg" className="tracking-wider" onClick={openDownloads}>
                     <Download className="size-4 m-working" />
-                    Downloading on {pcName || 'your PC'}
+                    {t('mobile.game.downloadingOn', { pc: pcName || t('mobile.settings.pc.fallbackNameLower') })}
                   </Button>
                 ) : (
                   <Button variant="primary" size="lg" className="tracking-wider" disabled={sending} onClick={() => void send()}>
                     <Download className="size-4" />
-                    {sending ? 'Sending...' : `Download${g.download_size ? ` - ${g.download_size}` : ''}`}
+                    {sending ? t('mobile.game.sending') : g.download_size ? t('mobile.game.downloadWithSize', { size: g.download_size }) : t('mobile.game.download')}
                   </Button>
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   <Button onClick={signedIn ? () => setSaveSheet(true) : signIn}>
                     <Bookmark className={cn('size-3', status && 'fill-current')} />
-                    {status ? STATUS_LABEL[status] : 'Save'}
+                    {status ? STATUS_LABEL[status] : t('mobile.game.save')}
                   </Button>
                   <Button onClick={() => setInfoSheet(true)}>
                     <FileText className="size-3" />
-                    Release info
+                    {t('mobile.game.releaseInfo')}
                   </Button>
                 </div>
-                {onPc || coming ? null : <Note>{pcName ? `Sends to ${pcName}, as if you pressed Download there.` : 'Connect your PC and the download is sent to it.'}</Note>}
+                {onPc || coming ? null : <Note>{pcName ? t('mobile.game.sendsToPc', { pc: pcName }) : t('mobile.game.connectPcToDownload')}</Note>}
               </div>
               <dl className="grid grid-cols-3 gap-x-3 gap-y-3.5">
-                {g.version ? <Stat label="Version" value={g.version} /> : null}
-                {g.size ? <Stat label="Install" value={g.size} /> : null}
-                {g.created_at ? <Stat label="Added" value={ago(g.created_at)} /> : null}
+                {g.version ? <Stat label={t('mobile.game.stat.version')} value={g.version} /> : null}
+                {g.size ? <Stat label={t('mobile.game.stat.install')} value={g.size} /> : null}
+                {g.created_at ? <Stat label={t('mobile.game.stat.added')} value={ago(g.created_at)} /> : null}
               </dl>
               <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setProblemSheet(true)}>
                 <CircleHelp className="size-3" />
-                Problem with this game?
+                {t('mobile.game.problem.title')}
               </Button>
             </Block>
 
@@ -271,7 +274,7 @@ export function GamePage({ slug }: { slug: string }) {
 
             {related.length ? (
               <section className="grid gap-3">
-                <Label>More like this</Label>
+                <Label>{t('mobile.game.moreLikeThis')}</Label>
                 <ul className="grid grid-cols-2 gap-3">
                   {related.map((r) => (
                     <li key={r.slug}>
@@ -285,38 +288,38 @@ export function GamePage({ slug }: { slug: string }) {
         </div>
       )}
 
-      <Sheet open={saveSheet} onClose={() => setSaveSheet(false)} title="Save to">
+      <Sheet open={saveSheet} onClose={() => setSaveSheet(false)} title={t('mobile.game.saveTo')}>
         {STATUSES.map((s) => (
           <SheetRow key={s} active={status === s} onClick={() => void save(s)}>
             {STATUS_LABEL[s]}
           </SheetRow>
         ))}
-        <SheetRow onClick={() => { setSaveSheet(false); setListSheet(true) }}>Add to a collection</SheetRow>
+        <SheetRow onClick={() => { setSaveSheet(false); setListSheet(true) }}>{t('mobile.game.addToCollection')}</SheetRow>
       </Sheet>
       <AddToCollection open={listSheet} onClose={() => setListSheet(false)} slug={slug} title={detail?.game.title ?? ''} />
 
       <ProblemSheet open={problemSheet} onClose={() => setProblemSheet(false)} slug={slug} />
 
-      <Sheet open={infoSheet} onClose={() => setInfoSheet(false)} title="Release info">
+      <Sheet open={infoSheet} onClose={() => setInfoSheet(false)} title={t('mobile.game.releaseInfo')}>
         {g && (g.source || g.steam_build_id || g.view_count != null || g.download_count != null) ? (
           <dl className="grid grid-cols-2 gap-x-3 gap-y-3 border-b border-border px-1 pb-3">
-            {g.source ? <Stat label="Source" value={g.source} /> : null}
-            {g.steam_build_id ? <Stat label="Steam build" value={g.steam_build_id} /> : null}
-            {g.view_count != null ? <Stat label="Views" value={g.view_count.toLocaleString()} /> : null}
-            {g.download_count != null ? <Stat label="Downloads" value={g.download_count.toLocaleString()} /> : null}
+            {g.source ? <Stat label={t('mobile.game.release.source')} value={g.source} /> : null}
+            {g.steam_build_id ? <Stat label={t('mobile.game.release.steamBuild')} value={g.steam_build_id} /> : null}
+            {g.view_count != null ? <Stat label={t('mobile.game.release.views')} value={g.view_count.toLocaleString()} /> : null}
+            {g.download_count != null ? <Stat label={t('mobile.game.release.downloads')} value={g.download_count.toLocaleString()} /> : null}
           </dl>
         ) : null}
         {!rels ? (
           <Busy />
         ) : !rels.length ? (
-          <Note className="px-1 py-3">No release details are available for this game.</Note>
+          <Note className="px-1 py-3">{t('mobile.game.release.empty')}</Note>
         ) : (
           <ul className="grid gap-2">
             {rels.map((r) => (
               <li key={r.id} className="grid gap-0.5 border-b border-border pb-2 last:border-b-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-foreground">{r.version}</span>
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.archived ? 'Archived' : r.primary ? 'Current' : 'Older'}</span>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.archived ? t('mobile.game.release.archived') : r.primary ? t('mobile.game.release.current') : t('mobile.game.release.older')}</span>
                 </div>
                 <Caption className="normal-case tracking-normal">{[r.label, r.source, r.download_size, ago(r.created_at)].filter(Boolean).join(' - ')}</Caption>
                 {isCommunityRelease(r) ? <CommunityBuildNote /> : null}

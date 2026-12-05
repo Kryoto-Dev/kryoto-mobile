@@ -8,9 +8,11 @@ import { Browse } from '@/mobile/Browse'
 import { useHideAdult, withoutAdult } from '@/mobile/adult'
 import { useApp } from '@/mobile/context'
 import { Busy, Notice, Poster, TopInset } from '@/mobile/parts'
+import { useT } from '@/i18n'
 
 /** Browse: the catalog, or a search of it. */
 export function Store() {
+  const t = useT()
   const [q, setQ] = useState('')
   const typed = q.trim()
   return (
@@ -24,14 +26,14 @@ export function Store() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search games"
+            placeholder={t('mobile.store.searchPlaceholder')}
             enterKeyHint="search"
             autoCapitalize="off"
             autoCorrect="off"
             className={cn(inputCls, 'h-10 pl-9 pr-9')}
           />
           {q ? (
-            <button type="button" aria-label="Clear" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+            <button type="button" aria-label={t('mobile.store.clearSearch')} onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
               <X className="size-4" />
             </button>
           ) : null}
@@ -44,6 +46,7 @@ export function Store() {
 
 /** The games for what was typed, 250 ms after the last keystroke, the most played first. */
 function SearchResults({ q }: { q: string }) {
+  const t = useT()
   const { push, fail } = useApp()
   const [found, setResults] = useState<Suggestion[] | null>(null)
   const hideAdult = useHideAdult()
@@ -64,15 +67,15 @@ function SearchResults({ q }: { q: string }) {
       window.clearTimeout(t)
     }
   }, [q, fail, attempt])
-  if (error) return <Notice title="Search failed" body={error} retry={() => setAttempt((n) => n + 1)} />
+  if (error) return <Notice title={t('mobile.store.searchFailed')} body={error} retry={() => setAttempt((n) => n + 1)} />
   if (!results) return <Busy />
   // Not on Kryoto yet: ask for it, the title carried over (kryo.to's Request a game, in the browser).
   if (!results.length)
     return (
-      <Notice title="No games found" body={`Nothing on kryo.to matches "${q}". Ask for it and it is looked into.`}>
+      <Notice title={t('mobile.store.noGamesTitle')} body={t('mobile.store.noGamesBody', { query: q })}>
         <Button onClick={() => void openExternal(`${API}/requests?q=${encodeURIComponent(q.slice(0, 200))}`)}>
-          Request a game
-          <ExternalLink className="size-3" aria-label="Opens kryo.to" />
+          {t('mobile.store.requestGame')}
+          <ExternalLink className="size-3" aria-label={t('mobile.store.opensSite')} />
         </Button>
       </Notice>
     )

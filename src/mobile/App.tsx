@@ -50,15 +50,16 @@ import { flushQueuedReports, PreviewReportButton } from '@/mobile/PreviewReport'
 import { PreviewPill, PreviewSheet, usePreviewRound } from '@/mobile/PreviewWelcome'
 import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { I18nProvider, useLanguage } from '@/mobile/i18n'
+import { useT } from '@/i18n'
 
 type Phase = 'splash' | 'welcome' | 'main'
 type Tab = 'store' | 'library' | 'chats' | 'profile'
 
-/** What a tab's count means, for screen readers. */
-const BADGE_LABEL: Partial<Record<Tab, (n: number) => string>> = {
-  chats: (n) => `${n} unread`,
-  library: (n) => `${n} ${n === 1 ? 'download' : 'downloads'} running`,
-  profile: (n) => `${n} new ${n === 1 ? 'notification' : 'notifications'}`,
+/** What a tab's count means, for screen readers (message keys in mobile.json). */
+const BADGE_LABEL: Partial<Record<Tab, string>> = {
+  chats: 'mobile.app.badge.chats',
+  library: 'mobile.app.badge.library',
+  profile: 'mobile.app.badge.profile',
 }
 
 /** The tabs, in Kryoto's canonical names (UX-AUDIT-TRACKER.md): Browse is the catalog, Library the PC's games, Friends the people and their chats. */
@@ -525,7 +526,7 @@ export function App() {
             {/* Kryoto Mobile Preview only (src/lib/endpoint.ts IS_PREVIEW_BUILD). */}
             <PreviewPill onOpen={() => setAboutPreview(true)} />
             <PreviewReportButton token={token} page={page ? page.kind : tab} username={me?.username ?? null} />
-            <nav aria-label="Main" className="m-bottom-bar pointer-events-none fixed inset-x-0 bottom-0 z-40 grid justify-items-center px-4 pb-[calc(var(--sab)+0.75rem)]">
+            <nav aria-label={i18n.t('mobile.app.navLabel')} className="m-bottom-bar pointer-events-none fixed inset-x-0 bottom-0 z-40 grid justify-items-center px-4 pb-[calc(var(--sab)+0.75rem)]">
               <div className="kryo-pill pointer-events-auto relative grid w-full max-w-sm gap-1 border border-border bg-card p-1 shadow-2xl shadow-black/15 dark:shadow-black/60" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
                 <span
                   aria-hidden
@@ -547,7 +548,7 @@ export function App() {
                     {t.icon(tab === t.id)}
                     <span className="min-w-0 leading-tight">{i18n.t(t.label)}</span>
                     {/* Over the corner, so a count never pushes the name onto two lines. */}
-                    {badges[t.id] ? <CountBadge count={badges[t.id]!} label={BADGE_LABEL[t.id]?.(badges[t.id]!)} className="absolute right-0.5 top-0.5" /> : null}
+                    {badges[t.id] ? <CountBadge count={badges[t.id]!} label={BADGE_LABEL[t.id] ? i18n.t(BADGE_LABEL[t.id]!, { count: badges[t.id]! }) : undefined} className="absolute right-0.5 top-0.5" /> : null}
                   </button>
                 ))}
               </div>
@@ -610,6 +611,7 @@ function Intro({
   onSignIn: () => void
   onGuest: () => void
 }) {
+  const t = useT()
   const [lit, setLit] = useState(false)
   return (
     <div className="absolute inset-0 overflow-hidden bg-black text-foreground">
@@ -623,13 +625,13 @@ function Intro({
       />
       {lit && welcome ? (
         <div className="kryo-in absolute inset-x-0 bottom-[calc(var(--sab)+3.25rem)] grid justify-items-center gap-3 px-8">
-          <Caption className="pb-2 text-center tracking-[0.3em]">Your PC's games, in your pocket</Caption>
+          <Caption className="pb-2 text-center tracking-[0.3em]">{t('mobile.app.intro.tagline')}</Caption>
           <div className="grid w-full max-w-xs gap-3">
             <Button variant="primary" size="lg" onClick={onSignIn}>
-              Sign in with kryo.to
+              {t('mobile.app.intro.signIn')}
             </Button>
             <Button size="lg" onClick={onGuest}>
-              Continue as guest
+              {t('mobile.app.intro.guest')}
             </Button>
           </div>
         </div>
@@ -646,7 +648,7 @@ function Intro({
           <span aria-hidden className="kryo-ascii-art font-bold tracking-tight opacity-60">
             K//
           </span>
-          Kryoto Mobile {__APP_VERSION__}
+          {t('mobile.app.version', { version: __APP_VERSION__ })}
         </p>
       ) : null}
     </div>
@@ -663,6 +665,7 @@ const RENEWALS = 3
  * uses), or by typing the code at kryo.to/link on a computer.
  */
 function SignIn({ onToken, onCancel }: { onToken: (token: string) => void; onCancel: () => void }) {
+  const t = useT()
   const [start, setStart] = useState<DeviceStart | null>(null)
   const [qr, setQr] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -731,8 +734,8 @@ function SignIn({ onToken, onCancel }: { onToken: (token: string) => void; onCan
   return (
     <div className="kryo-fade absolute inset-0 z-[70] overflow-y-auto overscroll-contain bg-background pb-[calc(var(--sab)+1.5rem)] pt-[var(--sat)]">
       <header className="flex h-14 items-center gap-3 px-4">
-        <span className="grow text-xs font-bold uppercase tracking-[0.2em] text-foreground">Sign in with kryo.to</span>
-        <IconButton label="Cancel" onClick={onCancel}>
+        <span className="grow text-xs font-bold uppercase tracking-[0.2em] text-foreground">{t('mobile.app.signIn.title')}</span>
+        <IconButton label={t('mobile.app.signIn.cancel')} onClick={onCancel}>
           <X className="size-4" />
         </IconButton>
       </header>
@@ -748,42 +751,42 @@ function SignIn({ onToken, onCancel }: { onToken: (token: string) => void; onCan
                   setAttempt((n) => n + 1)
                 }}
               >
-                Retry
+                {t('mobile.app.signIn.retry')}
               </Button>
-              <Button onClick={onCancel}>Cancel</Button>
+              <Button onClick={onCancel}>{t('mobile.app.signIn.cancel')}</Button>
             </div>
           </div>
         ) : !start ? (
           <div className="grid justify-items-center gap-3 py-24">
             <AsciiBar fraction={null} cells={16} showPct={false} className="text-muted-foreground" />
-            <Caption>Getting a code</Caption>
+            <Caption>{t('mobile.app.signIn.gettingCode')}</Caption>
           </div>
         ) : (
           <>
-            <Block title="On this phone">
-              <Note>Signed in to kryo.to in your browser? Open it, check the code matches and approve.</Note>
+            <Block title={t('mobile.app.signIn.onThisPhone')}>
+              <Note>{t('mobile.app.signIn.onThisPhoneHint')}</Note>
               <Button variant="primary" size="lg" onClick={() => void openExternal(start.verification_uri_complete)}>
-                Open kryo.to
+                {t('mobile.app.signIn.openSite')}
               </Button>
             </Block>
 
-            <Block title="From another device" className="justify-items-center text-center">
-              <div className="kryo-radius w-48 overflow-hidden bg-white p-1.5" aria-label="QR code for this sign-in">
+            <Block title={t('mobile.app.signIn.fromAnotherDevice')} className="justify-items-center text-center">
+              <div className="kryo-radius w-48 overflow-hidden bg-white p-1.5" aria-label={t('mobile.app.signIn.qrLabel')}>
                 {qr ? <div className="[&>svg]:block [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} /> : <div className="aspect-square" />}
               </div>
-              <Note className="max-w-xs">Scan it with a phone or tablet signed in to kryo.to. On a computer, go to {site} and enter:</Note>
-              <button type="button" onClick={copy} className="kryo-pill flex items-center gap-2 border border-border px-4 py-2" aria-label="Copy the code">
+              <Note className="max-w-xs">{t('mobile.app.signIn.scanHint', { site })}</Note>
+              <button type="button" onClick={copy} className="kryo-pill flex items-center gap-2 border border-border px-4 py-2" aria-label={t('mobile.app.signIn.copyCode')}>
                 <span className="kryo-ascii-art select-text text-2xl font-bold tracking-[0.2em] text-foreground">{groupCode(start.user_code)}</span>
                 {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4 text-muted-foreground" />}
               </button>
               <Caption className="tabular-nums">
-                {left > 0 ? `Expires in ${clock(left)}` : 'Getting a new code'}
+                {left > 0 ? t('mobile.app.signIn.expiresIn', { time: clock(left) }) : t('mobile.app.signIn.gettingNewCode')}
               </Caption>
             </Block>
 
             <div className="grid justify-items-center gap-2 pt-2" role="status">
               <AsciiBar fraction={null} cells={16} showPct={false} className="text-muted-foreground" />
-              <Caption>Waiting for approval</Caption>
+              <Caption>{t('mobile.app.signIn.waiting')}</Caption>
             </div>
           </>
         )}

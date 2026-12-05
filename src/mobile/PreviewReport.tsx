@@ -8,7 +8,6 @@ import { cn } from '@/lib/utils'
 import { API } from '@/mobile/auth'
 import { putUpload, request } from '@/mobile/net'
 import { Block, Note } from '@/mobile/parts'
-import { T, useT } from '@/i18n'
 
 /**
  * Report a bug / Suggest something in Kryoto Mobile Preview (kryo.to
@@ -20,13 +19,7 @@ import { T, useT } from '@/i18n'
 
 type Kind = 'bug' | 'idea' | 'yours'
 type Report = { id: string; kind: 'bug' | 'idea'; what: string; status: string; staffNote: string | null; rewardKryos: number; paid: boolean; createdAt: string }
-const STATUS: Record<string, string> = {
-  new: 'mobile.preview.report.status.new',
-  accepted: 'mobile.preview.report.status.accepted',
-  fixed: 'mobile.preview.report.status.fixed',
-  duplicate: 'mobile.preview.report.status.duplicate',
-  declined: 'mobile.preview.report.status.declined',
-}
+const STATUS: Record<string, string> = { new: 'Waiting', accepted: 'Accepted', fixed: 'Fixed', duplicate: 'Already known', declined: 'Not taken' }
 const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4', 'video/webm']
 const MAX = 8 * 1024 * 1024
 /** A box of several lines takes the reader's box corners: the one-line field's pill would make it a capsule. */
@@ -96,20 +89,18 @@ const toDataUrl = (blob: Blob) =>
     r.readAsDataURL(blob)
   })
 
-type Translate = ReturnType<typeof useT>
-
 /** One file up: kryo.to hands out an upload address, the phone puts the bytes there. */
-async function upload(token: string, blob: Blob, name: string, t?: Translate): Promise<string> {
-  if (blob.size > MAX) throw new Error(t ? t('mobile.preview.report.fileTooLarge', { name }) : `${name} is larger than 8 MB.`)
+async function upload(token: string, blob: Blob, name: string): Promise<string> {
+  if (blob.size > MAX) throw new Error(`${name} is larger than 8 MB.`)
   const { json } = await request<{ id: string; uploadUrl: string }>(`${API}/api/preview/reports/attachments`, { method: 'POST', token, body: { name, type: blob.type || 'image/png', size: blob.size } })
   const status = await putUpload(json.uploadUrl, blob.type ? blob : new Blob([blob], { type: 'image/png' }))
-  if (status < 200 || status >= 300) throw new Error(t ? t('mobile.preview.report.uploadFailed', { name, status }) : `Uploading ${name} failed (${status}).`)
+  if (status < 200 || status >= 300) throw new Error(`Uploading ${name} failed (${status}).`)
   return json.id
 }
 
-async function sendReport(token: string, r: { kind: string; what: string; steps: string; page: string }, files: Blob[], t?: Translate) {
+async function sendReport(token: string, r: { kind: string; what: string; steps: string; page: string }, files: Blob[]) {
   const ids: string[] = []
-  for (const [i, f] of files.entries()) ids.push(await upload(token, f, f instanceof File ? f.name : i === 0 ? 'screenshot.png' : `file-${i}.png`, t))
+  for (const [i, f] of files.entries()) ids.push(await upload(token, f, f instanceof File ? f.name : i === 0 ? 'screenshot.png' : `file-${i}.png`))
   await request(`${API}/api/preview/reports`, {
     method: 'POST',
     token,
@@ -168,7 +159,6 @@ async function sendSignedOut(q: Queued): Promise<boolean> {
 }
 
 export function PreviewReportButton({ token, page, username }: { token: string | null; page: string; username: string | null }) {
-  const t = useT()
   const [open, setOpen] = useState(false)
   const [taking, setTaking] = useState(false)
   const [shot, setShot] = useState<Blob | null>(null)
@@ -179,7 +169,7 @@ export function PreviewReportButton({ token, page, username }: { token: string |
       <button
         type="button"
         data-screenshot-skip
-        aria-label={t('mobile.preview.report.ariaLabel')}
+        aria-label="Report a bug or suggest something"
         disabled={taking}
         onClick={async () => {
           setTaking(true)
@@ -190,7 +180,7 @@ export function PreviewReportButton({ token, page, username }: { token: string |
         className="kryo-pill fixed bottom-[calc(var(--sab)+4.75rem)] right-4 z-40 flex h-9 items-center gap-1.5 border border-border bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground shadow-lg"
       >
         <MessageSquarePlus className="size-3.5" />
-        {taking ? t('mobile.preview.report.takingPicture') : t('mobile.preview.report.button')}
+        {taking ? 'Picture...' : 'Report'}
       </button>
       {open ? <Sheet token={token} page={page} username={username} shot={shot} dropShot={() => setShot(null)} onClose={() => setOpen(false)} /> : null}
     </>
@@ -198,7 +188,6 @@ export function PreviewReportButton({ token, page, username }: { token: string |
 }
 
 function Sheet({ token, page, username, shot, dropShot, onClose }: { token: string | null; page: string; username: string | null; shot: Blob | null; dropShot: () => void; onClose: () => void }) {
-  const t = useT()
   const signedOut = !token
   const [contact, setContact] = useState('')
   const [queuedSent, setQueuedSent] = useState<boolean | null>(null)
@@ -222,18 +211,18 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
 
   async function send() {
     setError(null)
-    if (!what.trim()) return setError(kind === 'bug' ? t('mobile.preview.report.errorBugEmpty') : t('mobile.preview.report.errorIdeaEmpty'))
+    if (!what.trim()) return setError(kind === 'bug' ? 'Say what happened.' : 'Say what you would like.')
     setBusy(true)
     try {
       if (signedOut) {
         const picture = shot ? await toDataUrl(new Blob([shot], { type: 'image/png' })).catch(() => null) : null
         setQueuedSent(await sendSignedOut({ kind: kind === 'idea' ? 'idea' : 'bug', what, steps, page, contact, shot: picture }))
       } else {
-        await sendReport(token, { kind, what, steps, page }, [...(shot ? [new Blob([shot], { type: 'image/png' })] : []), ...files], t)
+        await sendReport(token, { kind, what, steps, page }, [...(shot ? [new Blob([shot], { type: 'image/png' })] : []), ...files])
       }
       setSent(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('mobile.preview.report.errorSendFailed'))
+      setError(e instanceof Error ? e.message : 'Could not send it.')
     } finally {
       setBusy(false)
     }
@@ -253,12 +242,12 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
               className={cn('kryo-pill flex h-8 items-center gap-1.5 px-3 text-[11px] uppercase tracking-wider', kind === k ? 'bg-primary font-bold text-primary-foreground' : 'text-muted-foreground')}
             >
               {k === 'bug' ? <TriangleAlert className="size-3.5" /> : k === 'idea' ? <Sparkles className="size-3.5" /> : <Inbox className="size-3.5" />}
-              {k === 'bug' ? t('mobile.preview.report.tabBug') : k === 'idea' ? t('mobile.preview.report.tabIdea') : t('mobile.preview.report.tabYours')}
+              {k === 'bug' ? 'Bug' : k === 'idea' ? 'Idea' : 'Yours'}
             </button>
           ))}
         </div>
         <span className="grow" />
-        <IconButton label={t('mobile.preview.report.close')} onClick={onClose}>
+        <IconButton label="Close" onClick={onClose}>
           <X className="size-4" />
         </IconButton>
       </header>
@@ -268,61 +257,64 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
         ) : sent && signedOut ? (
           <Block className="justify-items-center text-center">
             <Send className="size-6 text-muted-foreground" />
-            <p className="text-sm font-bold text-foreground">{queuedSent ? t('mobile.preview.report.sentTitle') : t('mobile.preview.report.savedTitle')}</p>
-            <Note>{queuedSent ? t('mobile.preview.report.signedOutSentBody') : t('mobile.preview.report.signedOutSavedBody')}</Note>
+            <p className="text-sm font-bold text-foreground">{queuedSent ? 'Sent. Thank you.' : 'Saved on this phone.'}</p>
             <Note>
-              <T k="mobile.preview.report.diagnosticId" vars={{ id: diagnosticId() }} tags={{ id: (c) => <span className="select-all font-bold text-foreground">{c}</span> }} />
+              {queuedSent ? "Staff can read what you wrote now, under this phone's diagnostic id. " : 'kryo.to could not be reached just now. '}
+              The whole report, picture included, goes to the Preview by itself the next time you sign in.
             </Note>
-            <Button onClick={onClose}>{t('mobile.preview.report.done')}</Button>
+            <Note>
+              Diagnostic id: <span className="select-all font-bold text-foreground">{diagnosticId()}</span>
+            </Note>
+            <Button onClick={onClose}>Done</Button>
           </Block>
         ) : sent ? (
           <Block className="justify-items-center text-center">
             <Send className="size-6 text-muted-foreground" />
-            <p className="text-sm font-bold text-foreground">{t('mobile.preview.report.sentTitle')}</p>
-            <Note>{t('mobile.preview.report.sentBody')}</Note>
-            <Button onClick={() => setKind('yours')}>{t('mobile.preview.report.seeUnderYours')}</Button>
+            <p className="text-sm font-bold text-foreground">Sent. Thank you.</p>
+            <Note>Staff read every one. You will hear when they decide, and an accepted one can earn Kryos.</Note>
+            <Button onClick={() => setKind('yours')}>See it under Yours</Button>
           </Block>
         ) : (
           <>
             <div className="grid gap-1.5">
-              <Label>{kind === 'bug' ? t('mobile.preview.report.whatHappened') : t('mobile.preview.report.whatWouldYouLike')}</Label>
+              <Label>{kind === 'bug' ? 'What happened?' : 'What would you like?'}</Label>
               <div className="relative">
-                <RichTextarea ref={box} aria-label={t('mobile.preview.report.whatHappenedLabel')} rows={4} maxLength={4000} className={BOX} value={what} onValueChange={setWhat} />
+                <RichTextarea ref={box} aria-label="What happened" rows={4} maxLength={4000} className={BOX} value={what} onValueChange={setWhat} />
                 <EmojiButton target={box} value={what} onValueChange={setWhat} className="absolute bottom-1.5 right-1.5" />
               </div>
             </div>
             {kind === 'bug' ? (
               <div className="grid gap-1.5">
-                <Label>{t('mobile.preview.report.steps')}</Label>
+                <Label>Steps to see it (if you know them)</Label>
                 <div className="relative">
-                  <RichTextarea ref={stepsBox} aria-label={t('mobile.preview.report.stepsLabel')} rows={3} maxLength={4000} className={BOX} value={steps} onValueChange={setSteps} />
+                  <RichTextarea ref={stepsBox} aria-label="Steps to see it" rows={3} maxLength={4000} className={BOX} value={steps} onValueChange={setSteps} />
                   <EmojiButton target={stepsBox} value={steps} onValueChange={setSteps} className="absolute bottom-1.5 right-1.5" />
                 </div>
               </div>
             ) : null}
             <div className="grid gap-1.5">
-              <Label>{t('mobile.preview.report.picture')}</Label>
+              <Label>Picture</Label>
               {shotUrl ? (
                 <div className="kryo-radius relative overflow-hidden border border-border">
-                  <img src={shotUrl} alt={t('mobile.preview.report.pictureAlt')} className="block max-h-56 w-full object-cover object-top" />
+                  <img src={shotUrl} alt="The screen when you pressed Report" className="block max-h-56 w-full object-cover object-top" />
                   <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-background/85 px-2 py-1 text-[11px] text-muted-foreground">
-                    <span className="flex-1">{t('mobile.preview.report.pictureCaption')}</span>
-                    <button type="button" onClick={dropShot} aria-label={t('mobile.preview.report.removePicture')}>
+                    <span className="flex-1">Taken when you pressed Report</span>
+                    <button type="button" onClick={dropShot} aria-label="Leave the picture out">
                       <X className="size-3" />
                     </button>
                   </div>
                 </div>
               ) : (
                 <Note className="flex items-center gap-1.5">
-                  <Camera className="size-3.5" /> {t('mobile.preview.report.noPicture')}
+                  <Camera className="size-3.5" /> No picture. Add one of your own below if it helps.
                 </Note>
               )}
             </div>
             <div className="grid gap-1.5">
               <div className="flex items-center gap-2">
-                <Label>{t('mobile.preview.report.files')}</Label>
+                <Label>Files</Label>
                 <Button size="sm" onClick={() => picker.current?.click()} disabled={files.length >= 4}>
-                  <Paperclip className="size-3.5" /> {t('mobile.preview.report.addFile')}
+                  <Paperclip className="size-3.5" /> Add
                 </Button>
                 <input ref={picker} type="file" multiple hidden accept={TYPES.join(',')} onChange={(e) => {
                   const picked = [...(e.target.files ?? [])].filter((f) => TYPES.includes(f.type))
@@ -333,7 +325,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
               {files.map((f, i) => (
                 <p key={`${f.name}-${i}`} className="flex items-center gap-2 text-xs text-foreground">
                   <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                  <button type="button" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} aria-label={t('mobile.preview.report.removeFile', { name: f.name })}>
+                  <button type="button" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`}>
                     <X className="size-3" />
                   </button>
                 </p>
@@ -341,25 +333,25 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
             </div>
             {signedOut ? (
               <div className="grid gap-1.5">
-                <Label>{t('mobile.preview.report.contact')}</Label>
+                <Label>How to reach you (optional)</Label>
                 <input
-                  aria-label={t('mobile.preview.report.contactLabel')}
+                  aria-label="How to reach you"
                   maxLength={120}
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
-                  placeholder={t('mobile.preview.report.contactPlaceholder')}
+                  placeholder="Your kryo.to or Discord name"
                   className="kryo-pill h-10 w-full border border-border bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
                 />
               </div>
             ) : null}
             <Note>
               {signedOut
-                ? t('mobile.preview.report.contextSignedOut', { page, version: __APP_VERSION__ })
-                : t('mobile.preview.report.contextSignedIn', { page, version: __APP_VERSION__, username: username ?? '' })}
+                ? `You are not signed in, so it goes as this phone (its diagnostic id), with the screen you were on (${page}), Kryoto Mobile Preview ${__APP_VERSION__} and your phone. The picture follows once you sign in.`
+                : `Sent with it, so nobody has to ask: the screen you were on (${page}), Kryoto Mobile Preview ${__APP_VERSION__}, your phone and your account (${username}).`}
             </Note>
             {error ? <p className="text-xs text-destructive" role="alert">{error}</p> : null}
             <Button variant="primary" size="lg" disabled={busy} onClick={() => void send()}>
-              <Send className="size-3.5" /> {busy ? t('mobile.preview.report.sending') : kind === 'bug' ? t('mobile.preview.report.sendBug') : t('mobile.preview.report.sendIdea')}
+              <Send className="size-3.5" /> {busy ? 'Sending...' : kind === 'bug' ? 'Send the report' : 'Send the suggestion'}
             </Button>
           </>
         )}
@@ -369,7 +361,6 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
 }
 
 function Yours({ token }: { token: string }) {
-  const t = useT()
   const [reports, setReports] = useState<Report[] | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -377,9 +368,9 @@ function Yours({ token }: { token: string }) {
       .then((r) => setReports(r.json.reports))
       .catch(() => setFailed(true))
   }, [token])
-  if (failed) return <Note className="text-destructive">{t('mobile.preview.report.yoursFailed')}</Note>
-  if (!reports) return <Note>{t('mobile.preview.report.yoursLoading')}</Note>
-  if (!reports.length) return <Note>{t('mobile.preview.report.yoursEmpty')}</Note>
+  if (failed) return <Note className="text-destructive">Could not load them. Try again in a moment.</Note>
+  if (!reports) return <Note>Loading...</Note>
+  if (!reports.length) return <Note>Nothing sent yet. What you send shows up here with what staff decided.</Note>
   return (
     <ul className="grid gap-3">
       {reports.map((r) => (
@@ -388,13 +379,13 @@ function Yours({ token }: { token: string }) {
             {r.kind === 'bug' ? <TriangleAlert className="size-3.5" /> : <Sparkles className="size-3.5" />}
             <span>{new Date(r.createdAt).toLocaleDateString()}</span>
             <span className="grow" />
-            {r.paid && r.rewardKryos > 0 ? <span className="font-bold text-foreground">{t('mobile.preview.report.reward', { count: r.rewardKryos })}</span> : null}
-            <span className="kryo-pill border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">{STATUS[r.status] ? t(STATUS[r.status]!) : r.status}</span>
+            {r.paid && r.rewardKryos > 0 ? <span className="font-bold text-foreground">+{r.rewardKryos} Kryos</span> : null}
+            <span className="kryo-pill border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">{STATUS[r.status] ?? r.status}</span>
           </div>
           <RichText text={r.what} className="line-clamp-3 text-sm text-foreground" />
           {r.staffNote ? (
             <div className="border-l-2 border-primary bg-secondary/40 px-2.5 py-1.5 text-xs">
-              <span className="mr-1 text-[10px] uppercase tracking-wider text-muted-foreground">{t('mobile.preview.report.staff')}</span>
+              <span className="mr-1 text-[10px] uppercase tracking-wider text-muted-foreground">Staff</span>
               <RichText text={r.staffNote} className="text-foreground" />
             </div>
           ) : null}

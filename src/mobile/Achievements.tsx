@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 import { useApp } from '@/mobile/context'
 import { Block, Busy, Note } from '@/mobile/parts'
 import type { PhoneAchievement, PhoneAchievements } from '@/mobile/types'
-import { useT } from '@/i18n'
 
 const SHOWN = 12
 
@@ -15,7 +14,6 @@ const SHOWN = 12
  * nothing; a PC that can't be reached gets one muted line.
  */
 export function AchievementsCard({ id }: { id: string }) {
-  const t = useT()
   const { link } = useApp()
   const live = link.state === 'live'
   const [data, setData] = useState<PhoneAchievements | null | undefined>(undefined)
@@ -35,14 +33,14 @@ export function AchievementsCard({ id }: { id: string }) {
   }, [id, live])
 
   if (!live || data === null) {
-    return <Note>{t('mobile.achievements.connectNote')}</Note>
+    return <Note>Connect to your PC on this network to see achievements.</Note>
   }
   if (data === undefined) return <Busy />
   if (data.total === 0 || data.achievements.length === 0) return null
 
   const shown = all ? data.achievements : data.achievements.slice(0, SHOWN)
   return (
-    <Block title={t('mobile.achievements.title', { unlocked: data.unlocked, total: data.total })}>
+    <Block title={`Achievements ${data.unlocked}/${data.total}`}>
       <AsciiBar fraction={data.unlocked / data.total} cells={20} showPct />
       <ul className="grid gap-3">
         {shown.map((a) => (
@@ -51,7 +49,7 @@ export function AchievementsCard({ id }: { id: string }) {
       </ul>
       {data.achievements.length > SHOWN && !all ? (
         <Button size="sm" onClick={() => setAll(true)}>
-          {t('mobile.achievements.showAll')}
+          Show all
         </Button>
       ) : null}
     </Block>
@@ -59,7 +57,6 @@ export function AchievementsCard({ id }: { id: string }) {
 }
 
 function Row({ a }: { a: PhoneAchievement }) {
-  const t = useT()
   const secret = a.hidden && !a.unlocked
   const Fallback = a.unlocked ? Trophy : Lock
   return (
@@ -68,11 +65,11 @@ function Row({ a }: { a: PhoneAchievement }) {
         {a.icon && !secret ? <img src={a.icon} alt="" loading="lazy" className="size-full object-cover" /> : <Fallback className="size-4 text-muted-foreground" aria-hidden />}
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-xs font-bold text-foreground">{secret ? t('mobile.achievements.hidden') : a.name}</span>
+        <span className="block truncate text-xs font-bold text-foreground">{secret ? 'Hidden achievement' : a.name}</span>
         {secret || !a.description ? null : <span className="block text-[11px] leading-snug text-muted-foreground">{a.description}</span>}
       </span>
       <span className="text-right text-[10px] tabular-nums text-muted-foreground">
-        {a.unlocked && a.unlockedAt ? new Date(a.unlockedAt * 1000).toLocaleDateString() : a.unlocked ? t('mobile.achievements.unlocked') : t('mobile.achievements.locked')}
+        {a.unlocked && a.unlockedAt ? new Date(a.unlockedAt * 1000).toLocaleDateString() : a.unlocked ? 'Unlocked' : 'Locked'}
       </span>
     </li>
   )

@@ -6,16 +6,15 @@ import { useApp } from '@/mobile/context'
 import { Busy, Chip, Notice, Sentinel, Strip } from '@/mobile/parts'
 import { GenreIcon } from '@/mobile/genre-icons'
 import { useUploadSlots } from '@/mobile/upload'
-import { T, useT } from '@/i18n'
 
 /** How many games Browse draws at first, and each time the end comes into view. */
 const PAGE = 24
 
 const SORTS: { id: Sort; label: string }[] = [
-  { id: 'new', label: 'mobile.browse.sort.new' },
-  { id: 'rating', label: 'mobile.browse.sort.rating' },
-  { id: 'released', label: 'mobile.browse.sort.released' },
-  { id: 'az', label: 'mobile.browse.sort.az' },
+  { id: 'new', label: 'Newest' },
+  { id: 'rating', label: 'Top rated' },
+  { id: 'released', label: 'Released' },
+  { id: 'az', label: 'A-Z' },
 ]
 
 /**
@@ -24,7 +23,6 @@ const SORTS: { id: Sort; label: string }[] = [
  * upload.
  */
 export function Browse() {
-  const t = useT()
   const { push } = useApp()
   const catalog = useCatalog()
   // The account's Hide leaves adult games out, as kryo.to's Browse does.
@@ -62,15 +60,15 @@ export function Browse() {
   return (
     <div className="grid gap-3">
       <div className="grid gap-0.5">
-        <h1 className="text-lg font-bold tracking-tight text-foreground">{t('mobile.browse.title')}</h1>
+        <h1 className="text-lg font-bold tracking-tight text-foreground">Browse games</h1>
         <p className="text-[11px] text-muted-foreground">
-          <T k="mobile.browse.count" vars={{ count }} tags={{ n: (c) => <span className="tabular-nums text-foreground">{c}</span> }} />
-          {catalog.loading && catalog.cards.length ? <span className="text-muted-foreground/70">{' · '}{t('mobile.browse.loadingMore')}</span> : null}
+          <span className="tabular-nums text-foreground">{count.toLocaleString()}</span> {count === 1 ? 'game' : 'games'}
+          {catalog.loading && catalog.cards.length ? <span className="text-muted-foreground/70"> · loading more</span> : null}
         </p>
       </div>
       <Strip>
         <Chip active={genre === null} onClick={() => setGenre(null)}>
-          {t('mobile.browse.allGenres')}
+          All
         </Chip>
         {genres.map((g) => (
           <Chip key={g} active={genre === g} onClick={() => setGenre(g)} icon={<GenreIcon genre={g} className="size-3.5 shrink-0" />}>
@@ -81,7 +79,7 @@ export function Browse() {
       <Strip>
         {SORTS.map((s) => (
           <Chip key={s.id} active={sort === s.id} onClick={() => setSort(s.id)}>
-            {t(s.label)}
+            {s.label}
           </Chip>
         ))}
       </Strip>
@@ -98,11 +96,11 @@ export function Browse() {
         ))}
       </ul>
       {catalog.error ? (
-        <Notice title={t('mobile.browse.errorTitle')} body={catalog.error} retry={() => void loadCatalog(true)} />
+        <Notice title="Could not load games" body={catalog.error} retry={() => void loadCatalog(true)} />
       ) : !catalog.cards.length ? (
         <Busy />
       ) : !list.length ? (
-        <Notice title={t('mobile.browse.emptyTitle')} body={t('mobile.browse.emptyBody')} />
+        <Notice title="No games" body="Nothing matches this filter." />
       ) : null}
       <Sentinel disabled={shown >= list.length} onSeen={() => setShown((n) => n + PAGE)} />
     </div>

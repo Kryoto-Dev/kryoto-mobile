@@ -12,7 +12,6 @@ import { useApp } from '@/mobile/context'
 import { scanQr, ScanCancelled } from '@/mobile/scan'
 import { store } from '@/mobile/storage'
 import { createBackend } from '@/web/backend'
-import { useT } from '@/i18n'
 
 /**
  * Friends and chat in the app itself: the same screens as Kryoto Desktop and
@@ -73,11 +72,10 @@ function accountOf(me: Me): Account {
 
 /** The Chats tab: friends and conversations, then a conversation filling the screen. */
 export function ChatsTab({ onConversation, chatWith = null }: { onConversation: (close: (() => void) | null) => void; chatWith?: { username: string; at: number } | null }) {
-  const t = useT()
   const { token, me, push, fail } = useApp()
   const account = useMemo(() => (me ? accountOf(me) : null), [me])
   if (!token || !me?.id || !account) return null
-  install(token, me.id, () => void fail(new Error(t('mobile.chat.signedOut'))))
+  install(token, me.id, () => void fail(new Error('Signed out.')))
   const site = (path: string) => void openExternal(`${API}${path}`)
   return (
     <FriendsPage
@@ -98,11 +96,10 @@ export function ChatsTab({ onConversation, chatWith = null }: { onConversation: 
  * the engine, so opening it starts chat on this phone as the Chats tab does.
  */
 export function ChatSettingsScreen() {
-  const t = useT()
   const { token, me, fail } = useApp()
   const account = useMemo(() => (me ? accountOf(me) : null), [me])
   if (!token || !me?.id || !account) return null
-  install(token, me.id, () => void fail(new Error(t('mobile.chat.signedOut'))))
+  install(token, me.id, () => void fail(new Error('Signed out.')))
   return <ChatSettingsPanel available={!!account.chat} calls={!!account.voice} />
 }
 
@@ -111,18 +108,15 @@ export function ChatSettingsScreen() {
  * app, the count on the tab, and calls.
  */
 export function ChatRuntime({ showing, onUnread }: { showing: boolean; onUnread: (n: number) => void }) {
-  const t = useT()
-  const tRef = useRef(t)
-  tRef.current = t
   const { token, me, toast, fail } = useApp()
-  if (token && me?.id) install(token, me.id, () => void fail(new Error(t('mobile.chat.signedOut'))))
+  if (token && me?.id) install(token, me.id, () => void fail(new Error('Signed out.')))
   const friends = useFriends()
   const badge = useSocialBadge()
   const status = useChatStatus()
   const person = (id: string) => friends?.friends.find((x) => x.id === id) ?? friends?.messageRequests.accepted.find((x) => x.id === id) ?? friends?.messageRequests.incoming.find((x) => x.id === id) ?? null
   const nameOf = (id: string) => {
     const f = person(id)
-    return f ? friendName(f) : tRef.current('mobile.chat.someone')
+    return f ? friendName(f) : 'Someone'
   }
   const avatarOf = (id: string) => person(id)?.avatarUrl ?? null
   const names = useRef(nameOf)
@@ -136,7 +130,7 @@ export function ChatRuntime({ showing, onUnread }: { showing: boolean; onUnread:
   }, [status?.state])
   useEffect(() => {
     const stop = on<ChatMessage>('chat-message', (m) => {
-      if (!m.outgoing && m.senderUser && !here.current) toast(tRef.current('mobile.chat.sentMessage', { name: names.current(m.senderUser) }))
+      if (!m.outgoing && m.senderUser && !here.current) toast(`${names.current(m.senderUser)} sent you a message`)
     })
     return () => void stop.then((f) => f())
   }, [toast])

@@ -9,13 +9,11 @@ import { Busy, Note, Notice, PageHeader } from '@/mobile/parts'
 import { request } from '@/mobile/net'
 import { mobileAction } from '@/mobile/platform'
 import { store } from '@/mobile/storage'
-import { useT } from '@/i18n'
 
 type Item = { id: string; title: string; body: string; url: string | null; readAt: string | null }
 type Update = { available: boolean; version: string }
 
 export function UpdatePrompt() {
-  const t = useT()
   const [update, setUpdate] = useState<Update | null>(null)
   const [busy, setBusy] = useState(false)
   const { toast, fail } = useApp()
@@ -38,14 +36,14 @@ export function UpdatePrompt() {
   }, [])
   if (!update) return null
   return <aside role="status" className="kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+6rem)] z-50 grid gap-2 border border-primary bg-card p-4 shadow-xl">
-    <p className="text-xs font-bold">{t('mobile.notifications.update.ready', { version: update.version })}</p>
-    <Note>{t('mobile.notifications.update.note')}</Note>
+    <p className="text-xs font-bold">Kryoto Mobile {update.version} is ready</p>
+    <Note>Download and install it here. Android will ask you to confirm.</Note>
     <div className="flex gap-2">
       <Button variant="primary" disabled={busy} onClick={() => {
         setBusy(true)
         void mobileAction('installUpdate').catch((e: unknown) => toast(fail(e))).finally(() => setBusy(false))
-      }}><Download className="size-3" />{busy ? t('mobile.notifications.update.preparing') : t('mobile.notifications.update.install')}</Button>
-      <Button disabled={busy} onClick={() => { store.setUpdateLater(update.version); setUpdate(null) }}>{t('mobile.notifications.update.later')}</Button>
+      }}><Download className="size-3" />{busy ? 'Preparing update...' : 'Install update'}</Button>
+      <Button disabled={busy} onClick={() => { store.setUpdateLater(update.version); setUpdate(null) }}>Later</Button>
     </div>
   </aside>
 }
@@ -58,7 +56,6 @@ function inAppPage(url: string | null): string | null {
 
 /** What is new on the account. The phone's own alerts and kryo.to's channels are in Settings. */
 export function NotificationsPage() {
-  const t = useT()
   const { back, push, token, toast, fail, setUnread } = useApp()
   const [items, setItems] = useState<Item[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -92,14 +89,14 @@ export function NotificationsPage() {
       })
   }
   return <div className="flex min-h-full flex-col">
-    <PageHeader title={t('mobile.notifications.title')} onBack={back} right={<IconButton label={t('mobile.notifications.settingsLabel')} onClick={() => push({ kind: 'settings', section: 'phone' })}><Settings className="size-3.5" /></IconButton>} />
+    <PageHeader title="Notifications" onBack={back} right={<IconButton label="Notification settings" onClick={() => push({ kind: 'settings', section: 'phone' })}><Settings className="size-3.5" /></IconButton>} />
     <div className="grid gap-3 p-4">
-      {error ? <Notice title={t('mobile.notifications.errorTitle')} body={error} retry={() => setAttempt((n) => n + 1)} /> : null}
+      {error ? <Notice title="Could not load your notifications" body={error} retry={() => setAttempt((n) => n + 1)} /> : null}
       {!items && !error ? <Busy /> : null}
-      {items && !items.length && !error ? <Notice title={t('mobile.notifications.emptyTitle')} body={t('mobile.notifications.emptyBody')} /> : null}
+      {items && !items.length && !error ? <Notice title="Nothing new" body="Replies, friends, your requests and Kryoto news show up here." /> : null}
       {items?.length ? <section className="grid gap-2">
         {items.some((n) => !n.readAt) ? <div className="flex items-center justify-end">
-          <Button onClick={() => markRead('all')}><CheckIcon className="size-3" />{t('mobile.notifications.markAllRead')}</Button>
+          <Button onClick={() => markRead('all')}><CheckIcon className="size-3" />Mark all read</Button>
         </div> : null}
         {items.map((n) => {
           const slug = inAppPage(n.url)
@@ -112,7 +109,7 @@ export function NotificationsPage() {
           return <article key={n.id} className={`kryo-radius grid gap-1 border bg-card p-3 [overflow-wrap:anywhere] ${n.readAt ? 'border-border' : 'border-primary'}`}>
             {slug || url ? <a href={url ?? undefined} onClick={(e) => { e.preventDefault(); openIt() }} className="inline-flex items-center gap-1 text-xs font-bold underline underline-offset-2 focus-visible:outline focus-visible:outline-2">
               {n.title}
-              {slug ? null : <ExternalLink className="size-3 shrink-0 no-underline" aria-label={t('mobile.store.opensSite')} />}
+              {slug ? null : <ExternalLink className="size-3 shrink-0 no-underline" aria-label="Opens kryo.to" />}
             </a> : <p className="text-xs font-bold">{n.title}</p>}
             <Note>{n.body}</Note>
           </article>

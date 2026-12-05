@@ -158,6 +158,7 @@ jobs:
           KRYOTO_CHANNEL: preview
           VITE_KRYOTO_CHANNEL: preview
           VITE_KRYO_API: https://preview.kryo.to
+          KRYOTO_APP_VERSION: ${{ steps.v.outputs.version }}
         run: pnpm tauri android build --apk --split-per-abi --target aarch64 --target x86_64 --config "$GITHUB_WORKSPACE/mobile/preview.build.json"
 
       - name: Sign and name the APKs

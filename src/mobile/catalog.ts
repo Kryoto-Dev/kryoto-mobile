@@ -1,4 +1,4 @@
-import { ApiError, request } from '@/mobile/net'
+import { ApiError, request, serverSentence } from '@/mobile/net'
 import { API, siteUrl } from '@/mobile/auth'
 import { store } from '@/mobile/storage'
 import { rankSearch, type Crowd } from '@/mobile/search'
@@ -85,6 +85,15 @@ export type GameDetail = {
   screenshots: string[]
 }
 
+/**
+ * kryo.to's own sentence for a refusal when it sent one (the Preview's gate:
+ * "This is the Kryoto Preview, for invited people..."), else its status.
+ */
+export async function refusal(res: Response): Promise<Error> {
+  const said = serverSentence(await res.json().catch(() => null))
+  return new ApiError(said ?? `kryo.to answered ${res.status}.`, res.status)
+}
+
 async function getJson<T>(path: string): Promise<T> {
   let res: Response
   try {
@@ -92,7 +101,7 @@ async function getJson<T>(path: string): Promise<T> {
   } catch {
     throw new Error('Could not reach kryo.to.')
   }
-  if (!res.ok) throw new Error(`kryo.to answered ${res.status}.`)
+  if (!res.ok) throw await refusal(res)
   return (await res.json()) as T
 }
 
@@ -175,7 +184,7 @@ export async function game(slug: string): Promise<GameDetail> {
   if (!res) throw new Error('Could not reach kryo.to.')
   // A 404 may still be a game on its way: GamePage asks for its coming-soon page then.
   if (res.status === 404) throw new ApiError(`kryo.to has no game at /game/${slug}.`, 404)
-  if (!res.ok) throw new Error(`kryo.to answered ${res.status}.`)
+  if (!res.ok) throw await refusal(res)
   const body: { game: GameFull; credits?: GameDetail['credits']; related?: GameFull[]; art?: { hero?: string | null; logo?: string | null; screenshots?: string[] } } = await res.json()
   const hero = body.art?.hero?.trim() || body.game.hero_image_override || body.game.cover_horizontal || null
   return { game: body.game, credits: body.credits ?? {}, related: body.related ?? [], hero, logo: body.art?.logo ?? null, screenshots: body.art?.screenshots ?? [] }
@@ -205,7 +214,7 @@ export async function comingSoon(slug: string): Promise<ComingSoon | null> {
   const res = await fetch(`${API}/api/games/${encodeURIComponent(slug)}/coming-soon`, { credentials: 'omit', cache: 'no-store' }).catch(() => null)
   if (!res) throw new Error('Could not reach kryo.to.')
   if (res.status === 404) return null
-  if (!res.ok) throw new Error(`kryo.to answered ${res.status}.`)
+  if (!res.ok) throw await refusal(res)
   return (await res.json()) as ComingSoon
 }
 

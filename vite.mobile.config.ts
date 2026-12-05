@@ -15,7 +15,9 @@ const host = process.env.TAURI_DEV_HOST
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // A Preview build says its own build (0.3.6-preview.4) in Settings and in
+  // its reports, from preview-release.yml; every other build, package.json's.
+  define: { __APP_VERSION__: JSON.stringify(process.env.KRYOTO_APP_VERSION || pkg.version) },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

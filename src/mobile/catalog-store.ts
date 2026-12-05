@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { API } from '@/mobile/auth'
+import { refusal } from '@/mobile/catalog'
 
 /**
  * kryo.to's whole catalog as cards (`/api/games/cards`, newest first), paged
@@ -56,7 +57,7 @@ function publish(next: CatalogState) {
 async function page(offset: number): Promise<{ cards: CatalogCard[]; total: number }> {
   const res = await fetch(`${API}/api/games/cards?limit=${PAGE}&offset=${offset}`, { credentials: 'omit' }).catch(() => null)
   if (!res) throw new Error('Could not reach kryo.to.')
-  if (!res.ok) throw new Error(`kryo.to answered ${res.status}.`)
+  if (!res.ok) throw await refusal(res)
   const body: { cards?: CatalogCard[]; total?: number } = await res.json()
   return { cards: body.cards ?? [], total: body.total ?? 0 }
 }

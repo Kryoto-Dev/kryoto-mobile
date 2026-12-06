@@ -273,7 +273,8 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
             ) : null}
           </div>
           <div className="px-4 pb-4">
-            <div className="-mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-card bg-secondary shadow-lg">
+            {/* Over the banner: the banner's box is positioned, so a plain box pulled up under it is drawn beneath (Preview report #9). */}
+            <div className="relative z-10 -mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-card bg-secondary shadow-lg">
               {draft.avatarUrl ? (
                 <img src={shown(draft.avatarUrl)} alt="Avatar preview" className="size-full object-cover" />
               ) : (

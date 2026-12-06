@@ -1,4 +1,5 @@
 import { useCallback, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Button, Caption, Check, inputCls } from '@/ui'
 import { cn } from '@/lib/utils'
 import { openExternal } from '@/mobile/auth'
@@ -115,10 +116,20 @@ export function Status({ msg, ok }: { msg: string | null | undefined; ok?: boole
 export function SaveBar({ dirty, busy, onSave, onReset, status }: { dirty: boolean; busy: boolean; onSave: () => void; onReset?: () => void; status?: { msg: string; ok?: boolean } | null }) {
   // Only there while there is something to save or say; pinned above the tab bar, with a spacer so the last field stays reachable.
   if (!dirty && !busy && !status?.msg) return null
+  // Drawn in <body>: inside the page, an animated or scrolling ancestor makes
+  // `fixed` follow it, and the bar scrolled with the page (Preview report #10).
   return (
     <>
       <div aria-hidden className="h-24" />
-      <div className="kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+5rem)] z-30 grid gap-2 border border-border bg-card p-3 shadow-2xl shadow-black/60">
+      {createPortal(<SaveBarBox busy={busy} dirty={dirty} onSave={onSave} onReset={onReset} status={status} />, document.body)}
+    </>
+  )
+}
+
+function SaveBarBox({ dirty, busy, onSave, onReset, status }: { dirty: boolean; busy: boolean; onSave: () => void; onReset?: () => void; status?: { msg: string; ok?: boolean } | null }) {
+  return (
+    <>
+      <div data-save-bar className="kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+5rem)] z-30 grid gap-2 border border-border bg-card p-3 shadow-2xl shadow-black/60">
         <Status msg={status?.msg} ok={status?.ok} />
         <div className="flex gap-2">
           <Button variant="primary" disabled={!dirty || busy} onClick={onSave}>

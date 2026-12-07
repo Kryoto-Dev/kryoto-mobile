@@ -25,6 +25,8 @@ export type Account = {
   controller?: boolean
   /** Cloud saves are rolled out to this account (kryo.to feature flag `cloud_saves`). */
   cloudSaves?: boolean
+  /** Kryoto in other languages is rolled out to this account (flag `languages`, src/i18n). */
+  languages?: boolean
   /** Playing now, Played and Find players are on for this account (kryo.to feature flag `looking_to_play`). */
   looking?: boolean
   /**
@@ -92,7 +94,7 @@ export function useAccount(): Account | null | undefined {
   const [account, setAccount] = useState<Account | null | undefined>(() =>
     isTauri()
       ? remembered()
-      : { username: 'mira', displayName: 'Mira', avatarUrl: null, appearance: null, kryos: null, chat: true, friends: true, groups: true, room: true, voice: true, controller: true, cloudSaves: true, looking: true },
+      : { username: 'mira', displayName: 'Mira', avatarUrl: null, appearance: null, kryos: null, chat: true, friends: true, groups: true, room: true, voice: true, controller: true, cloudSaves: true, languages: true, looking: true },
   )
   useEffect(() => {
     let stop: (() => void) | undefined

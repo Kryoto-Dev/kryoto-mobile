@@ -25,6 +25,7 @@ import { SettingsPage } from '@/mobile/Settings'
 import { EditProfile } from '@/mobile/account/EditProfile'
 import { openCount } from '@/mobile/Downloads'
 import { GamePage } from '@/mobile/GamePage'
+import { RequestsPage } from '@/mobile/Requests'
 import { remoteConsent, setRemoteConsent, useLibraryLink } from '@/mobile/link'
 import { ConnectPage, Library, LibraryGamePage } from '@/mobile/Library'
 import { ApiError, request } from '@/mobile/net'
@@ -514,6 +515,8 @@ export function App() {
                   <SettingsPage section={page.section} />
                 ) : page.kind === 'editProfile' ? (
                   <EditProfile />
+                ) : page.kind === 'requests' ? (
+                  <RequestsPage q={page.q} update={page.update} pick={page.pick} />
                 ) : (
                   <ConnectPage sending={!!page.send} />
                 )}

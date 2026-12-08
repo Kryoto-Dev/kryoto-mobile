@@ -54,6 +54,16 @@ function inAppPage(url: string | null): string | null {
   return m ? m[1]! : null
 }
 
+/**
+ * A notification about one of the account's requests (`/requests#r-<slug>`,
+ * `/requests?r=<slug>`, an old `/requests/<slug>`): Your requests, here.
+ */
+function requestPage(url: string | null): { pick?: string } | null {
+  if (!url || !/^\/requests(?:[/?#]|$)/.test(url)) return null
+  const pick = (/^\/requests\/([a-z0-9][a-z0-9-]*)(?:[?#]|$)/i.exec(url) ?? /[?&]r=([a-z0-9][a-z0-9-]*)/i.exec(url) ?? /#r-([a-z0-9][a-z0-9-]*)$/i.exec(url))?.[1]
+  return pick && pick !== 'new' ? { pick } : {}
+}
+
 /** What is new on the account. The phone's own alerts and kryo.to's channels are in Settings. */
 export function NotificationsPage() {
   const { back, push, token, toast, fail, setUnread } = useApp()
@@ -101,15 +111,17 @@ export function NotificationsPage() {
         {items.map((n) => {
           const slug = inAppPage(n.url)
           const url = n.url && /^\/(?!\/)/.test(n.url) ? `${API}${n.url}` : null
+          const requests = slug ? null : requestPage(n.url)
           const openIt = () => {
             if (!n.readAt) markRead([n.id])
             if (slug) push({ kind: 'game', slug })
+            else if (requests) push({ kind: 'requests', ...requests })
             else if (url) void openExternal(url)
           }
           return <article key={n.id} className={`kryo-radius grid gap-1 border bg-card p-3 [overflow-wrap:anywhere] ${n.readAt ? 'border-border' : 'border-primary'}`}>
             {slug || url ? <a href={url ?? undefined} onClick={(e) => { e.preventDefault(); openIt() }} className="inline-flex items-center gap-1 text-xs font-bold underline underline-offset-2 focus-visible:outline focus-visible:outline-2">
               {n.title}
-              {slug ? null : <ExternalLink className="size-3 shrink-0 no-underline" aria-label="Opens kryo.to" />}
+              {slug || requests ? null : <ExternalLink className="size-3 shrink-0 no-underline" aria-label="Opens kryo.to" />}
             </a> : <p className="text-xs font-bold">{n.title}</p>}
             <Note>{n.body}</Note>
           </article>

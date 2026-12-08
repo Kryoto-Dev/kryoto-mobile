@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, Search, X } from '@/ui/pixel-icons'
+import { Plus, Search, X } from '@/ui/pixel-icons'
 import { Button, Caption, inputCls } from '@/ui'
-import { API, openExternal } from '@/mobile/auth'
 import { cn } from '@/lib/utils'
 import { search, type Suggestion } from '@/mobile/catalog'
 import { Browse } from '@/mobile/Browse'
@@ -66,13 +65,13 @@ function SearchResults({ q }: { q: string }) {
   }, [q, fail, attempt])
   if (error) return <Notice title="Search failed" body={error} retry={() => setAttempt((n) => n + 1)} />
   if (!results) return <Busy />
-  // Not on Kryoto yet: ask for it, the title carried over (kryo.to's Request a game, in the browser).
+  // Not on Kryoto yet: ask for it, the title carried over into Request a game.
   if (!results.length)
     return (
       <Notice title="No games found" body={`Nothing on kryo.to matches "${q}". Ask for it and it is looked into.`}>
-        <Button onClick={() => void openExternal(`${API}/requests?q=${encodeURIComponent(q.slice(0, 200))}`)}>
+        <Button variant="primary" onClick={() => push({ kind: 'requests', q: q.slice(0, 200) })}>
+          <Plus className="size-3" />
           Request a game
-          <ExternalLink className="size-3" aria-label="Opens kryo.to" />
         </Button>
       </Notice>
     )

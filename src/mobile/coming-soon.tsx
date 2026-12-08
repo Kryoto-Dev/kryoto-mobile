@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, Clock, Package } from '@/ui/pixel-icons'
 import { Label } from '@/ui'
 import { cn } from '@/lib/utils'
-import { API, openExternal } from '@/mobile/auth'
 import { RevealArt, TitleBar } from '@/mobile/blur'
 import { comingSoon as loadComingSoon, type ComingSoon } from '@/mobile/catalog'
 import { useApp } from '@/mobile/context'
@@ -37,7 +36,7 @@ const pct = (v: number) => Math.round(Math.min(Math.max(v, 0), 100))
  * again now and then, and `onLive` opens the real game page once it is out.
  */
 export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: ComingSoon; onLive: () => void }) {
-  const { back } = useApp()
+  const { back, push } = useApp()
   const [d, setD] = useState(data)
   useEffect(() => setD(data), [data])
   // Kept in a ref so a parent passing a fresh function does not restart the clock.
@@ -68,7 +67,6 @@ export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: Com
   const at = STEPS.indexOf(slot.phase)
   const overall = Math.round(Math.min(Math.max(d.reveal, 0), 1) * 100)
   const word = useLoadingWord(slot)
-  const requestUrl = request ? `${API}/requests/${encodeURIComponent(request.slug)}` : null
 
   return (
     <div className="flex min-h-full flex-col">
@@ -153,20 +151,17 @@ export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: Com
             })}
           </ol>
 
-          {request && requestUrl ? (
+          {request ? (
             <p className="text-sm text-muted-foreground">
               Requested by the community.{' '}
-              <a
-                href={requestUrl}
-                onClick={(e) => {
-                  e.preventDefault()
-                  void openExternal(requestUrl)
-                }}
+              <button
+                type="button"
+                onClick={() => push({ kind: 'requests', pick: request.slug })}
                 className="inline-flex items-center gap-1 text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
               >
-                Open the request
+                Your requests
                 <ArrowRight className="size-3" aria-hidden />
-              </a>
+              </button>
             </p>
           ) : null}
 

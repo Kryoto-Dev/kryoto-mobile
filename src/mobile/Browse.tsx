@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useHideAdult, withoutAdult } from '@/mobile/adult'
 import { CatalogGameCard, UploadCard } from '@/mobile/cards'
 import { compareBy, loadCatalog, useCatalog, type Sort } from '@/mobile/catalog-store'
+import { Plus } from '@/ui/pixel-icons'
+import { Button } from '@/ui'
 import { useApp } from '@/mobile/context'
 import { Busy, Chip, Notice, Sentinel, Strip } from '@/mobile/parts'
 import { GenreIcon } from '@/mobile/genre-icons'
@@ -59,12 +61,19 @@ export function Browse() {
 
   return (
     <div className="grid gap-3">
-      <div className="grid gap-0.5">
-        <h1 className="text-lg font-bold tracking-tight text-foreground">Browse games</h1>
-        <p className="text-[11px] text-muted-foreground">
-          <span className="tabular-nums text-foreground">{count.toLocaleString()}</span> {count === 1 ? 'game' : 'games'}
-          {catalog.loading && catalog.cards.length ? <span className="text-muted-foreground/70"> · loading more</span> : null}
-        </p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="grid min-w-0 gap-0.5">
+          <h1 className="text-lg font-bold tracking-tight text-foreground">Browse games</h1>
+          <p className="text-[11px] text-muted-foreground">
+            <span className="tabular-nums text-foreground">{count.toLocaleString()}</span> {count === 1 ? 'game' : 'games'}
+            {catalog.loading && catalog.cards.length ? <span className="text-muted-foreground/70"> · loading more</span> : null}
+          </p>
+        </div>
+        {/* A game that is not here: ask for it, and see what you asked for (Preview report 16). */}
+        <Button size="sm" onClick={() => push({ kind: 'requests' })}>
+          <Plus className="size-3" />
+          Request a game
+        </Button>
       </div>
       <Strip>
         <Chip active={genre === null} onClick={() => setGenre(null)}>

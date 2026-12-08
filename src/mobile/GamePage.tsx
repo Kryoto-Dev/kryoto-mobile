@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bookmark, CircleHelp, Download, ExternalLink, FileText, Library as LibraryIcon } from '@/ui/pixel-icons'
+import { Bookmark, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Library as LibraryIcon } from '@/ui/pixel-icons'
 import { Button, Caption, Label, Stat, Tag } from '@/ui'
 import { cn } from '@/lib/utils'
 import { STATUS_LABEL, STATUSES, type SavedStatus } from '@/hooks/useSaved'
@@ -57,24 +57,30 @@ function CreditLine({ label, who }: { label: string; who: Credit }) {
 
 /**
  * "Problem with this game?": the two ways kryo.to helps, behind one button on
- * the game's page and on a PC game's page. Both open kryo.to: the help flow
- * (`?help=1`, which opens a ticket) and an update request.
+ * the game's page and on a PC game's page: the help flow on kryo.to
+ * (`?help=1`, which opens a ticket), and an update request, here (Requests.tsx).
  */
 export function ProblemSheet({ open, onClose, slug }: { open: boolean; onClose: () => void; slug: string }) {
+  const { push } = useApp()
   const visit = (path: string) => {
     onClose()
     void openExternal(`${API}${path}`)
   }
   return (
     <Sheet open={open} onClose={onClose} title="Problem with this game?">
-      <Note className="px-1 pb-2">Both open kryo.to in your browser.</Note>
       <SheetRow onClick={() => visit(`/game/${encodeURIComponent(slug)}?help=1`)}>
         It does not work: get help
         <ExternalLink className="size-3.5" aria-label="Opens kryo.to" />
       </SheetRow>
-      <SheetRow onClick={() => visit(`/requests/new?update=${encodeURIComponent(slug)}`)}>
+      <SheetRow
+        onClick={() => {
+          onClose()
+          // Once the sheet's own history entry is gone (parts.tsx useBackCloses): that pop would close the page this opens.
+          window.addEventListener('popstate', () => window.setTimeout(() => push({ kind: 'requests', update: slug }), 0), { once: true })
+        }}
+      >
         The build is out of date: ask for an update
-        <ExternalLink className="size-3.5" aria-label="Opens kryo.to" />
+        <ChevronRight className="size-3.5" aria-hidden />
       </SheetRow>
     </Sheet>
   )

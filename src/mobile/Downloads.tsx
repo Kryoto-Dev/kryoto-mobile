@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react'
 import { Pause, Play, RotateCw, Trash2, X } from '@/ui/pixel-icons'
 import { AsciiBar, Button, Caption } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
+import { Art } from '@/library/Art'
+import { NameProgress } from '@/ui/NameProgress'
 import { formatBytes, formatLeft } from '@/lib/downloads'
 import { useApp } from '@/mobile/context'
 import type { DownloadAction } from '@/mobile/link'
@@ -57,12 +60,32 @@ function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, 
   const line = detail(d, live)
   const note = d.status === 'failed' ? d.error : d.notice
   const off = offline || pending
+  // The new design draws the real progress into the game itself, as Desktop's
+  // Downloads do: the cover thaws out of Permafrost's ice and the name fills in
+  // with it, moving only while the PC is working on it (and this app is on
+  // screen: the frost's clock stops when it is hidden). Classic keeps its bar.
+  const shelf = useDesign() === 'shelf'
+  const underway = WORKING.has(d.status) || d.status === 'paused' || d.status === 'queued'
+  const moving = !offline && WORKING.has(d.status)
+  const thaw = underway && fraction !== null ? fraction : undefined
   return (
-    <li className="kryo-radius grid gap-2.5 border border-border bg-card p-3">
+    <li className="m-download kryo-radius grid gap-2.5 border border-border bg-card p-3">
       <div className="flex gap-3">
-        {d.cover !== undefined ? <Poster src={d.cover} title={d.title} nsfw={d.nsfw} ratio="aspect-video" className="w-20 shrink-0 self-start" /> : null}
+        {d.cover !== undefined ? (
+          shelf ? (
+            <span className="m-download__art kryo-radius relative aspect-video w-20 shrink-0 self-start overflow-hidden">
+              <Art src={d.cover} title={d.title} adult={!!d.nsfw} where="downloads" thaw={thaw} thawing={moving} className="block size-full object-cover" />
+            </span>
+          ) : (
+            <Poster src={d.cover} title={d.title} nsfw={d.nsfw} ratio="aspect-video" className="w-20 shrink-0 self-start" />
+          )
+        ) : null}
         <div className="grid min-w-0 grow content-start gap-0.5">
-          <span className="truncate text-xs font-bold text-foreground">{d.title}</span>
+          {shelf && thaw !== undefined ? (
+            <NameProgress name={d.title} progress={thaw} moving={moving} maxChars={28} className="text-sm font-semibold text-foreground" />
+          ) : (
+            <span className="truncate text-xs font-bold text-foreground">{d.title}</span>
+          )}
           <span className={cn('text-[10px] uppercase tracking-wider', d.status === 'failed' ? 'text-destructive' : WORKING.has(d.status) ? 'm-working text-primary' : 'text-muted-foreground')}>{LABEL[d.status]}</span>
           {line ? <Caption className="normal-case tracking-normal">{line}</Caption> : null}
         </div>

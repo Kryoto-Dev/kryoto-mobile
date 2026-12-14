@@ -164,7 +164,8 @@ export function useLoadingWord(slot: Pick<UploadSlot, 'id' | 'phase'>): string {
     let interval = 0
     const first = window.setTimeout(() => {
       setTick((n) => n + 1)
-      interval = window.setInterval(() => setTick((n) => n + 1), swapMs)
+      // No new word while the app is in the background.
+      interval = window.setInterval(() => document.hidden || setTick((n) => n + 1), swapMs)
     }, swapMs * ((offset % 16) / 16))
     return () => {
       window.clearTimeout(first)

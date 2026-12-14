@@ -326,7 +326,7 @@ export function LibraryGamePage({ id }: { id: string }) {
     <div className="flex min-h-full flex-col">
       <PageHeader title={game.title} onBack={back} />
       <div className="grid gap-4 pb-6">
-        <Poster src={game.header ?? game.cover ?? hero} title={game.title} nsfw={game.nsfw} ratio="aspect-[460/215]" className="!rounded-none border-x-0" />
+        <Poster src={game.header ?? game.cover ?? hero} title={game.title} nsfw={game.nsfw} ratio="aspect-[460/215]" className="!rounded-none border-x-0" retry />
         <div className="grid gap-4 px-4">
           <div className="flex items-center gap-2">
             <h2 className="min-w-0 grow text-lg font-bold leading-tight text-foreground">{game.title}</h2>

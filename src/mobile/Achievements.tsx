@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Lock, Trophy } from '@/ui/pixel-icons'
 import { AsciiBar, Button } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
+import { Picture } from '@/ui/Picture'
 import { useApp } from '@/mobile/context'
 import { Block, Busy, Note } from '@/mobile/parts'
 import type { PhoneAchievement, PhoneAchievements } from '@/mobile/types'
@@ -59,10 +61,21 @@ export function AchievementsCard({ id }: { id: string }) {
 function Row({ a }: { a: PhoneAchievement }) {
   const secret = a.hidden && !a.unlocked
   const Fallback = a.unlocked ? Trophy : Lock
+  // The new design: the icon's box holds its place while it loads, and an
+  // icon that does not load is the trophy or lock, never an empty square.
+  const shelf = useDesign() === 'shelf'
   return (
     <li className={cn('grid grid-cols-[40px_1fr_auto] items-center gap-3', !a.unlocked && 'opacity-60')}>
       <span className="grid size-10 place-items-center overflow-hidden border border-border bg-background">
-        {a.icon && !secret ? <img src={a.icon} alt="" loading="lazy" className="size-full object-cover" /> : <Fallback className="size-4 text-muted-foreground" aria-hidden />}
+        {a.icon && !secret ? (
+          shelf ? (
+            <Picture src={a.icon} lazy cells={false} className="size-full" fallback={<Fallback className="size-4 text-muted-foreground" aria-hidden />} />
+          ) : (
+            <img src={a.icon} alt="" loading="lazy" className="size-full object-cover" />
+          )
+        ) : (
+          <Fallback className="size-4 text-muted-foreground" aria-hidden />
+        )}
       </span>
       <span className="min-w-0">
         <span className="block truncate text-xs font-bold text-foreground">{secret ? 'Hidden achievement' : a.name}</span>

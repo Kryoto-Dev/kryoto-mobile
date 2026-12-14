@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
+import { useFrostTick } from '@/ui/ascii/FrostCover'
 import { siteUrl } from '@/mobile/auth'
 
 /**
@@ -107,16 +108,12 @@ export function TitleBar({ title, reveal, maxChars = 18, hidden, wrap }: { title
   )
 }
 
-/** Eight steps a second while a tail is churning; never under reduced motion. */
-function useChurn(active: boolean): number {
-  const [tick, setTick] = useState(0)
-  useEffect(() => {
-    if (!active || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const id = window.setInterval(() => setTick((t) => (t + 1) % 1_000_000), 125)
-    return () => window.clearInterval(id)
-  }, [active])
-  return tick
-}
+/**
+ * The churn's steps while a tail is churning: the frost's one clock (nine a
+ * second, shared with every ASCII progress on screen), which stops while the
+ * app is in the background and never runs with motion reduced.
+ */
+const useChurn = useFrostTick
 
 /** The unsettled edge. No full block: that would read as a letter arrived. */
 const CHURN = ['░', '▒', '▓', '▒', '░', '▓', '▒', '░']

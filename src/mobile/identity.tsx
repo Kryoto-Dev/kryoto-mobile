@@ -1,5 +1,7 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
+import { Face } from '@/ui/Face'
 import { TeamGem } from '@/mobile/pixel-badges'
 import { API, openExternal } from '@/mobile/auth'
 
@@ -51,8 +53,14 @@ export function ProfileLink({ username, children, className, onProfile }: { user
   return <a href={url} className={cn('focus-visible:outline-2 focus-visible:outline-primary', className)} onClick={event => { event.preventDefault(); if (onProfile) onProfile(); else void openExternal(url) }}>{children}</a>
 }
 
-/** A profile picture, or the first letter of the name when there is none. */
+/**
+ * A profile picture, or the first letter of the name when there is none. On
+ * the new design it is the shared Face: the initial holds the place while the
+ * picture loads, and stays when it fails, never a broken-image box.
+ */
 export function Avatar({ src, name, className }: { src: string | null | undefined; name: string; className?: string }) {
+  const design = useDesign()
+  if (design === 'shelf') return <Face url={src ?? null} name={name} className={cn('border border-border', className)} />
   if (src) return <img src={src} alt="" className={cn('shrink-0 rounded-full border border-border object-cover', className)} />
   return <span className={cn('grid shrink-0 place-items-center rounded-full border border-border bg-secondary font-bold text-foreground', className)}>{name.slice(0, 1).toUpperCase()}</span>
 }

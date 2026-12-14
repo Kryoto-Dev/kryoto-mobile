@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Bookmark, ChevronRight, CircleHelp, Download, ExternalLink, FileText, Library as LibraryIcon } from '@/ui/pixel-icons'
 import { Button, Caption, Label, Stat, Tag } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
 import { STATUS_LABEL, STATUSES, type SavedStatus } from '@/hooks/useSaved'
 import { API, openExternal } from '@/mobile/auth'
 import { CatalogGameCard } from '@/mobile/cards'
@@ -90,6 +91,7 @@ export function ProblemSheet({ open, onClose, slug }: { open: boolean; onClose: 
 export function GamePage({ slug }: { slug: string }) {
   const { back, push, link, links, signedIn, signIn, token, toast, fail, connectThenSend } = useApp()
   const blurAdult = !useShowAdult()
+  const shelf = useDesign() === 'shelf'
   const [detail, setDetail] = useState<GameDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [status, setStatus] = useState<SavedStatus | null>(null)
@@ -172,7 +174,11 @@ export function GamePage({ slug }: { slug: string }) {
   if (arriving) return <ComingSoonPage slug={slug} data={arriving} onLive={load} />
 
   return (
-    <div className="flex min-h-full flex-col">
+    // The new design: the art full-bleed under the glass header, the title on
+    // its faded foot and the download card floating over it (styles/shelf.css,
+    // reference Shelf-Game); the game's own logo is the title there, so it is
+    // left off. Classic keeps the banner, its logo and the card below.
+    <div className={cn('flex min-h-full flex-col', g && detail && !error && 'm-game')}>
       <PageHeader title={g?.title ?? 'Game'} onBack={back} />
       {error ? (
         <Notice title="Could not load this game" body={error} retry={load} />
@@ -180,13 +186,13 @@ export function GamePage({ slug }: { slug: string }) {
         <Busy />
       ) : (
         <div className="grid gap-4 pb-6">
-          <div className="relative">
-            <Poster src={g.cover_horizontal ?? g.cover ?? detail.hero} title={g.title} nsfw={!!g.nsfw} ratio="aspect-[460/215]" className="!rounded-none border-x-0" />
-            {detail.logo && !(g.nsfw && blurAdult) ? <img src={detail.logo} alt="" className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto max-h-16 max-w-[60%] object-contain" /> : null}
+          <div className="m-hero relative">
+            <Poster src={(shelf ? detail.hero : null) ?? g.cover_horizontal ?? g.cover ?? detail.hero} title={g.title} nsfw={!!g.nsfw} ratio="aspect-[460/215]" className="!rounded-none border-x-0" retry />
+            {detail.logo && !shelf && !(g.nsfw && blurAdult) ? <img src={detail.logo} alt="" className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto max-h-16 max-w-[60%] object-contain" /> : null}
           </div>
 
           <div className="grid gap-4 px-4">
-            <div className="grid gap-2">
+            <div className="m-game__head grid gap-2">
               {g.genres.length ? (
                 <div className="flex flex-wrap gap-1.5">
                   {g.genres.map((x) => (
@@ -197,7 +203,7 @@ export function GamePage({ slug }: { slug: string }) {
                   ))}
                 </div>
               ) : null}
-              <h2 className="text-2xl font-bold leading-tight tracking-tight text-foreground">{g.title}</h2>
+              <h2 className="m-game__title text-2xl font-bold leading-tight tracking-tight text-foreground">{g.title}</h2>
               <Caption>{[g.developer, g.year].filter(Boolean).join(' - ') || 'Unknown developer'}</Caption>
               {g.verification === 'verified' || controller ? (
                 <div className="flex flex-wrap gap-1.5">
@@ -219,7 +225,7 @@ export function GamePage({ slug }: { slug: string }) {
             </div>
 
             {/* The download box. */}
-            <Block className="gap-4 border-primary/60">
+            <Block className="k-action gap-4 border-primary/60">
               <div className="grid gap-2">
                 {onPc ? (
                   <>

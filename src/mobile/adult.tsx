@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { Check } from '@/ui'
 import { API, type Me } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
+import { setHideAdult as shareHide, setShowAdult as shareShow } from '@/lib/adult'
 import { request } from '@/mobile/net'
 import { Block, Note } from '@/mobile/parts'
 
@@ -53,8 +54,16 @@ const listeners = new Set<() => void>()
 function set(next: AdultMode) {
   if (next === mode) return
   mode = next
+  share()
   listeners.forEach((fn) => fn())
 }
+
+/** The parts shared with Desktop (library/Art.tsx, the chat screens) read it from lib/adult.ts. */
+function share() {
+  shareShow(mode === 'show')
+  shareHide(mode === 'hide')
+}
+share()
 
 /**
  * Follow who is signed in (App calls it whenever the account changes). `me` is

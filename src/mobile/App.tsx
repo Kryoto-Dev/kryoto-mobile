@@ -36,6 +36,7 @@ import { clock } from '@/mobile/format'
 import { Block, CountBadge, Note, Toast, type ToastMessage } from '@/mobile/parts'
 import { applyLook } from '@/mobile/look'
 import { followAccount } from '@/mobile/adult'
+import { DesignNotice, followAccount as followDesign } from '@/mobile/design'
 import { store, type Links } from '@/mobile/storage'
 import { Store } from '@/mobile/Store'
 import { NotificationsPage, UpdatePrompt } from '@/mobile/Notifications'
@@ -210,6 +211,8 @@ export function App() {
   // theme Kryoto Desktop is using now. The last one sent is kept for the next start.
   // Adult art follows the account's blur (kryo.to Settings > Appearance), a guest's own switch otherwise.
   useEffect(() => followAccount(token, me), [token, me])
+  // So do the design and its options (design.tsx): the account's choice wins and is kept here.
+  useEffect(() => followDesign(token, me), [token, me])
 
   const pcLook = link.snapshot?.look
   useEffect(() => {
@@ -529,10 +532,10 @@ export function App() {
             <PreviewPill onOpen={() => setAboutPreview(true)} />
             <PreviewReportButton token={token} page={page ? page.kind : tab} username={me?.username ?? null} />
             <nav aria-label="Main" className="m-bottom-bar pointer-events-none fixed inset-x-0 bottom-0 z-40 grid justify-items-center px-4 pb-[calc(var(--sab)+0.75rem)]">
-              <div className="kryo-pill pointer-events-auto relative grid w-full max-w-sm gap-1 border border-border bg-card p-1 shadow-2xl shadow-black/15 dark:shadow-black/60" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
+              <div className="m-tabbar k-dock kryo-pill pointer-events-auto relative grid w-full max-w-sm gap-1 border border-border bg-card p-1 shadow-2xl shadow-black/15 dark:shadow-black/60" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
                 <span
                   aria-hidden
-                  className="kryo-pill absolute inset-y-1 left-1 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  className="m-tabbar__ink kryo-pill absolute inset-y-1 left-1 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
                   style={{ width: `calc((100% - ${0.5 + 0.25 * (TABS.length - 1)}rem) / ${TABS.length})`, transform: `translateX(calc(${TABS.findIndex((t) => t.id === tab)} * (100% + 0.25rem)))` }}
                 />
                 {TABS.map((t) => (
@@ -542,7 +545,7 @@ export function App() {
                     aria-current={tab === t.id ? 'page' : undefined}
                     onClick={() => openTab(t.id)}
                     className={cn(
-                      'kryo-pill relative z-10 flex h-10 items-center justify-center gap-1.5 font-bold uppercase transition-colors duration-300',
+                      'm-tab kryo-pill relative z-10 flex h-10 items-center justify-center gap-1.5 font-bold uppercase transition-colors duration-300',
                       TABS.length > 3 ? 'text-[10px] tracking-wider' : 'text-[11px] tracking-[0.2em]',
                       tab === t.id ? 'text-primary-foreground' : 'text-muted-foreground',
                     )}
@@ -587,6 +590,7 @@ export function App() {
         ) : null}
         <Toast message={message} onDone={dismissToast} />
         {phase === 'main' ? <UpdatePrompt /> : null}
+        <DesignNotice ready={phase === 'main' && !signingIn} me={me} />
       </main>
     </AppContextProvider.Provider>
     </I18nProvider>

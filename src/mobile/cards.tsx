@@ -25,15 +25,15 @@ function ageCode(at: number, now = Date.now()): string {
   return `${String(Math.floor(ms / DAY)).padStart(2, '0')}D`
 }
 
-const badge = 'kryo-pill pointer-events-none absolute bottom-2 left-2 z-[2] border border-border bg-background/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground'
+const badge = 'm-cover-badge kryo-pill pointer-events-none absolute bottom-2 left-2 z-[2] border border-border bg-background/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground'
 
 /** One game as kryo.to's Browse draws it: art, title, blurb, genres, then who made it, how big, how liked. */
 export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: () => void }) {
   const fresh = freshness(game.created_at_ms, game.built_at_ms)
   const liked = game.rating >= 70
   return (
-    <button type="button" onClick={onOpen} className="kryo-radius flex w-full flex-col overflow-hidden border border-border bg-card text-left">
-      <div className="relative border-b border-border">
+    <button type="button" onClick={onOpen} className="m-gamecard kryo-radius flex w-full flex-col overflow-hidden border border-border bg-card text-left">
+      <div className="m-gamecard__art relative border-b border-border">
         <Poster src={game.cover} title={game.title} nsfw={!!game.nsfw} ratio="aspect-video" className="!rounded-none !border-0" />
         {game.nsfw ? <span className={badge}>NSFW</span> : game.verified ? (
           <span className={cn(badge, 'inline-flex items-center gap-1 pl-1')}>
@@ -42,13 +42,13 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
           </span>
         ) : null}
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-2.5">
-        <h3 className="text-[13px] font-bold leading-tight tracking-tight text-foreground">{game.title}</h3>
+      <div className="m-gamecard__body flex flex-1 flex-col gap-2 p-2.5">
+        <h3 className="m-gamecard__title text-[13px] font-bold leading-tight tracking-tight text-foreground">{game.title}</h3>
         {game.short ? <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">{game.short}</p> : null}
         {game.genres.length ? (
           <div className="mt-auto flex flex-wrap gap-1">
             {game.genres.slice(0, 3).map((g) => (
-              <span key={g} className="inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
+              <span key={g} className="m-genre inline-flex items-center gap-1 border border-border px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-muted-foreground">
                 <GenreIcon genre={g} />
                 {g}
               </span>
@@ -57,7 +57,7 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
         ) : (
           <div className="mt-auto" />
         )}
-        <div className="grid gap-1 border-t border-border pt-2 text-[10px] text-muted-foreground">
+        <div className="m-gamecard__meta grid gap-1 border-t border-border pt-2 text-[10px] text-muted-foreground">
           <span className="truncate">{game.developer || 'Unknown'}</span>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             {fresh ? (
@@ -101,8 +101,8 @@ export function UploadCard({ upload, onOpen }: { upload: UploadSlot; onOpen?: ()
           <span className="truncate text-[10px] uppercase tracking-wider text-muted-foreground">{word}</span>
           {hasProgress(upload) ? (
             <>
-              <span className="kryo-pill h-1 flex-1 overflow-hidden bg-muted">
-                <span className="block h-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${percent}%` }} />
+              <span className="m-meter kryo-pill h-1 flex-1 overflow-hidden bg-muted">
+                <span className="m-meter__fill block h-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${percent}%` }} />
               </span>
               <span className="shrink-0 text-[10px] text-foreground">{percent}%</span>
             </>
@@ -112,7 +112,7 @@ export function UploadCard({ upload, onOpen }: { upload: UploadSlot; onOpen?: ()
       </div>
     </>
   )
-  const box = 'kryo-radius flex w-full flex-col overflow-hidden border border-dashed border-border bg-card text-left'
+  const box = 'm-gamecard m-gamecard--arriving kryo-radius flex w-full flex-col overflow-hidden border border-dashed border-border bg-card text-left'
   if (upload.slug && onOpen) {
     return (
       <button type="button" onClick={onOpen} className={box} aria-label={`${upload.title || 'A game'}, coming soon. Follow it and comment.`}>

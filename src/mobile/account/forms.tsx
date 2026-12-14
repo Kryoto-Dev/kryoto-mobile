@@ -13,7 +13,7 @@ export function FieldRow({ label, hint, counter, children }: { label: string; hi
   return (
     <div className="grid gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <Caption className="font-bold text-foreground/80">{label}</Caption>
+        <Caption className="m-field-label font-bold text-foreground/80">{label}</Caption>
         {counter ? <Caption>{counter}</Caption> : null}
       </div>
       {children}
@@ -129,7 +129,7 @@ export function SaveBar({ dirty, busy, onSave, onReset, status }: { dirty: boole
 function SaveBarBox({ dirty, busy, onSave, onReset, status }: { dirty: boolean; busy: boolean; onSave: () => void; onReset?: () => void; status?: { msg: string; ok?: boolean } | null }) {
   return (
     <>
-      <div data-save-bar className="kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+5rem)] z-30 grid gap-2 border border-border bg-card p-3 shadow-2xl shadow-black/60">
+      <div data-save-bar className="m-savebar kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+5rem)] z-30 grid gap-2 border border-border bg-card p-3 shadow-2xl shadow-black/60">
         <Status msg={status?.msg} ok={status?.ok} />
         <div className="flex gap-2">
           <Button variant="primary" disabled={!dirty || busy} onClick={onSave}>
@@ -149,7 +149,7 @@ function SaveBarBox({ dirty, busy, onSave, onReset, status }: { dirty: boolean; 
 export function Panel({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
   return (
     <section id={id} className="m-panel grid gap-2.5">
-      <Caption className="font-bold text-foreground/80">{title}</Caption>
+      <Caption className="k-section__title font-bold text-foreground/80">{title}</Caption>
       {children}
     </section>
   )

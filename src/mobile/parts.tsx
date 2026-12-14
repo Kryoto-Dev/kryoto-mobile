@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, ArrowRight, ChevronRight, ExternalLink, Play, Square } from '@/ui/pixel-icons'
-import { AsciiBar, Button, Caption, IconButton, Label } from '@/ui'
+import { ArrowLeft, ArrowRight, ChevronRight, ExternalLink, Play, RotateCcw, Square } from '@/ui/pixel-icons'
+import { AsciiBar, Busy as Cells, Button, Caption, IconButton, Label } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
+import { artTint, learnTint } from '@/lib/art'
 import { useShowAdult } from '@/mobile/adult'
 import { adultBlur } from '@/mobile/blur'
 
 /** A card; `title` heads it. */
 export function Block({ title, className, children }: { title?: string; className?: string; children: ReactNode }) {
   return (
-    <section className={cn('kryo-radius grid gap-3 border border-border bg-card p-4', className)}>
+    <section className={cn('m-block kryo-radius grid gap-3 border border-border bg-card p-4', className)}>
       {title ? <Label>{title}</Label> : null}
       {children}
     </section>
@@ -21,11 +23,23 @@ export function Note({ children, className }: { children: ReactNode; className?:
   return <p className={cn('text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]', className)}>{children}</p>
 }
 
-/** A cover. Adult art is blurred unless the account (or a guest's switch in Profile) shows it (adult.tsx). */
-export function Poster({ src, title, nsfw, ratio = 'aspect-[2/3]', className }: { src: string | null; title: string; nsfw?: boolean; ratio?: string; className?: string }) {
+/**
+ * A cover. Adult art is blurred unless the account (or a guest's switch in
+ * Profile) shows it (adult.tsx), whatever state the picture is in.
+ *
+ * On the new design every in-between state is drawn: while it loads, the box
+ * in the picture's own average colour when this phone has seen it (lib/art.ts),
+ * Kryoto's busy cells a beat later (a cached cover never flashes them), then
+ * the picture fades and unblurs in; one that does not load is its title, with
+ * Try again where the cover is not itself inside a button (`retry`), and asks
+ * again by itself when the connection comes back. Classic draws as it did.
+ */
+export function Poster({ src, title, nsfw, ratio = 'aspect-[2/3]', className, retry = false }: { src: string | null; title: string; nsfw?: boolean; ratio?: string; className?: string; retry?: boolean }) {
+  const design = useDesign()
   // A picture that fails reads like no picture: the title, not an empty card.
   const [failed, setFailed] = useState<string | null>(null)
   const blur = !!nsfw && !useShowAdult()
+  if (design === 'shelf') return <ShelfPoster src={src} title={title} blur={blur} ratio={ratio} className={className} retry={retry} />
   return (
     <div className={cn('kryo-radius relative w-full overflow-hidden border border-border bg-card', ratio, className)}>
       {src && src !== failed ? (
@@ -33,6 +47,75 @@ export function Poster({ src, title, nsfw, ratio = 'aspect-[2/3]', className }: 
       ) : (
         <span className="absolute inset-0 grid place-items-center p-2 text-center text-[10px] uppercase tracking-wider text-muted-foreground">{title}</span>
       )}
+    </div>
+  )
+}
+
+function ShelfPoster({ src, title, blur, ratio, className, retry }: { src: string | null; title: string; blur: boolean; ratio: string; className?: string; retry: boolean }) {
+  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>(src ? 'loading' : 'failed')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => setState(src ? 'loading' : 'failed'), [src])
+  // Back online: a cover that failed asks again by itself.
+  useEffect(() => {
+    if (state !== 'failed' || !src) return
+    const again = () => {
+      setAttempt((n) => n + 1)
+      setState('loading')
+    }
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [state, src])
+  const tint = src ? artTint([src]) : undefined
+  const missing = !src || state === 'failed'
+  return (
+    <div
+      data-state={missing ? 'failed' : state}
+      aria-busy={state === 'loading' || undefined}
+      data-tint={tint && state === 'loading' ? '' : undefined}
+      style={tint ? ({ '--ph': tint } as React.CSSProperties) : undefined}
+      className={cn('m-poster k-pic kryo-radius relative w-full overflow-hidden border border-border bg-card', ratio, className)}
+    >
+      {src && !missing ? (
+        <img
+          key={attempt}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onLoad={() => {
+            setState('loaded')
+            learnTint(src)
+          }}
+          onError={() => setState('failed')}
+          className={cn('size-full object-cover', state === 'loading' ? 'opacity-0' : 'kryo-fade')}
+          {...adultBlur(blur)}
+        />
+      ) : null}
+      {state === 'loading' && !missing ? (
+        <span aria-hidden className="k-pic__cells absolute inset-0 grid place-items-center text-muted-foreground">
+          <Cells className="size-4" />
+        </span>
+      ) : null}
+      {missing ? (
+        <span className="k-pic__failed absolute inset-0 grid place-content-center justify-items-center gap-2 p-2 text-center">
+          <span className="m-poster__title line-clamp-3 text-[11px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">{title}</span>
+          {retry && src ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                setAttempt((n) => n + 1)
+                setState('loading')
+              }}
+              className="k-btn k-btn--ghost k-btn--sm kryo-pill inline-flex items-center gap-1.5 px-3 text-xs text-foreground"
+            >
+              <RotateCcw className="size-3.5" aria-hidden />
+              Try again
+            </button>
+          ) : null}
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -45,7 +128,7 @@ export function Chip({ active, onClick, icon, children }: { active?: boolean; on
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'kryo-pill h-8 shrink-0 whitespace-nowrap border px-3.5 text-[11px] font-bold uppercase tracking-wider transition-colors',
+        'm-chip kryo-pill h-8 shrink-0 whitespace-nowrap border px-3.5 text-[11px] font-bold uppercase tracking-wider transition-colors',
         icon && 'inline-flex items-center gap-1.5',
         active ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground',
       )}
@@ -63,7 +146,7 @@ export function Chip({ active, onClick, icon, children }: { active?: boolean; on
  */
 export function LinkRow({ label, hint, onClick, external, badge, icon }: { label: ReactNode; hint?: ReactNode; onClick: () => void; external?: boolean; badge?: number; icon?: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="kryo-radius flex w-full items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-left text-xs text-foreground">
+    <button type="button" onClick={onClick} className="m-row kryo-radius flex w-full items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-left text-xs text-foreground">
       <span className="flex min-w-0 items-center gap-2.5">
         {icon ? <span className="shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span> : null}
         <span className="grid min-w-0 gap-0.5">
@@ -97,11 +180,11 @@ export function PageHeader({ title, onBack, right }: { title: string; onBack: ()
   return (
     <>
       <TopInset />
-      <header className="sticky top-[var(--sat)] z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/85 px-3 backdrop-blur-md">
+      <header className="m-header sticky top-[var(--sat)] z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/85 px-3 backdrop-blur-md">
         <IconButton label="Back" onClick={onBack}>
           <ArrowLeft className="size-4" />
         </IconButton>
-        <h1 className="min-w-0 grow truncate text-xs font-bold uppercase tracking-[0.2em] text-foreground">{title}</h1>
+        <h1 className="m-header__title min-w-0 grow truncate text-xs font-bold uppercase tracking-[0.2em] text-foreground">{title}</h1>
         {right}
       </header>
     </>
@@ -122,15 +205,29 @@ export function Busy({ label }: { label?: string }) {
   )
 }
 
-/** An error or an empty list, with a way to try again. */
-export function Notice({ title, body, retry, children }: { title: string; body?: string; retry?: () => void; children?: ReactNode }) {
+/**
+ * An error or an empty list, with a way to try again. `icon` heads it on the
+ * new design (a disc with the icon, as its empty states draw); Classic has none.
+ */
+export function Notice({ title, body, retry, icon, children }: { title: string; body?: string; retry?: () => void; icon?: ReactNode; children?: ReactNode }) {
+  const design = useDesign()
   return (
-    <div className="grid justify-items-center gap-3 px-6 py-10 text-center">
-      <p className="text-sm font-bold text-foreground">{title}</p>
+    <div role="status" className="m-notice grid justify-items-center gap-3 px-6 py-10 text-center">
+      {icon && design === 'shelf' ? (
+        <span aria-hidden className="m-notice__icon grid place-items-center">
+          {icon}
+        </span>
+      ) : null}
+      <p className="m-notice__title text-sm font-bold text-foreground">{title}</p>
       {body ? <Note className="max-w-xs">{body}</Note> : null}
       {retry || children ? (
         <div className="flex flex-wrap justify-center gap-2">
-          {retry ? <Button onClick={retry}>Retry</Button> : null}
+          {retry ? (
+            <Button onClick={retry}>
+              {design === 'shelf' ? <RotateCcw className="size-3.5" aria-hidden /> : null}
+              {design === 'shelf' ? 'Try again' : 'Retry'}
+            </Button>
+          ) : null}
           {children}
         </div>
       ) : null}
@@ -198,9 +295,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   if (!open) return null
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col justify-end">
-      <button type="button" aria-label="Close" className="m-backdrop absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={onClose} />
+      <button type="button" aria-label="Close" className="m-backdrop k-scrim absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={onClose} />
       <div className="m-sheet relative max-h-[85svh] overflow-y-auto border-t border-border bg-popover px-4 pb-[calc(var(--sab)+1rem)] pt-4">
-        <Caption className="mb-2 block font-bold text-foreground/80">{title}</Caption>
+        <Caption className="m-sheet__title mb-2 block font-bold text-foreground/80">{title}</Caption>
         <div className="grid gap-1">{children}</div>
       </div>
     </div>,
@@ -213,7 +310,8 @@ export function SheetRow({ active, danger, onClick, children }: { active?: boole
     <button
       type="button"
       onClick={onClick}
-      className={cn('kryo-pill flex h-11 items-center justify-between px-4 text-xs uppercase tracking-wider', active ? 'bg-primary text-primary-foreground' : danger ? 'text-destructive' : 'text-foreground')}
+      data-active={active || undefined}
+      className={cn('m-sheet-row kryo-pill flex h-11 items-center justify-between px-4 text-xs uppercase tracking-wider', active ? 'bg-primary text-primary-foreground' : danger ? 'text-destructive' : 'text-foreground')}
     >
       {children}
     </button>
@@ -261,7 +359,7 @@ export function Toast({ message, onDone }: { message: ToastMessage | null; onDon
   const { text, undo, open } = message
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--sab)+5rem)] z-[60] grid justify-items-center px-4">
-      <div className="kryo-pop kryo-radius pointer-events-auto flex max-w-sm items-stretch overflow-hidden border border-border bg-popover text-xs text-foreground shadow-2xl shadow-black/60" role="status">
+      <div className="m-toast kryo-pop kryo-radius pointer-events-auto flex max-w-sm items-stretch overflow-hidden border border-border bg-popover text-xs text-foreground shadow-2xl shadow-black/60" role="status">
         {open ? (
           <button type="button" className="min-w-0 px-4 py-2.5 text-left [overflow-wrap:anywhere] active:bg-secondary" onClick={() => { onDone(); open() }}>
             {text}

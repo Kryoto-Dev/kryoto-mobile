@@ -9,6 +9,8 @@ type Insets = { top: number; bottom: number; left: number; right: number; keyboa
 interface Bars {
   insets(): string
   light(on: boolean): void
+  /** The WebView's text zoom: this percent of Android's own font size (MainActivity.kt). */
+  textZoom?(percent: number): void
 }
 
 declare global {
@@ -38,4 +40,14 @@ export function trackSystemBars() {
 /** Dark icons for a light theme, light icons for a dark one. */
 export function setLightBars(light: boolean) {
   window.KryoBars?.light(light)
+}
+
+/** Whether the text can be sized by Android (the app, not a browser). */
+export function hasTextZoom(): boolean {
+  return typeof window.KryoBars?.textZoom === 'function'
+}
+
+/** Text size (design.tsx), times the phone's font scale, for everything the WebView draws. */
+export function setTextZoom(percent: number) {
+  window.KryoBars?.textZoom?.(percent)
 }

@@ -33,6 +33,12 @@ export type Me = {
   appearanceNsfwBlur?: boolean | null
   /** kryo.to Settings > Appearance: adult games left off the site. Wins over the blur. */
   appearanceNsfwHide?: boolean | null
+  /** kryo.to Settings > Appearance > Design and its options (CONTRACT.md); null where the account never chose. */
+  appearanceDesign?: string | null
+  appearanceTextSize?: number | null
+  appearanceDensity?: string | null
+  appearanceContrast?: string | null
+  appearanceTransparency?: string | null
   kryos?: { balance?: number } | null
   /** Dark-launched features this account sees (kryo.to feature flags), e.g. `friends`. */
   features?: Partial<Record<string, boolean>> | null

@@ -9,6 +9,7 @@ import { store } from '@/mobile/storage'
 import type { PhoneLook } from '@/mobile/types'
 import { acct } from '@/mobile/account/api'
 import { FieldRow, Panel, SaveBar, Status } from '@/mobile/account/forms'
+import { LookOptions } from '@/mobile/design'
 
 /*
  * Choices and wording come from kryo.to: lib/palette.ts (PALETTE_OPTIONS),
@@ -254,6 +255,9 @@ export function AppearanceTab() {
       {link.snapshot?.look ? <p className="text-[11px] leading-relaxed text-muted-foreground">While this phone is linked to your PC, it follows the PC&rsquo;s look.</p> : null}
 
       <LanguagePanel />
+
+      {/* Design and its options apply and save at once; the rest below waits for Save. */}
+      <LookOptions />
 
       <Panel title="Seasonal styles">
         <p className="text-xs leading-relaxed text-muted-foreground">

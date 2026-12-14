@@ -5,6 +5,7 @@ import { isTauri } from '@/lib/bridge'
 import { anchorId } from '@/lib/setting-anchor'
 import { API, openExternal, parseSignInCode, socialOn } from '@/mobile/auth'
 import { AdultArtSetting } from '@/mobile/adult'
+import { LookOptions } from '@/mobile/design'
 import { SameGameSetting } from '@/mobile/players'
 import { useApp, type SettingsSection } from '@/mobile/context'
 import { Block, Busy, LinkRow, Note, Notice, PageHeader } from '@/mobile/parts'
@@ -49,6 +50,20 @@ export function SettingsPage({ section }: { section?: SettingsSection }) {
       <div className="grid gap-5 px-4 pb-8 pt-4">{body}</div>
     </div>
   )
+  // Signed out, Appearance is this phone's design and its options; the rest is the account's.
+  if (section === 'appearance' && !token) {
+    return page(
+      <>
+        <LookOptions />
+        <Block>
+          <Note>Theme, palette, corners, motion and the rest of how Kryoto looks are on your kryo.to account.</Note>
+          <Button variant="primary" onClick={signIn}>
+            Sign in with kryo.to
+          </Button>
+        </Block>
+      </>,
+    )
+  }
   if (ACCOUNT_PAGES.has(section) && !token) {
     return page(
       <Notice title="Sign in first" body="These settings belong to your kryo.to account.">
@@ -106,6 +121,7 @@ function SettingsHome() {
           <LinkRow icon={<Bell />} label="Notifications on this phone" hint="Downloads, chat and news, even with the app closed." onClick={() => open('phone')} />
           {/* Signed in, adult art is the account's choice: Appearance below. */}
           {signedIn ? null : <AdultArtSetting />}
+          {signedIn ? null : <LinkRow icon={<Palette />} label="Appearance" hint="Design, text size, density, contrast and transparency." onClick={() => open('appearance')} />}
           <AppUpdates />
         </Section>
 
@@ -126,7 +142,7 @@ function SettingsHome() {
               <Note>Saved to your account, so kryo.to and your other Kryoto apps follow.</Note>
               <LinkRow icon={<PenLine />} label="Edit profile" hint="Picture, banner, name, bio and who can see your profile." onClick={() => push({ kind: 'editProfile' })} />
               <LinkRow icon={<User />} label="Account" hint="Email, Discord and the die." onClick={() => open('account')} />
-              <LinkRow icon={<Palette />} label="Appearance" hint="Theme, palette, corners, motion and adult games." onClick={() => open('appearance')} />
+              <LinkRow icon={<Palette />} label="Appearance" hint="Design, text size, theme, palette, corners, motion and adult games." onClick={() => open('appearance')} />
               <LinkRow icon={<BellRing />} label="Notifications" hint="How kryo.to reaches you: on the site, by email, in a browser, on Discord." onClick={() => open('notifications')} />
               <LinkRow icon={<Shield />} label="Security" hint="Password, recovery code, signed-in devices, deleting the account." onClick={() => open('security')} />
               <LinkRow icon={<Heart />} label="Kryos and perks" hint="Claim a donation, your name on the donor board, achievements saved to your account." onClick={() => open('donations')} />

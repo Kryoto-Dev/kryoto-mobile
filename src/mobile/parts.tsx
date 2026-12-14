@@ -52,16 +52,18 @@ export function Poster({ src, title, nsfw, ratio = 'aspect-[2/3]', className, re
 }
 
 function ShelfPoster({ src, title, blur, ratio, className, retry }: { src: string | null; title: string; blur: boolean; ratio: string; className?: string; retry: boolean }) {
-  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>(src ? 'loading' : 'failed')
   const [attempt, setAttempt] = useState(0)
-  useEffect(() => setState(src ? 'loading' : 'failed'), [src])
+  // The state belongs to one address and attempt; a new one starts loading.
+  // Not reset in an effect: a picture already in memory can finish loading
+  // before the effect runs, and would then wait for a load that never comes.
+  const key = `${src}#${attempt}`
+  const [done, setDone] = useState<{ key: string; state: 'loaded' | 'failed' } | null>(null)
+  const state: 'loading' | 'loaded' | 'failed' = !src ? 'failed' : done?.key === key ? done.state : 'loading'
+  const settle = (next: 'loaded' | 'failed') => setDone({ key, state: next })
   // Back online: a cover that failed asks again by itself.
   useEffect(() => {
     if (state !== 'failed' || !src) return
-    const again = () => {
-      setAttempt((n) => n + 1)
-      setState('loading')
-    }
+    const again = () => setAttempt((n) => n + 1)
     window.addEventListener('online', again)
     return () => window.removeEventListener('online', again)
   }, [state, src])
@@ -84,10 +86,10 @@ function ShelfPoster({ src, title, blur, ratio, className, retry }: { src: strin
           decoding="async"
           draggable={false}
           onLoad={() => {
-            setState('loaded')
+            settle('loaded')
             learnTint(src)
           }}
-          onError={() => setState('failed')}
+          onError={() => settle('failed')}
           className={cn('size-full object-cover', state === 'loading' ? 'opacity-0' : 'kryo-fade')}
           {...adultBlur(blur)}
         />
@@ -106,7 +108,6 @@ function ShelfPoster({ src, title, blur, ratio, className, retry }: { src: strin
               onClick={(e) => {
                 e.stopPropagation()
                 setAttempt((n) => n + 1)
-                setState('loading')
               }}
               className="k-btn k-btn--ghost k-btn--sm kryo-pill inline-flex items-center gap-1.5 px-3 text-xs text-foreground"
             >

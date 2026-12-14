@@ -725,9 +725,10 @@ img[data-failed] {
 
 /* Both designs (Text size is not Shelf's alone). In the app Android sizes the
    words (mobile/bars.ts setTextZoom, `data-text-native`); in a browser (pnpm
-   dev) the root's size follows it, as kryo.to does. */
-:root[data-text-size]:not([data-text-native]) {
-  font-size: calc(100% * var(--kryo-text-scale, 1));
+   dev) the page is zoomed instead, which also scales the many px sizes the
+   way Android's text zoom scales them. */
+:root[data-text-size]:not([data-text-native]) #root {
+  zoom: var(--kryo-text-scale, 1);
 }
 
 /* ── A game's page: full-bleed art, the action card over it ── */

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, ArrowRight, Ban, ExternalLink, Library as LibraryIcon, RotateCcw, Rocket, Search, Truck, X, Zap } from '@/ui/pixel-icons'
-import { Button, Caption, Tag, inputCls } from '@/ui'
+import { AlertTriangle, ArrowRight, Ban, Bell, Check, ChevronDown, ExternalLink, Library as LibraryIcon, RotateCcw, Rocket, Search, Truck, X, Zap } from '@/ui/pixel-icons'
+import { Busy as Cells, Button, Caption, Tag, inputCls } from '@/ui'
 import { cn } from '@/lib/utils'
 import { API, openExternal, siteUrl } from '@/mobile/auth'
 import { FieldRow, RichField, Status } from '@/mobile/account/forms'
 import { useApp } from '@/mobile/context'
 import { ProfileLink, TeamName } from '@/mobile/identity'
 import { ApiError } from '@/mobile/net'
-import { Block, Busy, Note, Notice, PageHeader, Poster, Sheet } from '@/mobile/parts'
+import { Block, Busy, Chip, Note, Notice, PageHeader, Poster, Sheet, Strip } from '@/mobile/parts'
 import {
+  BOARD_TABS,
   REJECT_REASON,
   REJECT_REASON_BLURB,
   UPDATE_NOTE_MIN,
@@ -19,17 +20,24 @@ import {
   lookup as askLookup,
   myRequests,
   openRequest,
+  placeText,
   prioritize,
   promiseLabel,
   removePriority,
   trials as loadTrials,
+  waitToo,
   withdraw,
+  board as loadBoard,
+  type Board,
+  type BoardSort,
+  type BoardTab,
   type CloseGame,
   type Decline,
   type Known,
   type Listing,
   type Mine,
   type MyRequest,
+  type PublicRequest,
   type RequestState,
   type RerequestPrompt,
   type SteamGame,
@@ -39,10 +47,11 @@ import {
 import { RichText } from '@/rich/RichText'
 
 /**
- * Request a game, and Your requests below it: kryo.to's /requests in the app
- * (its components/requests/request-form.tsx and my-requests.tsx), with the
- * site's own words. kryo.to decides limits, duplicates and declines; this only
- * shows what it answers. Nothing about anybody else's requests is here.
+ * Request a game, Your requests with how close each is, and Requested games:
+ * kryo.to's /requests in the app (its components/requests/request-form.tsx,
+ * my-requests.tsx and request-board.tsx), with the site's own words. kryo.to
+ * decides limits, duplicates and declines; this only shows what it answers.
+ * The public list is games only: nobody who asked or waits is ever named.
  *
  * `q`: text from a search that found nothing, looked up as the form opens.
  * `update`: a listing's slug, from a game's page: the form opens as an update
@@ -100,12 +109,13 @@ export function RequestsPage({ q, update, pick }: { q?: string; update?: string;
     return (
       <>
         <PageHeader title="Request a game" onBack={back} />
-        <div className="p-4">
+        <div className="grid gap-6 p-4">
           <Notice title="Request a game" body="Ask for a game that is not on Kryoto yet. Paste its Steam link, and we tell you when it arrives.">
             <Button variant="primary" onClick={signIn}>
               Sign in to request a game
             </Button>
           </Notice>
+          <RequestedGames token={null} />
         </div>
       </>
     )
@@ -164,6 +174,7 @@ export function RequestsPage({ q, update, pick }: { q?: string; update?: string;
               ) : null}
               <MyRequests token={token} requests={mine.requests} picked={picked} onChange={() => void reload().catch(() => {})} />
             </section>
+            <RequestedGames token={token} onChange={() => void reload().catch(() => {})} />
           </>
         ) : null}
       </div>
@@ -1034,6 +1045,7 @@ function RequestRow({ token, request: r, picked, onChange }: { token: string; re
               {r.priority.sameDay ? 'Same-day' : r.priority.trial ? 'One-day' : 'Priority'}
             </Tag>
           ) : null}
+          {r.ahead != null && r.state === 'waiting' ? <span className="text-xs text-foreground">{placeText(r.ahead)}</span> : null}
           <span className="text-[10px] text-muted-foreground">asked {asked(r.createdAt)}</span>
         </div>
         {r.reason ? <p className="text-xs text-muted-foreground">{r.reason}</p> : null}
@@ -1170,5 +1182,255 @@ function SpeedUpSheet({ open, onClose, token, request: r, onChange }: { open: bo
         </Button>
       </div>
     </Sheet>
+  )
+}
+
+/* ── Requested games: the public list ────────────────────── */
+
+const SORTS: Record<BoardTab, BoardSort[]> = {
+  waiting: ['queue', 'longest', 'most', 'newest'],
+  working: ['longest', 'most', 'newest'],
+  held: ['longest', 'most', 'newest'],
+  delivered: ['newest', 'most'],
+}
+const TAB_LABEL: Record<BoardTab, string> = { waiting: 'Waiting', working: 'Being worked on', held: 'On hold', delivered: 'Delivered' }
+const EMPTY_TAB: Record<BoardTab, string> = {
+  waiting: 'Nothing is waiting right now.',
+  working: 'Nothing is being worked on right now.',
+  held: 'Nothing is on hold.',
+  delivered: 'Nothing was delivered in the last 30 days.',
+}
+const sortLabel = (sort: BoardSort, tab: BoardTab) =>
+  sort === 'queue' ? 'Next up' : sort === 'longest' ? 'Longest waiting' : sort === 'most' ? 'Most waiting' : tab === 'delivered' ? 'Most recent' : 'Newest'
+
+/**
+ * Every game people asked for, in the order they are picked up (kryo.to's
+ * components/requests/request-board.tsx): tabs by state with their counts,
+ * an order, a title search, and a page more at a time. Each entry is a game
+ * with its state, how close it is, and a bare number of people waiting;
+ * nobody is named. "I want this too" adds this account to those waiting, the
+ * same as asking for it; a guest signs in first. Signed in, `token` lets
+ * kryo.to say which ones this account waits for.
+ */
+function RequestedGames({ token, onChange }: { token: string | null; onChange?: () => void }) {
+  const { fail } = useApp()
+  const [data, setData] = useState<Board | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [more, setMore] = useState(false)
+  const asked = useRef(0)
+  const view = useRef<{ tab: BoardTab; sort: BoardSort }>({ tab: 'waiting', sort: 'queue' })
+
+  const load = useCallback(
+    async (next: { tab: BoardTab; sort: BoardSort; q: string; page: number }, append = false) => {
+      const id = ++asked.current
+      view.current = { tab: next.tab, sort: next.sort }
+      if (append) setMore(true)
+      else setLoading(true)
+      try {
+        const page = await loadBoard(token, next)
+        if (id !== asked.current) return
+        setError(null)
+        setData((was) => (append && was ? { ...page, requests: [...was.requests, ...page.requests] } : page))
+      } catch (e) {
+        if (id === asked.current) setError(fail(e))
+      } finally {
+        if (id === asked.current) {
+          setLoading(false)
+          setMore(false)
+        }
+      }
+    },
+    [token, fail],
+  )
+
+  // The first page at once; a search a moment after the last key.
+  const typed = q.trim()
+  const first = useRef(true)
+  useEffect(() => {
+    const go = () => void load({ ...view.current, q: typed, page: 1 })
+    if (first.current) {
+      first.current = false
+      go()
+      return
+    }
+    const t = window.setTimeout(go, 250)
+    return () => window.clearTimeout(t)
+  }, [typed, load])
+
+  const tab = data?.tab ?? view.current.tab
+  const sort = data?.sort ?? view.current.sort
+  const pickTab = (next: BoardTab) => void load({ tab: next, sort: SORTS[next].includes(sort) ? sort : (SORTS[next][0] ?? 'newest'), q: typed, page: 1 })
+  const left = data ? Math.max(0, data.total - data.requests.length) : 0
+
+  return (
+    <section className="grid gap-3 border-t border-border pt-6" aria-labelledby="requested-games">
+      <h2 id="requested-games" className="text-lg font-bold tracking-tight text-foreground">
+        Requested games
+      </h2>
+      <Note>Every game people asked for, in the order we pick them up. Nobody is named here.</Note>
+      <Strip>
+        {BOARD_TABS.map((t) => (
+          <Chip key={t} active={tab === t} onClick={() => pickTab(t)}>
+            {TAB_LABEL[t]}
+            {data ? <span className="ml-1.5 tabular-nums opacity-70">{data.counts[t].toLocaleString('en')}</span> : null}
+          </Chip>
+        ))}
+      </Strip>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search by title"
+          aria-label="Search requested games"
+          enterKeyHint="search"
+          autoCapitalize="off"
+          autoCorrect="off"
+          className={cn(inputCls, 'h-10 pl-9 pr-11')}
+        />
+        {q ? (
+          <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground">
+            <X className="size-3.5" aria-hidden />
+          </button>
+        ) : null}
+      </div>
+      {SORTS[tab].length > 1 ? (
+        <Strip>
+          {SORTS[tab].map((s) => (
+            <Chip key={s} active={sort === s} onClick={() => void load({ tab, sort: s, q: typed, page: 1 })}>
+              {sortLabel(s, tab)}
+            </Chip>
+          ))}
+        </Strip>
+      ) : null}
+      {error ? <Notice title="Could not load the list" body={error} retry={() => void load({ tab, sort, q: typed, page: 1 })} /> : null}
+      {!data && !error ? <Busy /> : null}
+      {data ? (
+        <>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+            {loading ? <Cells className="size-3" /> : null}
+            Showing {data.requests.length.toLocaleString('en')} of {data.total.toLocaleString('en')}
+          </p>
+          {data.requests.length === 0 && !loading ? (
+            <Notice
+              icon={<Search />}
+              title={typed ? `No requested game matches "${typed}".` : EMPTY_TAB[tab]}
+              body={typed ? 'Not on the list yet? Ask for it above.' : 'Ask for a game above and it shows up here.'}
+            />
+          ) : (
+            <ul className={cn('grid gap-2', loading && 'opacity-60')}>
+              {data.requests.map((entry) => (
+                <BoardEntry key={entry.slug} entry={entry} token={token} onChange={onChange} />
+              ))}
+            </ul>
+          )}
+          {left > 0 ? (
+            <Button className="justify-self-center" disabled={more} onClick={() => void load({ tab, sort, q: typed, page: data.page + 1 }, true)}>
+              {more ? <Cells className="size-3" /> : <ChevronDown className="size-3" aria-hidden />}
+              Show {Math.min(24, left)} more
+            </Button>
+          ) : null}
+        </>
+      ) : null}
+    </section>
+  )
+}
+
+/** One game on the public list: never who asked or waits, only how many. */
+function BoardEntry({ entry, token, onChange }: { entry: PublicRequest; token: string | null; onChange?: () => void }) {
+  const { push, toast, fail, signIn } = useApp()
+  const [youWait, setYouWait] = useState(!!entry.youWait)
+  const [waiting, setWaiting] = useState(entry.waiting)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    setYouWait(!!entry.youWait)
+    setWaiting(entry.waiting)
+  }, [entry.youWait, entry.waiting])
+  const open = entry.state !== 'delivered' && entry.state !== 'declined'
+  const game = entry.gameSlug && entry.state === 'delivered' ? entry.gameSlug : null
+
+  const join = async () => {
+    if (!token) return signIn()
+    setBusy(true)
+    try {
+      const { already } = await waitToo(token, entry.slug)
+      setYouWait(true)
+      if (!already) setWaiting((n) => n + 1)
+      toast("Added. We'll tell you when it arrives.")
+      onChange?.()
+    } catch (e) {
+      toast(fail(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const leave = async () => {
+    if (!token) return
+    setBusy(true)
+    try {
+      await withdraw(token, entry.slug)
+      setYouWait(false)
+      setWaiting((n) => Math.max(1, n - 1))
+      toast('You are no longer waiting for it.')
+      onChange?.()
+    } catch (e) {
+      toast(fail(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li className="kryo-radius flex gap-3 border border-border bg-card p-3">
+      <Poster src={siteUrl(entry.cover)} title={entry.title} className="w-12 shrink-0 self-start" />
+      <div className="grid min-w-0 flex-1 content-start gap-1.5">
+        <p className="text-sm [overflow-wrap:anywhere]">
+          {game ? (
+            <button type="button" onClick={() => push({ kind: 'game', slug: game })} className="text-left font-bold text-foreground underline-offset-2 hover:underline focus-visible:underline">
+              {entry.title}
+            </button>
+          ) : (
+            <span className="font-bold text-foreground">{entry.title}</span>
+          )}
+          {entry.year ? <span className="ml-2 text-xs tabular-nums text-muted-foreground">{entry.year}</span> : null}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={cn('kryo-pill inline-flex items-center border px-2 py-px text-[10px] font-bold uppercase tracking-wider', TONE[entry.state])}>{entry.stateLabel}</span>
+          {entry.ahead != null ? <span className="text-xs text-foreground">{placeText(entry.ahead)}</span> : null}
+        </div>
+        {entry.reason ? <p className="text-xs text-muted-foreground">{entry.reason}</p> : null}
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <span className="tabular-nums">{waiting.toLocaleString('en')} waiting</span>
+          <span>{entry.deliveredAt ? `delivered ${asked(entry.deliveredAt)}` : `asked ${asked(entry.askedAt)}`}</span>
+        </p>
+        {!open ? (
+          game ? (
+            <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => push({ kind: 'game', slug: game })}>
+              open the game
+              <ArrowRight className="size-3" />
+            </Button>
+          ) : null
+        ) : youWait ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
+              <Check className="size-3.5 text-success" aria-hidden />
+              You are waiting for it
+            </span>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void leave()}>
+              {busy ? <Cells className="size-3" /> : null}
+              Stop waiting
+            </Button>
+          </div>
+        ) : (
+          <Button size="sm" className="justify-self-start" disabled={busy} onClick={() => void join()}>
+            {busy ? <Cells className="size-3" /> : <Bell className="size-3" aria-hidden />}
+            I want this too
+          </Button>
+        )}
+      </div>
+    </li>
   )
 }

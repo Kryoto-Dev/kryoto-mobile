@@ -3,10 +3,12 @@ import { ApiError, request } from '@/mobile/net'
 
 /**
  * Game requests, as kryo.to's /requests has them: ask for a game by its Steam
- * page or its name, and see your own with one plain status each. kryo.to
- * decides everything (limits, duplicates, declines, what a link is); the app
- * sends what was typed and shows its answers. Requests are private: every
- * route here answers with the signed-in account's own and nothing else.
+ * page or its name, see your own with one plain status each and how close
+ * they are, and the public list of requested games. kryo.to decides
+ * everything (limits, duplicates, declines, what a link is); the app sends
+ * what was typed and shows its answers. The public list is games only: kryo.to
+ * never sends who asked or who waits (lib/request-board-view.ts), only a bare
+ * number of people waiting.
  */
 
 /** The one status a player sees (kryo.to lib/request-states.ts). */
@@ -34,6 +36,8 @@ export type MyRequest = {
   canWithdraw: boolean
   createdAt: string
   priority: { mine: boolean; trial: boolean; dueAt: string | null; sameDay: boolean } | null
+  /** Waiting ones: how many waiting requests are ahead in the real queue (kryo.to lib/request-place.ts); null otherwise, absent from an older kryo.to. */
+  ahead?: number | null
 }
 
 /** A listing on kryo.to (lib/catalog.ts `CatalogMatch`). */
@@ -135,6 +139,67 @@ export async function openRequest(token: string, body: NewRequest): Promise<{ st
     if (e instanceof ApiError && e.status === 409 && e.data && typeof e.data === 'object') return { status: 409, answer: e.data as Opened }
     throw e
   }
+}
+
+/** The public list's tabs and orders (kryo.to lib/request-board-view.ts). */
+export const BOARD_TABS = ['waiting', 'working', 'held', 'delivered'] as const
+export type BoardTab = (typeof BOARD_TABS)[number]
+export type BoardSort = 'queue' | 'longest' | 'most' | 'newest'
+
+/** One requested game on the public list: a game, never a person. */
+export type PublicRequest = {
+  slug: string
+  title: string
+  /** Null when there is none, and always for an adult game (kryo.to never sends that art). */
+  cover: string | null
+  year: number | null
+  kind: RequestKind
+  state: RequestState
+  stateLabel: string
+  reason: string | null
+  askedAt: string
+  deliveredAt: string | null
+  gameSlug: string | null
+  /** How many people wait for it, a bare number. */
+  waiting: number
+  /** Waiting ones: how many are ahead of it in the real queue. */
+  ahead: number | null
+  /** The reader waits for it too; null for a guest. */
+  youWait: boolean | null
+}
+
+export type Board = {
+  requests: PublicRequest[]
+  total: number
+  page: number
+  totalPages: number
+  tab: BoardTab
+  sort: BoardSort
+  counts: Record<BoardTab, number>
+}
+
+/** A page of the public list; with a token, `youWait` says whether this account waits too. */
+export async function board(token: string | null, opts: { tab: BoardTab; sort: BoardSort; q: string; page: number }): Promise<Board> {
+  const params = new URLSearchParams({ tab: opts.tab, sort: opts.sort, page: String(opts.page), perPage: '24' })
+  if (opts.q) params.set('q', opts.q)
+  return (await request<Board>(`${API}/api/requests/board?${params}`, { token: token ?? undefined })).json
+}
+
+/** "I want this too": wait for a requested game as if it was asked for. `already` when this account waited already. */
+export async function waitToo(token: string, slug: string): Promise<{ already: boolean }> {
+  const { json } = await request<{ already?: boolean }>(`${API}/api/requests/${encodeURIComponent(slug)}/wait`, { method: 'POST', token })
+  return { already: !!json.already }
+}
+
+/**
+ * Where a request stands, in kryo.to's words (lib/request-place.ts
+ * `placeBand`): next up, an exact count up to ten ahead, else about that many
+ * to the nearest ten, never rounded down to zero.
+ */
+export function placeText(ahead: number): string {
+  if (ahead <= 0) return 'Next up'
+  if (ahead <= 10) return `${ahead} ahead of it`
+  return `About ${Math.max(10, Math.round(ahead / 10) * 10)} ahead of it`
 }
 
 /** Stop waiting for a request. */

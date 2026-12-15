@@ -33,10 +33,10 @@ export function ArtLoading({ className, tint }: { className?: string; tint?: str
  * shows, and Try again where the picture is not itself a button. Classic
  * keeps its plain card.
  */
-function ArtFailed({ title, className, onRetry }: { title: string; className?: string; onRetry?: () => void }) {
+function ArtFailed({ title, className, onRetry, small = false }: { title: string; className?: string; onRetry?: () => void; small?: boolean }) {
   return (
-    <span className={cn('k-art k-art--failed relative grid place-items-center gap-2 bg-secondary p-3 text-center', className)}>
-      <span className="k-art__title line-clamp-3 text-sm font-semibold text-foreground">{title}</span>
+    <span className={cn('k-art k-art--failed relative grid place-items-center gap-2 overflow-hidden bg-secondary text-center', small ? 'p-1' : 'p-3', className)}>
+      <span className={cn('k-art__title font-semibold text-foreground', small ? 'line-clamp-3 break-words text-[7px] leading-tight' : 'line-clamp-3 text-sm')}>{title}</span>
       {onRetry ? (
         <button type="button" onClick={onRetry} className="k-btn k-btn--ghost k-btn--sm kryo-pill inline-flex items-center gap-1.5 px-3 text-xs text-muted-foreground hover:text-foreground">
           <RotateCcw className="size-3.5" aria-hidden />
@@ -62,7 +62,10 @@ export function Art({
   thaw,
   thawing = false,
   retry = false,
+  small = false,
 }: {
+  /** A thumbnail too small for the title at its usual size (the sidebar's downloads). */
+  small?: boolean
   src: string | null | undefined
   /** Tried in order when `src` does not load. */
   fallback?: (string | null | undefined)[]
@@ -90,7 +93,7 @@ export function Art({
   const art = useArt([src, ...fallback], where)
   const design = useDesign()
   if (art.status === 'loading') return <ArtLoading className={className} tint={artTint([src, ...fallback])} />
-  if (!art.src && design === 'shelf') return <ArtFailed title={title} className={className} onRetry={retry && art.failed ? art.retry : undefined} />
+  if (!art.src && design === 'shelf') return <ArtFailed title={title} className={className} small={small} onRetry={retry && art.failed && !small ? art.retry : undefined} />
   if (!art.src) {
     return (
       <span className={cn('grid place-items-center bg-secondary p-3 text-center text-xs font-bold uppercase tracking-wider text-muted-foreground', className)}>
@@ -108,6 +111,16 @@ export function Art({
     )
   }
   return <img decoding="async" src={art.src} alt="" className={cn('kryo-fade', className, blur)} />
+}
+
+/** The banner's byline: developer · year, whichever kryo.to has said. */
+export function byline(developer: string | null | undefined, year: number | null | undefined): string | null {
+  return [developer?.trim(), year ? String(year) : null].filter(Boolean).join(' · ') || null
+}
+
+/** 12,345 as 12K, as kryo.to's game page writes its figures. */
+export function compactCount(n: number): string {
+  return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 }
 
 /**
@@ -133,8 +146,14 @@ export function GameBanner({
   pending = false,
   thaw,
   thawing = false,
+  subtitle,
+  chips,
 }: {
   title: string
+  /** Under the title on Shelf (the reference's byline): developer · year, as far as kryo.to has said. */
+  subtitle?: string | null
+  /** Shelf: the genres kryo.to lists, as chips under the byline. */
+  chips?: string[]
   /** Best first: the hero, then whatever else is wide enough (a screenshot, the header). */
   banners: (string | null | undefined)[]
   logo: string | null | undefined
@@ -201,6 +220,16 @@ export function GameBanner({
         ) : (
           <h1 className="max-w-3xl text-4xl font-bold leading-tight text-foreground drop-shadow-[0_4px_20px_rgba(0,0,0,0.8)]">{title}</h1>
         )}
+        {design === 'shelf' && subtitle && !pending ? <p className="k-hero__sub m-0 max-w-3xl text-sm text-muted-foreground">{subtitle}</p> : null}
+        {design === 'shelf' && chips?.length && !pending ? (
+          <ul aria-label="Genres" className="k-hero__chips m-0 flex list-none flex-wrap gap-2 p-0">
+            {chips.map((c) => (
+              <li key={c} className="k-chip">
+                {c}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </div>
   )

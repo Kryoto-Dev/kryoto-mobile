@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "bc2e8bbbf0094101c85d8657b7759825d4a5c988",
+  "ref": "6eae3da0b47dc415e669c599024aae17e1b6865f",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -113,7 +113,7 @@
     "lib/endpoint.ts": "085c4c57f6bfef0f070626642900ff14aedf5e061180fa9c64ea3999e694a70d",
     "lib/format.ts": "9626be75e5536740161e8545333344405859336b73745d9268797f73b7a1dba3",
     "lib/game-artwork.ts": "cf9562d87ad4a6706d23c868b6f2a359e382826d4e746abefec01e6a065af896",
-    "lib/library.ts": "2729c083e065da7b1c488965454b006305305f891f6bcc45310596af72f0c47c",
+    "lib/library.ts": "c187ce4cdd01ed9c26b2fff7d505842a9c5887cf4d88094121a99a42e0e3494c",
     "lib/log.ts": "e153a0361ebdd1c471d09a2e8d90e1718cb14e96fdd6f5ba16dd49983ed793a5",
     "lib/notify.ts": "14d0be73422f98f3fbee8ca9ac84907e033fe2a6c9b341d0847422a783908693",
     "lib/play-reports.ts": "229c7c19a2b01a90352c5fee2a243e05365f4271e0c293f51b5c664662722735",
@@ -164,6 +164,6 @@
     "lib/image-states.ts": "c917347f2d73b791d92aca22172166ce762969aa2899197f4d56498b1cf90c66",
     "lib/action-failed.ts": "8d60dd8f29290c526b143cc110a1621349b93d14152ae6d5923a8a8a139034e5",
     "lib/adult.ts": "9bd868a6dce79f37791aa52c26bab468aaafd72f93a93a91733b4dac5bb6e213",
-    "library/Art.tsx": "1ba1d283c3e6534910b02588c98a5dbd5315b00bc0d2e956eabc30711ca6aaa1"
+    "library/Art.tsx": "06989f2ec8f5b712e647812af18f84fc78411dcb6d7ab620dd1e0ee176eaf663"
   }
 }

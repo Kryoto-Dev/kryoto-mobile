@@ -491,7 +491,7 @@ function RequestForm({
 
           {resolved ? (
             <div className="kryo-radius flex items-center gap-3 border border-primary/40 bg-primary/5 p-3">
-              <Poster src={resolved.cover} title={resolved.title} className="w-12 shrink-0" />
+              <Poster src={resolved.cover} title={resolved.title} className="w-12 shrink-0" small />
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <p className="truncate text-sm font-bold text-foreground">{resolved.title}</p>
                 <p className={quietCls}>
@@ -728,7 +728,7 @@ function InCatalogSheet({ game, onClose, onUpdate, onOpen }: { game: Listing | n
       <div className="grid gap-4 px-1">
         <Note>This one is in the library, so there is nothing to request - unless what you want is a newer build of it.</Note>
         <div className="flex gap-3">
-          <Poster src={siteUrl(shown.cover)} title={shown.title} className="w-16 shrink-0" />
+          <Poster src={siteUrl(shown.cover)} title={shown.title} className="w-16 shrink-0" small />
           <div className="grid min-w-0 flex-1 content-start gap-2">
             <p className="text-sm font-bold leading-tight text-foreground [overflow-wrap:anywhere]">{shown.title}</p>
             <dl className="grid gap-1 text-[11px]">
@@ -823,7 +823,7 @@ function Decision({ decline }: { decline: Decline }) {
 function DeclinedGame({ decline }: { decline: Decline }) {
   return (
     <div className="flex items-center gap-3">
-      {decline.cover ? <Poster src={siteUrl(decline.cover)} title={decline.title} className="w-12 shrink-0" /> : null}
+      {decline.cover ? <Poster src={siteUrl(decline.cover)} title={decline.title} className="w-12 shrink-0" small /> : null}
       <div className="grid min-w-0 flex-1 gap-0.5">
         <p className="truncate text-sm font-bold text-foreground">{decline.title}</p>
         <p className={quietCls}>
@@ -1025,7 +1025,7 @@ function RequestRow({ token, request: r, picked, onChange }: { token: string; re
 
   return (
     <li ref={row} className={cn('flex gap-3 py-3', picked && 'bg-primary/5 outline outline-1 outline-primary/60')}>
-      <Poster src={siteUrl(r.cover)} title={r.title} className="w-12 shrink-0 self-start" />
+      <Poster src={siteUrl(r.cover)} title={r.title} className="w-12 shrink-0 self-start" small />
       <div className="grid min-w-0 flex-1 content-start gap-1.5">
         <p className="text-sm [overflow-wrap:anywhere]">
           {game ? (
@@ -1385,7 +1385,7 @@ function BoardEntry({ entry, token, onChange }: { entry: PublicRequest; token: s
 
   return (
     <li className="kryo-radius flex gap-3 border border-border bg-card p-3">
-      <Poster src={siteUrl(entry.cover)} title={entry.title} className="w-12 shrink-0 self-start" />
+      <Poster src={siteUrl(entry.cover)} title={entry.title} className="w-12 shrink-0 self-start" small />
       <div className="grid min-w-0 flex-1 content-start gap-1.5">
         <p className="text-sm [overflow-wrap:anywhere]">
           {game ? (

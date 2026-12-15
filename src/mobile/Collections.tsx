@@ -50,7 +50,7 @@ function Row({ collection, onOpen }: { collection: Collection; onOpen: () => voi
   const cover = collection.games.find((g) => g.cover)
   return (
     <button type="button" onClick={onOpen} className="kryo-radius flex w-full items-center gap-3 border border-border bg-card p-2 text-left">
-      <Poster src={cover?.cover ?? null} title={collection.name} nsfw={cover?.nsfw} className="w-12 shrink-0" />
+      <Poster src={cover?.cover ?? null} title={collection.name} nsfw={cover?.nsfw} className="w-12 shrink-0" small />
       <span className="grid min-w-0 grow">
         <span className="truncate text-sm font-bold text-foreground">{collection.name}</span>
         <span className="text-[11px] text-muted-foreground">
@@ -390,7 +390,7 @@ export function CollectionPage({ id }: { id: string }) {
                 {collection.games.map((g, i) => (
                   <li key={g.slug} className="kryo-radius flex items-center gap-2 border border-border bg-card p-2">
                     <button type="button" onClick={() => push({ kind: 'game', slug: g.slug })} className="flex min-w-0 grow items-center gap-3 text-left">
-                      <Poster src={g.cover} title={g.title} nsfw={g.nsfw} className="w-12 shrink-0" />
+                      <Poster src={g.cover} title={g.title} nsfw={g.nsfw} className="w-12 shrink-0" small />
                       <span className="grid min-w-0">
                         <span className="truncate text-sm text-foreground">{g.title}</span>
                         {g.sizeBytes ? <span className="text-[11px] tabular-nums text-muted-foreground">{size(g.sizeBytes)}</span> : null}

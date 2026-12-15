@@ -5,6 +5,7 @@ import { AsciiBar, Busy as Cells, Button, Caption, IconButton, Label } from '@/u
 import { cn } from '@/lib/utils'
 import { useDesign } from '@/lib/design'
 import { artTint, learnTint } from '@/lib/art'
+import { TitleCard } from '@/ui/Picture'
 import { useShowAdult } from '@/mobile/adult'
 import { adultBlur } from '@/mobile/blur'
 
@@ -34,12 +35,29 @@ export function Note({ children, className }: { children: ReactNode; className?:
  * Try again where the cover is not itself inside a button (`retry`), and asks
  * again by itself when the connection comes back. Classic draws as it did.
  */
-export function Poster({ src, title, nsfw, ratio = 'aspect-[2/3]', className, retry = false }: { src: string | null; title: string; nsfw?: boolean; ratio?: string; className?: string; retry?: boolean }) {
+export function Poster({
+  src,
+  title,
+  nsfw,
+  ratio = 'aspect-[2/3]',
+  className,
+  retry = false,
+  small = false,
+}: {
+  src: string | null
+  title: string
+  nsfw?: boolean
+  ratio?: string
+  className?: string
+  retry?: boolean
+  /** A list's thumbnail, a few cells wide: a missing cover's title in the smallest size (ui/Picture.tsx TitleCard). */
+  small?: boolean
+}) {
   const design = useDesign()
   // A picture that fails reads like no picture: the title, not an empty card.
   const [failed, setFailed] = useState<string | null>(null)
   const blur = !!nsfw && !useShowAdult()
-  if (design === 'shelf') return <ShelfPoster src={src} title={title} blur={blur} ratio={ratio} className={className} retry={retry} />
+  if (design === 'shelf') return <ShelfPoster src={src} title={title} blur={blur} ratio={ratio} className={className} retry={retry} small={small} />
   return (
     <div className={cn('kryo-radius relative w-full overflow-hidden border border-border bg-card', ratio, className)}>
       {src && src !== failed ? (
@@ -51,7 +69,7 @@ export function Poster({ src, title, nsfw, ratio = 'aspect-[2/3]', className, re
   )
 }
 
-function ShelfPoster({ src, title, blur, ratio, className, retry }: { src: string | null; title: string; blur: boolean; ratio: string; className?: string; retry: boolean }) {
+function ShelfPoster({ src, title, blur, ratio, className, retry, small }: { src: string | null; title: string; blur: boolean; ratio: string; className?: string; retry: boolean; small: boolean }) {
   const [attempt, setAttempt] = useState(0)
   // The state belongs to one address and attempt; a new one starts loading.
   // Not reset in an effect: a picture already in memory can finish loading
@@ -100,8 +118,8 @@ function ShelfPoster({ src, title, blur, ratio, className, retry }: { src: strin
         </span>
       ) : null}
       {missing ? (
-        <span className="k-pic__failed absolute inset-0 grid place-content-center justify-items-center gap-2 p-2 text-center">
-          <span className="m-poster__title line-clamp-3 text-[11px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">{title}</span>
+        <span className={cn('k-pic__failed absolute inset-0 grid place-content-center justify-items-center gap-2 text-center', small ? 'p-0.5' : 'p-2')}>
+          <TitleCard title={title} small={small} />
           {retry && src ? (
             <button
               type="button"

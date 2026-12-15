@@ -98,7 +98,7 @@ function SearchResults({ q, onClear }: { q: string; onClear: () => void }) {
       {results.map((r) => (
         <li key={r.slug}>
           <button type="button" onClick={() => push({ kind: 'game', slug: r.slug })} className="m-result kryo-radius flex w-full items-center gap-3 border border-border bg-card p-2 text-left">
-            <Poster src={r.cover} title={r.title} nsfw={r.nsfw} className="w-12 shrink-0" />
+            <Poster src={r.cover} title={r.title} nsfw={r.nsfw} className="w-12 shrink-0" small />
             <span className="grid min-w-0">
               <span className="truncate text-xs font-bold text-foreground">{r.title}</span>
               {r.year ? <Caption>{r.year}</Caption> : null}

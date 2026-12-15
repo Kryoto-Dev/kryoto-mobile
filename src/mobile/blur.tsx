@@ -1,5 +1,7 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { Busy as Cells } from '@/ui'
+import { useDesign } from '@/lib/design'
 import { useFrostTick } from '@/ui/ascii/FrostCover'
 import { siteUrl } from '@/mobile/auth'
 
@@ -38,15 +40,47 @@ export function adultBlur(on: boolean): { 'data-blur'?: 'adult'; style?: CSSProp
  * The art layer reaches past the clip by twice the blur, which scales it just
  * enough that the blur's faded rim is never inside the card. It shrinks back
  * as the blur goes, so the finished art sits exactly in its box.
+ *
+ * No art, or art that does not load: `title` in the box (the name as far as
+ * it has arrived, never more), not an empty or pulsing card. On the new
+ * design the box holds Kryoto's busy cells while the art is on its way.
  */
 const REVEAL = { blur: 18, saturate: 0.35, opacity: 0.35 } as const
 
-export function RevealArt({ cover, reveal, className, label }: { cover: string | null | undefined; reveal: number; className?: string; label?: string }) {
+export function RevealArt({ cover, reveal, className, label, title }: { cover: string | null | undefined; reveal: number; className?: string; label?: string; title?: ReactNode }) {
   const r = clamp01(reveal)
   const blur = (1 - r) * REVEAL.blur
   const src = siteUrl(cover?.trim() || null)
+  const shelf = useDesign() === 'shelf'
+  // The art is a background (it has to reach past the clip), so its load is
+  // watched on a picture of the same address.
+  const [state, setState] = useState<{ src: string; ok: boolean } | null>(null)
+  useEffect(() => {
+    if (!src) return
+    let live = true
+    const probe = new Image()
+    probe.onload = () => live && setState({ src, ok: true })
+    probe.onerror = () => live && setState({ src, ok: false })
+    probe.src = src
+    return () => {
+      live = false
+    }
+  }, [src])
+  const known = state && state.src === src ? state.ok : null
+  if (!src || known === false) {
+    return (
+      <div role={label ? 'img' : undefined} aria-label={label} className={cn('relative grid place-items-center overflow-hidden bg-card p-3 text-center', className)}>
+        {title ? <span className="line-clamp-3 text-[13px] font-bold leading-tight text-foreground">{title}</span> : <div aria-hidden className="absolute inset-0 animate-pulse bg-secondary/50" />}
+      </div>
+    )
+  }
   return (
     <div role={label ? 'img' : undefined} aria-label={label} className={cn('relative overflow-hidden bg-card', className)}>
+      {shelf && known === null ? (
+        <span aria-hidden className="absolute inset-0 grid place-items-center text-muted-foreground">
+          <Cells className="size-4" />
+        </span>
+      ) : null}
       {src ? (
         <div
           aria-hidden

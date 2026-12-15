@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Modal } from '@/ui'
+import { RotateCcw } from '@/ui/pixel-icons'
+import { Busy as Cells, Button, Modal } from '@/ui'
+import { useDesign } from '@/lib/design'
 import { mediaRows } from '@/rich/attachment-layout'
 import type { CommentAttachment } from '@/mobile/catalog'
 import { useBackCloses } from '@/mobile/parts'
@@ -14,6 +16,10 @@ export function Attachments({ items }: { items: CommentAttachment[] }) {
   const [open, setOpen] = useState<CommentAttachment | null>(null)
   const [learnt, setLearnt] = useState<Record<string, { width: number; height: number }>>({})
   const [failed, setFailed] = useState<Record<string, boolean>>({})
+  // The new design: busy cells in a picture's box until it is in, and Try again on one that failed.
+  const shelf = useDesign() === 'shelf'
+  const [loaded, setLoaded] = useState<Record<string, boolean>>({})
+  const [attempt, setAttempt] = useState<Record<string, number>>({})
   useBackCloses(!!open, () => setOpen(null))
   const rows = mediaRows(items.filter((a) => a.kind !== 'audio').map((a) => ({ ...a, ...learnt[a.id] })))
   const learn = (a: CommentAttachment, width: number, height: number) => {
@@ -30,8 +36,21 @@ export function Attachments({ items }: { items: CommentAttachment[] }) {
                 const cell = { flex: `${ratio} ${ratio} 0`, aspectRatio: String(ratio) }
                 if (failed[a.id]) {
                   return (
-                    <span key={a.id} style={cell} className="kryo-media-cell grid place-items-center p-2 text-center text-[11px] text-muted-foreground">
+                    <span key={a.id} style={cell} className="kryo-media-cell grid place-content-center justify-items-center gap-2 p-2 text-center text-[11px] text-muted-foreground">
                       This file did not load.
+                      {shelf ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setFailed((known) => ({ ...known, [a.id]: false }))
+                            setAttempt((n) => ({ ...n, [a.id]: (n[a.id] ?? 0) + 1 }))
+                          }}
+                        >
+                          <RotateCcw className="size-3.5" aria-hidden />
+                          Try again
+                        </Button>
+                      ) : null}
                     </span>
                   )
                 }
@@ -43,8 +62,25 @@ export function Attachments({ items }: { items: CommentAttachment[] }) {
                   )
                 }
                 return (
-                  <button key={a.id} type="button" onClick={() => setOpen(a)} style={cell} className="kryo-media-cell" aria-label={`Open ${a.name}`}>
-                    <img src={a.url} alt={a.name} loading="lazy" decoding="async" onLoad={(e) => learn(a, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} onError={() => fail(a)} />
+                  <button key={a.id} type="button" onClick={() => setOpen(a)} style={cell} className="kryo-media-cell relative" aria-label={`Open ${a.name}`}>
+                    {shelf && !loaded[a.id] ? (
+                      <span aria-hidden className="absolute inset-0 grid place-items-center text-muted-foreground">
+                        <Cells className="size-4" />
+                      </span>
+                    ) : null}
+                    <img
+                      key={attempt[a.id] ?? 0}
+                      src={a.url}
+                      alt={a.name}
+                      loading="lazy"
+                      decoding="async"
+                      onLoad={(e) => {
+                        learn(a, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)
+                        setLoaded((l) => (l[a.id] ? l : { ...l, [a.id]: true }))
+                      }}
+                      onError={() => fail(a)}
+                      className={shelf ? (loaded[a.id] ? 'kryo-fade' : 'opacity-0') : undefined}
+                    />
                   </button>
                 )
               })}

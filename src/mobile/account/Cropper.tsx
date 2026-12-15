@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Caption } from '@/ui'
+import { Busy as Cells, Button, Caption } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
 import { AVATAR_OUTPUT_SIZE, BANNER_ASPECT, BANNER_OUTPUT_HEIGHT, BANNER_OUTPUT_WIDTH, CROP_QUALITY } from './profile-options'
 
 export type CropShape = 'circle' | 'banner'
@@ -17,6 +18,7 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
   const stage = useRef<HTMLDivElement | null>(null)
   const drag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const [src, setSrc] = useState<string | null>(null)
+  const shelf = useDesign() === 'shelf'
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [failed, setFailed] = useState(false)
   const [space, setSpace] = useState({ w: 0, h: 0 })
@@ -137,7 +139,12 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
             style={{ width: maskW, height: maskH }}
           />
         ) : null}
-        {!image ? <p className="absolute inset-0 grid place-items-center px-6 text-center text-xs text-muted-foreground">{failed ? 'This picture could not be opened. Pick a PNG, JPEG, WebP, GIF or AVIF.' : 'Opening the picture...'}</p> : null}
+        {!image ? (
+          <p className="absolute inset-0 grid place-content-center justify-items-center gap-2 px-6 text-center text-xs text-muted-foreground">
+            {shelf && !failed ? <Cells className="size-4" /> : null}
+            {failed ? 'This picture could not be opened. Pick a PNG, JPEG, WebP, GIF or AVIF.' : 'Opening the picture...'}
+          </p>
+        ) : null}
       </div>
       <div className="grid gap-3 border-t border-border px-4 py-3">
         <label className="flex items-center gap-3">

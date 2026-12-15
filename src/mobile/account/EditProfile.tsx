@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check as CheckIcon, Lock, Plus, Trash2, X } from '@/ui/pixel-icons'
+import { Camera, Check as CheckIcon, ImageOff, Lock, Plus, Trash2, X } from '@/ui/pixel-icons'
 import { Button, Caption, Dropdown } from '@/ui'
 import { cn } from '@/lib/utils'
 import { API, siteUrl, type Me } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
-import { Busy, Notice, PageHeader } from '@/mobile/parts'
+import { Busy, Notice, PageHeader, Pic } from '@/mobile/parts'
 import { acct } from './api'
 import { Cropper } from './Cropper'
 import { FieldRow, LinkOut, Panel, RichField, SaveBar, TextField, ToggleRow } from './forms'
@@ -265,7 +265,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
       <Panel title="Profile preview & artwork">
         <div className="kryo-radius overflow-hidden border border-border bg-card/60">
           <div className="relative aspect-[3/1] w-full overflow-hidden bg-secondary">
-            <img src={bannerSrc} alt="Banner preview" className="size-full object-cover object-center" />
+            <Pic src={bannerSrc} alt="Banner preview" retry className="size-full" imgClassName="size-full object-cover object-center" />
             {draft.bannerUrl ? (
               <button type="button" onClick={() => choose('banner', '')} className="kryo-pill absolute right-2 top-2 flex items-center gap-1 bg-background/85 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-destructive">
                 <X className="size-3" /> Remove
@@ -276,7 +276,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
             {/* Over the banner: the banner's box is positioned, so a plain box pulled up under it is drawn beneath (Preview report #9). */}
             <div className="relative z-10 -mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-card bg-secondary shadow-lg">
               {draft.avatarUrl ? (
-                <img src={shown(draft.avatarUrl)} alt="Avatar preview" className="size-full object-cover" />
+                <Pic src={shown(draft.avatarUrl)} alt="Avatar preview" cells={false} className="size-full" imgClassName="size-full object-cover" fallback={<span className="text-2xl font-bold text-muted-foreground">{initial}</span>} />
               ) : (
                 <div className="grid size-full place-items-center text-2xl font-bold text-muted-foreground">{initial}</div>
               )}
@@ -314,7 +314,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                     onClick={() => choose('avatar', url)}
                     className={cn('relative size-12 overflow-hidden rounded-full border-2', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
                   >
-                    <img src={shown(url)} alt="" className="size-full object-cover" />
+                    <Pic src={shown(url)} cells={false} className="size-full" imgClassName="size-full object-cover" fallback={<ImageOff className="size-4" aria-label="Did not load" />} />
                     {active ? <Tick /> : null}
                   </button>
                   <button type="button" aria-label="Delete from recents" onClick={() => void deleteRecent('avatar', url)} className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-destructive text-destructive-foreground shadow">
@@ -341,7 +341,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                     onClick={() => choose('banner', url)}
                     className={cn('kryo-radius relative aspect-[3/1] w-full overflow-hidden border-2', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
                   >
-                    <img src={shown(url)} alt="" className="size-full object-cover" />
+                    <Pic src={shown(url)} className="size-full" imgClassName="size-full object-cover" />
                     {active ? <Tick /> : null}
                   </button>
                   <button type="button" aria-label="Delete from recents" onClick={() => void deleteRecent('banner', url)} className="kryo-pill absolute right-1 top-1 grid size-6 place-items-center bg-background/85 text-destructive">
@@ -370,7 +370,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 onClick={() => choose('banner', b.path)}
                 className={cn('kryo-radius relative aspect-[3/1] w-full overflow-hidden border-2 disabled:cursor-not-allowed', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
               >
-                <img src={shown(b.animated && locked ? ANIMATED_BANNER_STILL : b.path)} alt="" loading="lazy" className={cn('size-full object-cover', locked && 'opacity-50')} />
+                <Pic src={shown(b.animated && locked ? ANIMATED_BANNER_STILL : b.path)} lazy className="size-full" imgClassName={cn('size-full object-cover', locked && 'opacity-50')} fallback={<span>{b.title}</span>} />
                 {active ? <Tick /> : null}
                 {b.animated ? (
                   <span className="kryo-pill absolute bottom-1 left-1 flex items-center gap-1 bg-background/85 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground">

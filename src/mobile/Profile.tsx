@@ -3,13 +3,14 @@ import { Avatar, ProfileLink, TeamName } from '@/mobile/identity'
 import { Bell, Check, Copy, Diamond, ExternalLink, Inbox, Library, MapPin, PenLine, Settings as SettingsIcon } from '@/ui/pixel-icons'
 import { Button, Caption, Section, Stat, Tag } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
 import { formatPlaytime } from '@/lib/format'
 import { STATUS_LABEL, STATUSES, isPlayStatus } from '@/hooks/useSaved'
 import { API, openExternal, profile as loadProfile, siteUrl, type AccountProfile } from '@/mobile/auth'
 import { savedLibrary, type SavedCounts, type SavedEntry } from '@/mobile/catalog'
 import { useHideAdult, withoutAdult } from '@/mobile/adult'
 import { useApp } from '@/mobile/context'
-import { Block, LinkRow, Note, Poster, Strip, TopInset } from '@/mobile/parts'
+import { Block, LinkRow, Note, Pic, Poster, Strip, TopInset } from '@/mobile/parts'
 import { Badges } from '@/mobile/badges'
 import { EmojiGlyph } from '@/rich/EmojiGlyph'
 import { RichText } from '@/rich/RichText'
@@ -37,6 +38,7 @@ const updatedMs = (e: SavedEntry) => Date.parse(e.updatedAt ?? '') || 0
 export function Profile() {
   const { token, me, signedIn, signIn, signOut, links, link, push, toast, fail, unread } = useApp()
   const { snapshot } = link
+  const shelf = useDesign() === 'shelf'
   const [counts, setCounts] = useState<Partial<SavedCounts> | null>(null)
   const [entries, setEntries] = useState<SavedEntry[]>([])
   const [copied, setCopied] = useState(false)
@@ -155,7 +157,10 @@ export function Profile() {
         <div className="relative">
           {/* kryo.to's banner shape (3:1, what its crop editor saves), so nothing the editor promised is cut off. */}
           <div className="relative aspect-[3/1] w-full overflow-hidden border-b border-border bg-card">
-            {view.banner ? (
+            {view.banner && shelf ? (
+              // The new design: the banner's box while it loads, the plain wash with Try again if it fails.
+              <Pic key={view.banner} src={view.banner} retry className="size-full bg-linear-to-br from-secondary via-muted/40 to-background" imgClassName="size-full object-cover object-center" fallback={<span className="sr-only">The banner did not load.</span>} />
+            ) : view.banner ? (
               <img key={view.banner} src={view.banner} alt="" draggable={false} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none' }} className="size-full object-cover object-center" />
             ) : (
               <div className="size-full bg-linear-to-br from-secondary via-muted/40 to-background" />

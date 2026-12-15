@@ -5,7 +5,7 @@ import { AsciiBar, Busy as Cells, Button, Caption, IconButton, Label } from '@/u
 import { cn } from '@/lib/utils'
 import { useDesign } from '@/lib/design'
 import { artTint, learnTint } from '@/lib/art'
-import { TitleCard } from '@/ui/Picture'
+import { Picture, TitleCard } from '@/ui/Picture'
 import { useShowAdult } from '@/mobile/adult'
 import { adultBlur } from '@/mobile/blur'
 
@@ -137,6 +137,43 @@ function ShelfPoster({ src, title, blur, ratio, className, retry, small }: { src
       ) : null}
     </div>
   )
+}
+
+/**
+ * A picture that is not a game's cover: a profile banner or avatar, a
+ * screenshot someone attached, a preview of what is about to be sent. On the
+ * new design it is the shared Picture (ui/Picture.tsx): its box in place while
+ * it loads, Kryoto's busy cells where the box is big enough (`cells`), a fade
+ * in, and when it fails `fallback` (else "Did not load") with Try again where
+ * it is not inside a button (`retry`). Classic draws the plain picture it did.
+ *
+ * `className` is the box on the new design; `imgClassName` the picture, which
+ * on Classic is all there is.
+ */
+export function Pic({
+  src,
+  alt = '',
+  className,
+  imgClassName,
+  fallback,
+  retry = false,
+  cells = true,
+  lazy = false,
+}: {
+  src: string | null | undefined
+  alt?: string
+  className?: string
+  imgClassName?: string
+  fallback?: ReactNode
+  retry?: boolean
+  cells?: boolean
+  lazy?: boolean
+}) {
+  const design = useDesign()
+  if (design === 'shelf') {
+    return <Picture src={src} alt={alt} className={className} imgClassName={imgClassName} fallback={fallback} retry={retry} cells={cells} lazy={lazy} />
+  }
+  return src ? <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} className={imgClassName} /> : <>{fallback}</>
 }
 
 /** A filter or choice pill: the white one is selected. */

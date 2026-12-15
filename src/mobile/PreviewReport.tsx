@@ -7,7 +7,7 @@ import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { cn } from '@/lib/utils'
 import { API } from '@/mobile/auth'
 import { putUpload, request } from '@/mobile/net'
-import { Block, Note } from '@/mobile/parts'
+import { Block, Note, Pic } from '@/mobile/parts'
 
 /**
  * Report a bug / Suggest something in Kryoto Mobile Preview (kryo.to
@@ -296,7 +296,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
               <Label>Picture</Label>
               {shotUrl ? (
                 <div className="kryo-radius relative overflow-hidden border border-border">
-                  <img src={shotUrl} alt="The screen when you pressed Report" className="block max-h-56 w-full object-cover object-top" />
+                  <Pic src={shotUrl} alt="The screen when you pressed Report" retry className="h-56 w-full" imgClassName="block max-h-56 w-full object-cover object-top" />
                   <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-background/85 px-2 py-1 text-[11px] text-muted-foreground">
                     <span className="flex-1">Taken when you pressed Report</span>
                     <button type="button" onClick={dropShot} aria-label="Leave the picture out">

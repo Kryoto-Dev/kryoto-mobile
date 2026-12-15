@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from '@/ui/pixel-icons'
+import { Busy as Cells } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
 import { adultBlur } from '@/mobile/blur'
 import { Strip, useBackCloses } from '@/mobile/parts'
 
@@ -62,6 +64,9 @@ function preload(src: string): Promise<void> {
 export function ScreenshotStrip({ shots, title, blur }: { shots: readonly string[]; title: string; blur: boolean }) {
   const [open, setOpen] = useState<number | null>(null)
   const [broken, setBroken] = useState<Record<string, boolean>>({})
+  // The new design: each box holds Kryoto's busy cells until its picture is in, then it fades in.
+  const shelf = useDesign() === 'shelf'
+  const [loaded, setLoaded] = useState<Record<string, boolean>>({})
   const shown = shots.filter((s) => !broken[s])
   if (!shown.length) return null
   return (
@@ -73,8 +78,13 @@ export function ScreenshotStrip({ shots, title, blur }: { shots: readonly string
             type="button"
             onClick={() => setOpen(i)}
             aria-label={`Open screenshot ${i + 1} full size`}
-            className="kryo-radius h-36 shrink-0 overflow-hidden border border-border bg-card"
+            className="kryo-radius relative h-36 shrink-0 overflow-hidden border border-border bg-card"
           >
+            {shelf && !loaded[s] ? (
+              <span aria-hidden className="absolute inset-0 grid place-items-center text-muted-foreground">
+                <Cells className="size-4" />
+              </span>
+            ) : null}
             <img
               src={shotAt(s, 'thumb')}
               alt=""
@@ -86,7 +96,8 @@ export function ScreenshotStrip({ shots, title, blur }: { shots: readonly string
                 if (e.currentTarget.src !== s) e.currentTarget.src = s
                 else setBroken((b) => ({ ...b, [s]: true }))
               }}
-              className="aspect-video h-full w-auto object-cover"
+              onLoad={() => setLoaded((l) => (l[s] ? l : { ...l, [s]: true }))}
+              className={cn('aspect-video h-full w-auto object-cover', shelf && (loaded[s] ? 'kryo-fade' : 'opacity-0'))}
               {...adultBlur(blur)}
             />
           </button>

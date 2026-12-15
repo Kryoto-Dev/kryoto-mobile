@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Check as CheckIcon, Heart, Trophy, Upload, X } from '@/ui/pixel-icons'
+import { AlertTriangle, Check as CheckIcon, Heart, ImageOff, Trophy, Upload, X } from '@/ui/pixel-icons'
+import { Pic } from '@/mobile/parts'
 import { Busy, Button, Caption, Check, Dropdown, IconButton, Segmented } from '@/ui'
 import { API, type Me } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
@@ -357,7 +358,7 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
           <TextField value={proofUrl} onChange={setProofUrl} placeholder="https://..." type="url" inputMode="url" label="Link to your proof" />
         ) : proofUrl ? (
           <div className="kryo-radius flex items-center gap-3 border border-border bg-card p-2">
-            <img src={proofUrl} alt="Your proof" className="kryo-radius size-12 border border-border object-cover" />
+            <Pic src={proofUrl} alt="Your proof" cells={false} className="kryo-radius size-12 shrink-0 border border-border" imgClassName="kryo-radius size-12 border border-border object-cover" fallback={<ImageOff className="size-4" aria-label="Did not load" />} />
             <span className="min-w-0 grow truncate text-xs text-foreground">Screenshot attached</span>
             <IconButton label="Remove the screenshot" onClick={clearProof}>
               <X aria-hidden className="size-4" />

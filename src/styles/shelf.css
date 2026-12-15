@@ -204,7 +204,9 @@
   font-size: 1.0625rem;
   font-weight: 600;
 }
-/* A filter or choice (parts.tsx Chip): outlined, the chosen one filled in ink. */
+/* A filter or choice (parts.tsx Chip): outlined, the chosen one filled in ink.
+   Ink is the palette's primary, as on Classic, so a season's tint shows the
+   same on both designs (OWNER-CORRECTIONS 2). */
 :root[data-design='shelf'] .m-chip {
   min-height: var(--shelf-tap);
   height: auto;
@@ -218,9 +220,9 @@
   font-weight: 500;
 }
 :root[data-design='shelf'] .m-chip[aria-pressed='true'] {
-  background: var(--info);
-  border-color: var(--info);
-  color: var(--background);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 :root[data-design='shelf'] .m-chip:active {
@@ -433,9 +435,9 @@
   background: var(--card);
 }
 :root[data-design='shelf'] .k-check[aria-checked='true'] .k-check__box {
-  background: var(--info);
-  border-color: var(--info);
-  color: var(--background);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
 }
 :root[data-design='shelf'] .k-seg {
   gap: 2px;
@@ -546,7 +548,7 @@
   height: 56px;
   border-radius: var(--shelf-radius-pill);
   background: var(--muted);
-  color: var(--info);
+  color: var(--primary);
 }
 :root[data-design='shelf'] .m-notice__icon svg {
   width: 24px;
@@ -621,13 +623,6 @@
 /* Two columns of cards, as Density says. */
 :root[data-design='shelf'] :is(.m-grid, ul.grid-cols-2) {
   gap: var(--m-grid-gap);
-}
-/* A real progress line (an upload, a download): the accent, no motion of its own. */
-:root[data-design='shelf'] .m-meter__fill {
-  background: var(--info);
-}
-:root[data-design='shelf'] .k-progress > span:first-child {
-  color: var(--info);
 }
 /* One found game in a search (Store.tsx), a row on the card surface. */
 :root[data-design='shelf'] .m-result {

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { containDialog } from './dialog-focus'
 import { Check as CheckIcon, ChevronDown, Copy, X } from '@/ui/pixel-icons'
 import { cn } from '@/lib/utils'
+import { reducedMotion } from '@/lib/motion'
 import { isTauri, isWeb } from '@/lib/bridge'
 import { anchorId, anchorOf } from '@/lib/setting-anchor'
 import { placeFloat } from './float-place'
@@ -11,7 +12,7 @@ import { ACTION_FAILED_EVENT } from '@/lib/action-failed'
 import { Busy } from './Busy'
 export { Busy }
 export { Matrix, type MatrixState } from './Matrix'
-import { closeMenu, onPopupChange, openMenu, popupOpen, pressHandled, warmMenus } from '@/lib/popup'
+import { closeMenu, onPopupChange, openMenu, popupOpen, pressHandled, useStoreShown, warmMenus } from '@/lib/popup'
 
 /**
  * The client's primitives, in kryo.to's voice: tracked uppercase labels,
@@ -92,8 +93,8 @@ export { ACTION_FAILED_EVENT }
  * Pill buttons. `primary` is the white pill - one per surface.
  *
  * Every press shows it was heard: when `onClick` returns a promise, the button
- * cannot be pressed again until the work ends, and the matrix takes the label's
- * place (the button keeps its width; work done in a blink draws nothing). Work
+ * cannot be pressed again until the work ends, and the matrix takes the icon's
+ * place beside the words (work done in a blink draws nothing). Work
  * that fails with nothing to catch it is reported (ACTION_FAILED_EVENT), so a
  * press never ends in silence.
  */
@@ -115,7 +116,6 @@ export function Button({ variant = 'outline', size = 'md', className, busy = fal
     return () => window.clearTimeout(t)
   }, [running])
   const visible = busy || showing
-  const masked = visible && !busyLabel
   const press = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (working) return
     const work = onClick?.(e)
@@ -136,7 +136,8 @@ export function Button({ variant = 'outline', size = 'md', className, busy = fal
         'k-btn kryo-pill kryo-press inline-flex shrink-0 items-center justify-center gap-2 font-bold uppercase tracking-wider disabled:opacity-40',
         `k-btn--${variant} k-btn--${size}`,
         working && 'disabled:opacity-100',
-        visible && busyLabel && '[&>svg]:hidden',
+        // The mark takes the icon's place, beside the words.
+        visible && '[&>svg]:hidden',
         size === 'sm' && 'h-7 px-3 text-[10px]',
         size === 'md' && 'h-9 px-4 text-[11px]',
         size === 'lg' && 'h-12 px-8 text-sm tracking-[0.2em]',
@@ -147,16 +148,9 @@ export function Button({ variant = 'outline', size = 'md', className, busy = fal
         variant === 'danger' &&
           'border border-destructive/50 text-destructive hover:bg-destructive hover:text-destructive-foreground',
         className,
-        masked && 'relative text-transparent hover:text-transparent [&>svg]:invisible',
       )}
     >
-      {masked ? (
-        <span aria-hidden className={cn('absolute inset-0 grid place-items-center', variant === 'primary' ? 'text-primary-foreground' : 'text-foreground')}>
-          <Busy className="size-3.5" />
-        </span>
-      ) : visible ? (
-        <Busy className="size-3 shrink-0" />
-      ) : null}
+      {visible ? <Busy className="size-3 shrink-0" /> : null}
       {visible && busyLabel ? busyLabel : children}
     </button>
   )
@@ -187,8 +181,8 @@ export function IconButton({
 
 /* ── Surfaces ────────────────────────────────────────────── */
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn('k-card border border-border bg-card p-5', className)}>{children}</section>
+export function Card({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) {
+  return <section className={cn('k-card border border-border bg-card p-5', className)} style={style}>{children}</section>
 }
 
 export function Modal({
@@ -319,14 +313,7 @@ export function MenuList({ items, onDone, autoFocus = true }: { items: MenuEntry
   // A menu opened by pointing at it starts with nothing lit; one opened from the keyboard starts on its first row.
   useLayoutEffect(() => { if (autoFocus) ref.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus() }, [autoFocus])
   return (
-    <div ref={ref} onKeyDown={(e) => {
-      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
-      e.preventDefault()
-      const buttons = [...ref.current!.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]
-      const current = buttons.indexOf(document.activeElement as HTMLElement)
-      const index = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : (current + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
-      buttons[index]?.focus()
-    }}>
+    <div ref={ref} onKeyDown={(e) => menuArrows(e, ref.current)}>
       {items.map((item, i) =>
         'separator' in item ? (
           <div key={i} className="k-menu__rule my-1 h-px bg-border" />
@@ -361,6 +348,16 @@ export function MenuList({ items, onDone, autoFocus = true }: { items: MenuEntry
       )}
     </div>
   )
+}
+
+/** Arrows, Home and End between a menu's rows, for any panel of `role="menuitem"` buttons. */
+export function menuArrows(e: React.KeyboardEvent, root: HTMLElement | null) {
+  if (!root || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
+  e.preventDefault()
+  const buttons = [...root.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]
+  const current = buttons.indexOf(document.activeElement as HTMLElement)
+  const index = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : (current + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
+  buttons[index]?.focus()
 }
 
 export const MENU_PANEL = 'k-menu kryo-pop kryo-radius min-w-52 max-w-[min(420px,calc(100vw-16px))] overflow-y-auto overflow-x-hidden border border-border bg-popover py-1 shadow-2xl shadow-black/60'
@@ -495,10 +492,11 @@ export function useDismiss(open: boolean, ref: React.RefObject<HTMLElement | nul
 /**
  * A trigger with a drop-down menu under it.
  *
- * With `native` (a menu id), in the app the menu opens in the menu view
- * (`lib/popup.ts`) so it can sit over the Store; `nativeOpen` does the opening
- * for anything richer than a list. In the browser preview it falls back to
- * the page menu below.
+ * With `native` (a menu id), in the app and while the Store is on screen, the
+ * menu opens over it (`lib/popup.ts`: in the Store's page or the menu view);
+ * `nativeOpen` does the opening for anything richer than a list. Otherwise,
+ * and in the browser preview, it is the page menu below, drawn in the shell's
+ * own page from the same markup: `panel` for anything richer than a list.
  */
 export function MenuButton({
   trigger,
@@ -521,6 +519,8 @@ export function MenuButton({
   nativeOpen?: (anchor: DOMRect) => void
 }) {
   const [open, setOpen] = useState(false)
+  // Opened from the keyboard: its first row is lit, as in the menu view.
+  const [byKeys, setByKeys] = useState(false)
   const ref = useRef<HTMLDivElement | null>(null)
   const closeBrowser = () => {
     setOpen(false)
@@ -528,7 +528,10 @@ export function MenuButton({
   }
   useDismiss(open, ref, closeBrowser)
   const nativeOpenNow = useNativeOpen(native)
-  const useNative = !!native && isTauri() && !isWeb()
+  const storeShown = useStoreShown()
+  const useNative = !!native && isTauri() && !isWeb() && storeShown
+  // The Store coming up would cover a page menu; it goes, as on any switch of view.
+  useEffect(() => setOpen(false), [storeShown])
   const openNative = (el: HTMLElement, keyboard = false) => {
     const anchor = el.getBoundingClientRect()
     if (nativeOpen) nativeOpen(anchor)
@@ -547,10 +550,17 @@ export function MenuButton({
           if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
           e.preventDefault()
           if (useNative) openNative(e.currentTarget, true)
-          else setOpen(true)
+          else {
+            setByKeys(true)
+            setOpen(true)
+          }
         }}
         onClick={(e) => {
-          if (!useNative) return setOpen(!open)
+          if (!useNative) {
+            // No pointer: Enter or Space.
+            setByKeys(e.detail === 0)
+            return setOpen(!open)
+          }
           // Pointing at it already opened it (a menu bar, below): the click
           // that follows is the same intent, not "close it again".
           if (hoverOpened?.menu === native && Date.now() - hoverOpened.at < 1500) {
@@ -580,7 +590,7 @@ export function MenuButton({
       </button>
       {open && !useNative ? (
         <Floating role="menu" anchor={() => ref.current?.getBoundingClientRect()} align={align} className={MENU_PANEL}>
-          {panel ? panel(closeBrowser) : <MenuList items={items ?? []} onDone={closeBrowser} />}
+          {panel ? panel(closeBrowser) : <MenuList items={items ?? []} onDone={closeBrowser} autoFocus={byKeys} />}
         </Floating>
       ) : null}
     </div>
@@ -839,14 +849,59 @@ export function asciiTrack(fraction: number, cells: number): string {
   return FILLED.repeat(Math.min(whole, cells)) + head + EMPTY.repeat(Math.max(0, cells - whole - (head ? 1 : 0)))
 }
 
-function sweep(tick: number, cells: number): string {
-  const width = 5
-  const max = Math.max(0, cells - width)
-  const step = max ? Math.abs(tick) % (max * 2) : 0
-  const pos = step <= max ? step : max * 2 - step
+/**
+ * Work with no total: a run of blocks travels left to right an eighth of a
+ * cell a tick, its head in the eighth blocks and its tail in a half block, and
+ * comes round again from the left. It bounced a whole cell at a time before,
+ * which read as a stutter.
+ */
+export function sweep(tick: number, cells: number): string {
+  const width = Math.max(2, Math.min(6, Math.round(cells / 4)))
+  const lap = (cells + width) * 8
+  const head = (((Math.abs(tick) % lap) + lap) % lap)
+  const tail = head - width * 8
   let out = ''
-  for (let i = 0; i < cells; i++) out += i >= pos && i < pos + width ? FILLED : EMPTY
+  for (let i = 0; i < cells; i++) {
+    const from = Math.max(i * 8, tail)
+    const to = Math.min(i * 8 + 8, head)
+    const covered = Math.max(0, to - from)
+    if (covered >= 8) out += FILLED
+    else if (covered === 0) out += EMPTY
+    // The head: filled from the cell's left.
+    else if (from === i * 8) out += PARTIAL[covered] || EMPTY
+    // The tail: filled from the cell's right, which only a half block draws.
+    else out += covered >= 4 ? '▐' : EMPTY
+  }
   return out
+}
+
+/**
+ * The bar's drawn progress, carried to each new figure over the next quarter
+ * second in eighth-cell steps. Downloads report four times a second, so a fast
+ * one hopped half a cell or more at each report; now it runs. Going back, a
+ * leap of more than a quarter, the first figure and reduced motion are drawn
+ * at once. The percentage beside it is always the real one.
+ */
+function useGlide(target: number | null): number | null {
+  const [drawn, setDrawn] = useState(target)
+  const at = useRef(target)
+  useEffect(() => {
+    const from = at.current
+    if (target === null || from === null || target <= from || target - from > 0.25 || reducedMotion()) {
+      at.current = target
+      setDrawn(target)
+      return
+    }
+    const start = performance.now()
+    const id = window.setInterval(() => {
+      const k = Math.min(1, (performance.now() - start) / 240)
+      at.current = from + (target - from) * k
+      setDrawn(at.current)
+      if (k >= 1) window.clearInterval(id)
+    }, 40)
+    return () => window.clearInterval(id)
+  }, [target])
+  return drawn
 }
 
 /** Progress as the site draws it. `null` sweeps, for work with no total. */
@@ -861,12 +916,15 @@ export function AsciiBar({
   className?: string
   showPct?: boolean
 }) {
-  const [tick, setTick] = useState(0)
+  // Under reduced motion the run of blocks holds still in the middle of the track.
+  const [tick, setTick] = useState(() => (reducedMotion() ? Math.round(cells * 0.6) * 8 : 0))
   useEffect(() => {
-    if (fraction !== null) return
-    const t = window.setInterval(() => setTick((n) => n + 1), 110)
+    if (fraction !== null || reducedMotion()) return
+    // An eighth of a cell every 40 ms: about three cells a second, as before, without the jumps.
+    const t = window.setInterval(() => setTick((n) => n + 1), 40)
     return () => window.clearInterval(t)
   }, [fraction])
+  const drawn = useGlide(fraction)
   return (
     <span
       role="progressbar"
@@ -875,7 +933,7 @@ export function AsciiBar({
       aria-valuemax={100}
       className={cn('k-progress kryo-ascii-art inline-flex items-baseline gap-2 whitespace-pre text-xs leading-none', className)}
     >
-      <span>{fraction === null ? sweep(tick, cells) : asciiTrack(fraction, cells)}</span>
+      <span>{drawn === null ? sweep(tick, cells) : asciiTrack(drawn, cells)}</span>
       {showPct ? (
         <span className="w-12 text-right tabular-nums text-muted-foreground">
           {fraction === null ? '···' : `${(fraction * 100).toFixed(fraction >= 0.995 ? 0 : 1)}%`}

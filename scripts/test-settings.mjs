@@ -91,6 +91,11 @@ try {
   await shot(page, 'tabs')
   pass('the Profile tab shows the unread notifications')
 
+  // The one-time message about the new look comes up by itself, and is answered once.
+  await page.getByRole('button', { name: 'Keep the new look' }).click()
+  await page.getByRole('dialog', { name: 'Kryoto has a new look' }).waitFor({ state: 'detached' })
+  pass('the new-look message closes on its answer')
+
   await profileTab.click()
   await shot(page, 'profile')
   await page.getByRole('button', { name: /^Notifications/ }).first().click()

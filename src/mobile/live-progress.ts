@@ -26,7 +26,8 @@ export function useLiveReceived(d: PhoneDownload): number {
   const moving = d.status === 'downloading' && d.speed > 0
   useEffect(() => {
     if (!moving) return
-    const t = window.setInterval(() => setNow(Date.now()), FRAME_MS)
+    // Nothing to draw while the app is in the background: no re-render then.
+    const t = window.setInterval(() => document.hidden || setNow(Date.now()), FRAME_MS)
     return () => window.clearInterval(t)
   }, [moving])
 

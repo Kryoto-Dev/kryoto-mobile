@@ -1,5 +1,4 @@
-import { invoke } from '@tauri-apps/api/core'
-import { isTauri } from '@/lib/bridge'
+import { putUpload } from '@/mobile/net'
 import { acct } from './api'
 
 /** What kryo.to's /api/account/media accepts. */
@@ -108,38 +107,59 @@ export async function classifyImage(file: File, mayAnimate: boolean): Promise<'c
   return mayAnimate ? 'keep' : 'flatten'
 }
 
-/** A blob's bytes as bare base64 (no `data:` prefix), the shape `net_upload` takes. */
-async function base64Of(blob: Blob): Promise<string> {
-  const url = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(reader.error ?? new Error('Could not read the picture.'))
-    reader.readAsDataURL(blob)
-  })
-  return url.slice(url.indexOf(',') + 1)
+/** What a picture is for, in the words an error uses. */
+const MEDIA_WORD = { avatar: 'picture', avatar_still: 'picture', banner: 'banner', donation_proof: 'screenshot' } as const
+
+/** The side of the still frame an animated avatar goes up with; the site keeps it under 256 KB. */
+const STILL_SIZE = 256
+
+/**
+ * The first frame of a moving picture as a small still (WebP, PNG where the
+ * WebView cannot write WebP): a canvas only ever takes one frame.
+ */
+export async function stillFrame(blob: Blob): Promise<Blob> {
+  const url = URL.createObjectURL(blob)
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image()
+      i.onload = () => resolve(i)
+      i.onerror = () => reject(new Error('Could not read the picture.'))
+      i.src = url
+    })
+    const side = Math.min(STILL_SIZE, img.naturalWidth || STILL_SIZE, img.naturalHeight || STILL_SIZE)
+    const canvas = document.createElement('canvas')
+    canvas.width = side
+    canvas.height = side
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Could not read the picture.')
+    // Cover the square, as the avatar is drawn.
+    const scale = Math.max(side / img.naturalWidth, side / img.naturalHeight)
+    const w = img.naturalWidth * scale
+    const h = img.naturalHeight * scale
+    ctx.drawImage(img, (side - w) / 2, (side - h) / 2, w, h)
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : canvas.toBlob((p) => (p ? resolve(p) : reject(new Error('Could not read the picture.'))), 'image/png')), 'image/webp', 0.85),
+    )
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 /**
  * Store a picture and return the address it is served from.
  *
  * `POST /api/account/media` answers a presigned PUT to kryo.to's file host; the
- * bytes go there directly. In the app the PUT goes through the native
- * `net_upload` (the page's CSP only allows kryo.to), in a browser preview
- * through `fetch`. `animated` only ever asks for more than the default; the
- * server grants it from the account's perks.
+ * bytes go there directly through `putUpload` (net.ts: the native `net_upload`
+ * in the app, `fetch` in a browser preview). `animated` only ever asks for more
+ * than the default; the server grants it from the account's perks.
  */
-export async function uploadImage(token: string, blob: Blob, type: 'avatar' | 'banner' | 'donation_proof', animated: boolean): Promise<string> {
+export async function uploadImage(token: string, blob: Blob, type: keyof typeof MEDIA_WORD, animated: boolean): Promise<string> {
   const contentType = blob.type || 'image/webp'
   const { uploadUrl, publicUrl } = await acct<{ uploadUrl: string; publicUrl: string }>(token, '/api/account/media', {
     method: 'POST',
     body: { type, contentType, size: blob.size, animated },
   })
-  let status: number
-  if (isTauri()) {
-    status = await invoke<number>('net_upload', { req: { url: uploadUrl, contentType, dataBase64: await base64Of(blob) } })
-  } else {
-    status = (await fetch(uploadUrl, { method: 'PUT', headers: { 'content-type': contentType }, body: blob })).status
-  }
-  if (status < 200 || status > 299) throw new Error(`Storage rejected the ${type} upload.`)
+  const status = await putUpload(uploadUrl, blob.type ? blob : new Blob([blob], { type: contentType }))
+  if (status < 200 || status > 299) throw new Error(`The ${MEDIA_WORD[type]} did not upload (${status}). Try again.`)
   return publicUrl
 }

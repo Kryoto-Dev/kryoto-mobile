@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Monitor, Terminal, Trash2 } from 'lucide-react'
+import { AlertTriangle, Monitor, Terminal, Trash2 } from '@/ui/pixel-icons'
 import { Busy, Button, Caption, IconButton, Modal } from '@/ui'
 import { API } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
@@ -15,6 +15,12 @@ export function SecurityTab() {
   return (
     <div className="grid gap-5">
       <PasswordPanel hasPassword={hasPassword} hasEmail={hasEmail} username={me.username} />
+      <Panel title="Two-step sign-in">
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {me.twoFactor?.enabled ? 'On: signing in also asks for a code from your authenticator app.' : 'Ask for a code from an authenticator app as well as your password.'} It is set up on kryo.to, where the QR code for your authenticator is shown.
+        </p>
+        <LinkOut label={me.twoFactor?.enabled ? 'Two-step sign-in on kryo.to' : 'Set up two-step sign-in on kryo.to'} url={`${API}/settings#two-factor`} />
+      </Panel>
       <RecoveryPanel hasPassword={hasPassword} />
       <SessionsPanel />
       <ForgeRemotePanel />
@@ -75,7 +81,7 @@ function PasswordPanel({ hasPassword, hasEmail, username }: { hasPassword: boole
         <Status msg={status?.msg} ok={status?.ok} />
         <div>
           <Button variant="primary" type="submit" disabled={busy || !next || (hasPassword && !current)}>
-            {busy ? 'Saving…' : hasPassword ? 'Change password' : 'Set password'}
+            {busy ? 'Saving...' : hasPassword ? 'Change password' : 'Set password'}
           </Button>
         </div>
       </form>
@@ -179,7 +185,7 @@ function RecoveryPanel({ hasPassword }: { hasPassword: boolean }) {
         <Status msg={status} />
         <div>
           <Button variant="primary" type="submit" disabled={busy || state === null || (hasPassword && !password)}>
-            {busy ? 'Working…' : state?.hasCode ? 'Replace my code' : 'Generate a code'}
+            {busy ? 'Working...' : state?.hasCode ? 'Replace my code' : 'Generate a code'}
           </Button>
         </div>
       </form>
@@ -246,7 +252,7 @@ function SessionsPanel() {
       <p className="text-xs leading-relaxed text-muted-foreground">Revoke any signed-in browser or device you do not recognise.</p>
       {loading ? (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Busy className="size-3.5" /> Loading…
+          <Busy className="size-3.5" /> Loading...
         </p>
       ) : (
         <ul className="kryo-radius divide-y divide-border overflow-hidden border border-border">
@@ -266,9 +272,9 @@ function SessionsPanel() {
                   size="sm"
                   variant="danger"
                   disabled={busy !== null}
-                  onClick={() => void mutate(s.id, (prev) => prev.filter((x) => x.id !== s.id), `/api/auth/sessions?id=${encodeURIComponent(s.id)}`, null, 'Could not revoke that session.')}
+                  onClick={() => mutate(s.id, (prev) => prev.filter((x) => x.id !== s.id), `/api/auth/sessions?id=${encodeURIComponent(s.id)}`, null, 'Could not revoke that session.')}
                 >
-                  {busy === s.id ? '…' : 'Revoke'}
+                  Revoke
                 </Button>
               ) : null}
             </li>
@@ -280,9 +286,9 @@ function SessionsPanel() {
           <Button
             variant="danger"
             disabled={busy !== null}
-            onClick={() => void mutate('others', (prev) => prev.filter((x) => x.current), '/api/auth/sessions?scope=others', 'Signed out of your other sessions.', 'Could not sign out other sessions.')}
+            onClick={() => mutate('others', (prev) => prev.filter((x) => x.current), '/api/auth/sessions?scope=others', 'Signed out of your other sessions.', 'Could not sign out other sessions.')}
           >
-            {busy === 'others' ? '…' : 'Sign out everywhere else'}
+            Sign out everywhere else
           </Button>
         </div>
       ) : null}

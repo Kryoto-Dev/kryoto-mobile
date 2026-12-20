@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X } from '@/ui/pixel-icons'
 import { Button, Caption } from '@/ui'
 import { cn } from '@/lib/utils'
 
@@ -40,7 +40,7 @@ export function ScanScreen({ title, hint, steps, ending, onCancel }: { title: st
             <Corner ending={ending} className="right-0 top-0 rounded-tr-[var(--kryo-radius)] border-r-2 border-t-2" />
             <Corner ending={ending} className="bottom-0 left-0 rounded-bl-[var(--kryo-radius)] border-b-2 border-l-2" />
             <Corner ending={ending} className="bottom-0 right-0 rounded-br-[var(--kryo-radius)] border-b-2 border-r-2" />
-            {closing ? null : <span aria-hidden className="m-scan-line absolute inset-x-3 top-0 h-px bg-primary shadow-[0_0_12px_2px_var(--primary)]" />}
+            {closing ? null : <span aria-hidden className="m-scan-line absolute inset-x-3 top-0 h-px bg-primary" />}
           </div>
         </div>
 

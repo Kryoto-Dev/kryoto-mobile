@@ -1,0 +1,203 @@
+name: Preview release
+
+# Kryoto Mobile Preview: the `preview` branch, built for members of a Kryoto
+# Preview (kryo.to docs/preview.md).
+#
+# Every push to `preview` builds it again and replaces ONE rolling GitHub
+# pre-release tagged `preview`. The app is "Kryoto Preview" with the Android
+# id to.kryo.mobile.preview, so it installs beside Kryoto Mobile; it talks to
+# preview.kryo.to (VITE_KRYO_API, and KRYOTO_CHANNEL for the native side's
+# allowlist) and shows the Report button (VITE_KRYOTO_CHANNEL). Signed with the
+# same key as the release, so each build installs over the last preview one.
+# A pre-release is never what kryo.to/mobile offers; kryo.to/preview offers it
+# to members (kryo.to lib/preview-builds.ts). Release APKs only, arm64 and the
+# emulator's x86_64.
+on:
+  push:
+    branches: [preview]
+  workflow_dispatch:
+
+concurrency:
+  group: preview-release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: |
+          base=$(node -p "require('./mobile/src-tauri/tauri.conf.json').version")
+          echo "version=${base}-preview.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mobile/src-tauri -> target
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # The same SDK setup as release.yml: the runner's preinstalled SDK, its
+      # licences accepted first, then exactly the packages the Gradle project
+      # needs (compileSdk 37, so platforms;android-37.0). Output stays visible,
+      # so a failure says which package or licence it was.
+      - name: Install Android SDK packages
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          ANDROID_HOME: /usr/local/lib/android/sdk
+        run: |
+          SDKROOT="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$SDKROOT"
+          export ANDROID_HOME="$SDKROOT"
+
+          if command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER=$(command -v sdkmanager)
+          else
+            SDKMANAGER=$(find "$SDKROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "sdkmanager not found; installing commandlinetools into $SDKROOT/cmdline-tools/latest"
+            tmp=/tmp/cmdline-tools
+            rm -rf "$tmp" "$SDKROOT/cmdline-tools/latest"
+            mkdir -p "$tmp" && cd "$tmp"
+            curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o tools.zip
+            unzip -q tools.zip
+            mkdir -p "$SDKROOT/cmdline-tools/latest"
+            mv cmdline-tools/* "$SDKROOT/cmdline-tools/latest/" || true
+            SDKMANAGER="$SDKROOT/cmdline-tools/latest/bin/sdkmanager"
+            cd -
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+
+          "$SDKMANAGER" --sdk_root="$SDKROOT" --update || true
+          yes | "$SDKMANAGER" --sdk_root="$SDKROOT" --licenses > /tmp/licenses.log || true
+          tail -n 2 /tmp/licenses.log
+
+          packages=( "platform-tools" "platforms;android-37.0" "build-tools;35.0.0" "ndk;27.0.12077973" )
+          attempts=0
+          until [ $attempts -ge 3 ]; do
+            attempts=$((attempts + 1))
+            echo "sdkmanager install attempt $attempts"
+            if "$SDKMANAGER" --sdk_root="$SDKROOT" --install "${packages[@]}" </dev/null; then
+              break
+            fi
+            sleep $((attempts * 5))
+          done
+
+          installed=$("$SDKMANAGER" --sdk_root="$SDKROOT" --list_installed)
+          for package in "${packages[@]}"; do
+            if [[ "$installed" != *"$package"* ]]; then
+              echo "::error::Android SDK package is missing after installation: $package"
+              echo "$installed"
+              exit 1
+            fi
+          done
+
+          echo "ANDROID_HOME=$SDKROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDKROOT" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$SDKROOT/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - name: Require stable Android signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" || { echo "::error::Configure the Android signing secrets first."; exit 1; }
+
+      # Its own Android id, so it installs beside Kryoto Mobile. Only Gradle's
+      # applicationId changes: Tauri's `identifier` must stay to.kryo.mobile,
+      # because the CLI refuses a project whose identifier no longer matches
+      # gen/android's java folder, and the Rust library's JNI names follow the
+      # identifier while the Kotlin classes stay in package to.kryo.mobile.
+      # The build config adds the preview version, a versionCode that rises
+      # with every run (so each build updates the last one), and preview.kryo.to
+      # in the CSP's connect-src (the catalog fetches the API directly).
+      - name: Preview identity
+        shell: bash
+        env:
+          V: ${{ steps.v.outputs.version }}
+          CODE: ${{ github.run_number }}
+        run: |
+          sed -i 's/applicationId = "to.kryo.mobile"/applicationId = "to.kryo.mobile.preview"/' mobile/src-tauri/gen/android/app/build.gradle.kts
+          sed -i 's/<string name="app_name">"Kryoto"<\/string>/<string name="app_name">"Kryoto Preview"<\/string>/' mobile/src-tauri/gen/android/app/src/main/res/values/strings.xml
+          grep -q 'applicationId = "to.kryo.mobile.preview"' mobile/src-tauri/gen/android/app/build.gradle.kts || { echo "::error::applicationId was not changed"; exit 1; }
+          grep -q '"Kryoto Preview"' mobile/src-tauri/gen/android/app/src/main/res/values/strings.xml || { echo "::error::app_name was not changed"; exit 1; }
+          node -e '
+            const fs = require("fs");
+            const base = JSON.parse(fs.readFileSync("mobile/src-tauri/tauri.conf.json", "utf8"));
+            const parts = base.app.security.csp.split(";").map((d) => d.trim());
+            const at = parts.findIndex((d) => d.startsWith("connect-src "));
+            if (at < 0) throw new Error("tauri.conf.json has no connect-src");
+            parts[at] += " https://preview.kryo.to";
+            const out = {
+              version: process.env.V,
+              app: { security: { csp: parts.join("; ") } },
+              bundle: { android: { versionCode: 1000000 + Number(process.env.CODE) } },
+            };
+            fs.writeFileSync("mobile/preview.build.json", JSON.stringify(out, null, 2));
+            console.log(JSON.stringify(out, null, 2));
+          '
+
+      - name: Build the release APKs
+        working-directory: mobile
+        env:
+          KRYOTO_CHANNEL: preview
+          VITE_KRYOTO_CHANNEL: preview
+          VITE_KRYO_API: https://preview.kryo.to
+          KRYOTO_APP_VERSION: ${{ steps.v.outputs.version }}
+        run: pnpm tauri android build --apk --split-per-abi --target aarch64 --target x86_64 --config "$GITHUB_WORKSPACE/mobile/preview.build.json"
+
+      - name: Sign and name the APKs
+        shell: bash
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
+          STOREPASS="$KEYSTORE_PASSWORD"; ALIAS="${KEY_ALIAS:-kryoto}"; KEYPASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          mkdir -p out
+          for apk in mobile/src-tauri/gen/android/app/build/outputs/apk/*/release/*.apk; do
+            [ -f "$apk" ] || continue
+            dir=$(basename "$apk" .apk | sed -n 's/^app-\(.*\)-release-unsigned$/\1/p')
+            case "$dir" in arm64) abi="arm64-v8a" ;; arm) abi="armeabi-v7a" ;; *) abi="$dir" ;; esac
+            "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 "$apk" aligned.apk
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks /tmp/release.jks --ks-key-alias "$ALIAS" \
+              --ks-pass "pass:$STOREPASS" --key-pass "pass:$KEYPASS" --out "out/Kryoto-Mobile-Preview_${VERSION}_${abi}.apk" aligned.apk
+            rm aligned.apk
+          done
+          rm -f /tmp/release.jks
+          ls -la out
+          [ -n "$(ls out)" ] || { echo "::error::No APKs were built."; exit 1; }
+          # The id and version a phone will see.
+          aapt=$(ls "$ANDROID_HOME"/build-tools/35.0.0/aapt2 2>/dev/null || true)
+          [ -n "$aapt" ] && for f in out/*.apk; do "$aapt" dump badging "$f" | head -n 1; done || true
+
+      - name: Replace the preview release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          gh release delete preview --repo "$REPO" --cleanup-tag --yes || true
+          gh release create preview --repo "$REPO" --prerelease --latest=false --target "${{ github.sha }}" \
+            --title "Kryoto Mobile Preview $VERSION" \
+            --notes "For members of a Kryoto Preview. Installs beside Kryoto Mobile and talks to preview.kryo.to. Get it from kryo.to/preview." \
+            out/*.apk

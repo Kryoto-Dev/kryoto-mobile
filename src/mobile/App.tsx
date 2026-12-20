@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Check, Copy, Library as LibraryIcon, Store as StoreIcon, User, X } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Check, Copy, Library as LibraryIcon, MessageSquare, Store as StoreIcon, User, X } from '@/ui/pixel-icons'
 import { SplashScene } from '@/boot/SplashScene'
-import { AsciiBar, Button, Caption, IconButton } from '@/ui'
+import { ACTION_FAILED_EVENT, AsciiBar, Button, Caption, IconButton } from '@/ui'
+import { dialogCount, watchDialogs } from '@/ui/dialog-focus'
 import { cn } from '@/lib/utils'
+import { OPEN_GAME_PAGE_EVENT } from '@/lib/window'
 import { ApprovePage } from '@/mobile/Approve'
-import { CollectionPage } from '@/mobile/account/CollectionPage'
-import { Collections } from '@/mobile/account/Collections'
-import { EditProfile } from '@/mobile/account/EditProfile'
-import { Perks } from '@/mobile/account/Perks'
-import { Settings } from '@/mobile/account/Settings'
 import {
   groupCode,
   me as loadMe,
@@ -19,28 +16,65 @@ import {
   waitForToken,
   type DeviceStart,
   type Me,
+  type RemoteConsent,
 } from '@/mobile/auth'
-import { App as AppContextProvider, type AppContext, type Page } from '@/mobile/context'
+import { App as AppContextProvider, MOBILE_CHAT_WITH, type AppContext, type Page, type ToastOptions } from '@/mobile/context'
+import { CollectionPage, CollectionsPage } from '@/mobile/Collections'
+import { revealSetting, SETTING_PLACE, type MobileSetting } from '@/mobile/settings-links'
+import { SettingsPage } from '@/mobile/Settings'
+import { EditProfile } from '@/mobile/account/EditProfile'
+import { openCount } from '@/mobile/Downloads'
 import { GamePage } from '@/mobile/GamePage'
-import { useLibraryLink } from '@/mobile/link'
+import { RequestsPage } from '@/mobile/Requests'
+import { remoteConsent, setRemoteConsent, useLibraryLink } from '@/mobile/link'
 import { ConnectPage, Library, LibraryGamePage } from '@/mobile/Library'
-import { ApiError } from '@/mobile/net'
+import { ApiError, request } from '@/mobile/net'
+import { API, socialOn } from '@/mobile/auth'
+import { syncEmojiUsage } from '@/rich/emoji-usage'
 import { Profile } from '@/mobile/Profile'
-import { Toast } from '@/mobile/parts'
+import { clock } from '@/mobile/format'
+import { Block, CountBadge, Note, Toast, type ToastMessage } from '@/mobile/parts'
 import { applyLook } from '@/mobile/look'
+import { followAccount } from '@/mobile/adult'
+import { DesignNotice, followAccount as followDesign } from '@/mobile/design'
 import { store, type Links } from '@/mobile/storage'
 import { Store } from '@/mobile/Store'
 import { NotificationsPage, UpdatePrompt } from '@/mobile/Notifications'
+// Friends and chat (the encrypted engine, its screens, calls) load the first
+// time they are used: a guest, or an account without them, never parses them.
+const loadChat = () => import('@/mobile/Chat')
+const ChatsTab = lazy(() => loadChat().then((m) => ({ default: m.ChatsTab })))
+const ChatRuntime = lazy(() => loadChat().then((m) => ({ default: m.ChatRuntime })))
+const endChat = () => void loadChat().then((m) => m.endChat())
 import { useMobileNotifications } from '@/mobile/platform'
+import { useBackCloses } from '@/mobile/parts'
+import { flushQueuedReports, PreviewReportButton } from '@/mobile/PreviewReport'
+import { PreviewPill, PreviewSheet, usePreviewRound } from '@/mobile/PreviewWelcome'
+import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
+import { I18nProvider, useLanguage } from '@/mobile/i18n'
 
 type Phase = 'splash' | 'welcome' | 'main'
-type Tab = 'store' | 'library' | 'profile'
+type Tab = 'store' | 'library' | 'chats' | 'profile'
 
-const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  { id: 'store', label: 'Store', icon: <StoreIcon className="size-3.5" /> },
-  { id: 'library', label: 'Library', icon: <LibraryIcon className="size-3.5" /> },
-  { id: 'profile', label: 'Profile', icon: <User className="size-3.5" /> },
+/** What a tab's count means, for screen readers. */
+const BADGE_LABEL: Partial<Record<Tab, (n: number) => string>> = {
+  chats: (n) => `${n} unread`,
+  library: (n) => `${n} ${n === 1 ? 'download' : 'downloads'} running`,
+  profile: (n) => `${n} new ${n === 1 ? 'notification' : 'notifications'}`,
+}
+
+/** The tabs, in Kryoto's canonical names (UX-AUDIT-TRACKER.md): Browse is the catalog, Library the PC's games, Friends the people and their chats. */
+/** The open tab's icon is its filled picture where the icon set has one (Friends, Profile). */
+/** `label` is a message key (src/i18n/messages/en/shell.json). */
+const ALL_TABS: { id: Tab; label: string; icon: (open: boolean) => ReactNode }[] = [
+  { id: 'store', label: 'shell.tab.browse', icon: () => <StoreIcon className="size-3.5 shrink-0" /> },
+  { id: 'library', label: 'shell.tab.library', icon: () => <LibraryIcon className="size-3.5 shrink-0" /> },
+  { id: 'chats', label: 'shell.tab.friends', icon: (open) => <MessageSquare className={cn('size-3.5 shrink-0', open && 'fill-current')} /> },
+  { id: 'profile', label: 'shell.tab.profile', icon: (open) => <User className={cn('size-3.5 shrink-0', open && 'fill-current')} /> },
 ]
+
+/** How often the unread count is asked for while the app is open. */
+const UNREAD_POLL_MS = 60_000
 
 export function App() {
   const [phase, setPhase] = useState<Phase>('splash')
@@ -48,11 +82,45 @@ export function App() {
   const [me, setMe] = useState<Me | null>(null)
   const [links, setLinksState] = useState<Links>(store.link)
   const [signingIn, setSigningIn] = useState(false)
+  // Kryoto Mobile Preview: what it is, once per install and per round, and from its pill.
+  const preview = usePreviewRound(token)
+  const [aboutPreview, setAboutPreview] = useState(false)
+  // Reports made while signed out go once there is an account (PreviewReport.tsx).
+  useEffect(() => {
+    if (IS_PREVIEW_BUILD && token) void flushQueuedReports(token)
+  }, [token])
   const [tab, setTab] = useState<Tab>('store')
   const [downloadsRequest, setDownloadsRequest] = useState(0)
   const [stack, setStack] = useState<Page[]>([])
-  const [message, setMessage] = useState<string | null>(null)
+  const [message, setMessage] = useState<ToastMessage | null>(null)
   const [slide, setSlide] = useState(28)
+  // A conversation fills the screen: the tab bar goes, and Back returns to the list.
+  const [closeConversation, setCloseConversation] = useState<(() => void) | null>(null)
+  const onConversation = useCallback((close: (() => void) | null) => setCloseConversation(() => close), [])
+  useBackCloses(!!closeConversation, () => closeConversation?.())
+  // A dialog (chat's settings, Add a friend) goes the way Escape takes it; with none of this, Back left the app.
+  const [dialogs, setDialogs] = useState(dialogCount)
+  useEffect(() => watchDialogs(() => setDialogs(dialogCount())), [])
+  useBackCloses(dialogs > 0, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })), dialogs)
+  const [chatUnread, setChatUnread] = useState(0)
+  const social = socialOn(me)
+  // Kryoto in the account's language (src/mobile/i18n.tsx): English until its `languages` flag is on.
+  const i18n = useLanguage(token, me)
+  // The emoji picker's "Frequently used" row follows the account (src/rich/emoji-usage.ts).
+  const usageAccount = token && me ? me.username : null
+  useEffect(() => {
+    syncEmojiUsage(
+      usageAccount && token
+        ? {
+            load: () => request<{ tally?: Record<string, number> }>(`${API}/api/account/emoji-usage`, { token }).then((r) => r.json.tally ?? null),
+            save: (tally) => request(`${API}/api/account/emoji-usage`, { method: 'PUT', token, body: { tally } }),
+          }
+        : null,
+    )
+  }, [usageAccount, token])
+  const TABS = useMemo(() => ALL_TABS.filter((t) => t.id !== 'chats' || social), [social])
+  // Once Chats has been opened here it starts with the app, so messages count and calls ring.
+  const [chatOpened, setChatOpened] = useState(store.chatHere)
   const depth = useRef(0)
   /** The opening has run once: Welcome after a sign-out shows the mark settled. */
   const played = useRef(false)
@@ -60,10 +128,18 @@ export function App() {
   const tokenRef = useRef(token)
   tokenRef.current = token
 
-  const toast = useCallback((text: string) => {
+  // The setting a toast can open; filled in below, once openTab exists.
+  const openSettingRef = useRef<(where: MobileSetting) => void>(() => {})
+  const toast = useCallback((text: string, options?: ToastOptions) => {
     window.clearTimeout(toastTimer.current)
-    setMessage(text)
-    toastTimer.current = window.setTimeout(() => setMessage(null), 4000)
+    const setting = options?.setting
+    setMessage({ text, undo: options?.undo, open: setting ? () => openSettingRef.current(setting) : undefined })
+    // With an Undo, long enough to reach it with a thumb.
+    toastTimer.current = window.setTimeout(() => setMessage(null), options?.undo ? 8000 : 4000)
+  }, [])
+  const dismissToast = useCallback(() => {
+    window.clearTimeout(toastTimer.current)
+    setMessage(null)
   }, [])
 
   /** The token is no longer good: forget it and start over at Welcome. */
@@ -82,6 +158,13 @@ export function App() {
     [signedOut],
   )
 
+  // A pressed button's work failed and nothing else caught it.
+  useEffect(() => {
+    const failed = (e: Event) => toast(fail((e as CustomEvent<unknown>).detail))
+    window.addEventListener(ACTION_FAILED_EVENT, failed)
+    return () => window.removeEventListener(ACTION_FAILED_EVENT, failed)
+  }, [toast, fail])
+
   const setLinks = useCallback((next: Links) => {
     store.setLink(next)
     if (!next.lan && !next.relay) store.setSnapshot(null)
@@ -95,11 +178,42 @@ export function App() {
     if (cur.relay) setLinks({ ...cur, relay: undefined })
   }, [setLinks])
 
-  const link = useLibraryLink(token, links, toast, signedOut, dropRelay)
-  useMobileNotifications(token, links, link.snapshot, toast)
+  // Remote (kryo.to lib/remote-consent.ts) is the account's own answer, off
+  // until it is turned on. Off, the PC is reached on its Wi-Fi only: the
+  // kryo.to link is left out of polling and of the native notifier.
+  const [remote, setRemoteState] = useState<RemoteConsent | null>(null)
+  useEffect(() => setRemoteState(me ? (me.remote ?? { enabled: false, decided: false }) : null), [me])
+  useEffect(() => {
+    if (!token) return
+    // Back in front: it may have changed on another device.
+    const again = () => {
+      if (document.visibilityState === 'visible') void remoteConsent(token).then(setRemoteState).catch(() => {})
+    }
+    document.addEventListener('visibilitychange', again)
+    return () => document.removeEventListener('visibilitychange', again)
+  }, [token])
+  const remoteOn = !!token && remote?.enabled === true
+  const remoteOff = useCallback(() => setRemoteState((r) => ({ ...(r ?? {}), enabled: false, decided: true })), [])
+  const saveRemote = useCallback(
+    async (enabled: boolean) => {
+      if (!token) return
+      if (!enabled) remoteOff()
+      setRemoteState(await setRemoteConsent(token, enabled))
+    },
+    [token, remoteOff],
+  )
+  const liveLinks = useMemo<Links>(() => (remoteOn ? links : { lan: links.lan }), [remoteOn, links])
+
+  const link = useLibraryLink(token, liveLinks, toast, signedOut, dropRelay, remoteOff)
+  useMobileNotifications(token, liveLinks, link.snapshot, toast)
 
   // A phone linked to a PC looks like it: the palette, corners, typeface and
   // theme Kryoto Desktop is using now. The last one sent is kept for the next start.
+  // Adult art follows the account's blur (kryo.to Settings > Appearance), a guest's own switch otherwise.
+  useEffect(() => followAccount(token, me), [token, me])
+  // So do the design and its options (design.tsx): the account's choice wins and is kept here.
+  useEffect(() => followDesign(token, me), [token, me])
+
   const pcLook = link.snapshot?.look
   useEffect(() => {
     const look = pcLook ?? store.look()
@@ -110,15 +224,31 @@ export function App() {
   useEffect(() => {
     if (!token) return
     let current = true
-    loadMe(token)
-      .then((user) => {
-        if (!current) return
-        if (user) setMe(user)
-        else signedOut()
-      })
-      .catch((e: unknown) => current && void fail(e))
+    let timer = 0
+    let wait = 5_000
+    // A phone often starts on a bad connection: keep asking, or Chats and the
+    // account stay missing until the app is opened again.
+    const load = () => {
+      window.clearTimeout(timer)
+      loadMe(token)
+        .then((user) => {
+          if (!current) return
+          if (user) setMe(user)
+          else signedOut()
+        })
+        .catch((e: unknown) => {
+          if (!current) return
+          void fail(e)
+          timer = window.setTimeout(load, wait)
+          wait = Math.min(wait * 2, 60_000)
+        })
+    }
+    load()
+    window.addEventListener('online', load)
     return () => {
       current = false
+      window.clearTimeout(timer)
+      window.removeEventListener('online', load)
     }
   }, [token, signedOut, fail])
 
@@ -129,6 +259,30 @@ export function App() {
     if (user) setMe(user)
     else signedOut()
   }, [signedOut])
+
+  // Unread kryo.to notifications, for the Profile tab's badge and its Notifications row.
+  const [unread, setUnread] = useState(0)
+  useEffect(() => {
+    if (!token) {
+      setUnread(0)
+      return
+    }
+    let current = true
+    const ask = () => {
+      if (document.visibilityState !== 'visible') return
+      void request<{ unreadCount?: number }>(`${API}/api/notifications?limit=1`, { token, timeoutMs: 8_000 })
+        .then(({ json }) => current && typeof json.unreadCount === 'number' && setUnread(json.unreadCount))
+        .catch(() => {})
+    }
+    ask()
+    const timer = window.setInterval(ask, UNREAD_POLL_MS)
+    document.addEventListener('visibilitychange', ask)
+    return () => {
+      current = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', ask)
+    }
+  }, [token])
 
   // Android's back button is `history.back()`: one pushed page per history
   // entry, and one for the sign-in screen, so Back closes it rather than the app.
@@ -174,10 +328,43 @@ export function App() {
         setTab('library')
         setStack([])
         setDownloadsRequest((n) => n + 1)
+      } else if (target === 'chats') {
+        if (depth.current > 0) history.go(-depth.current)
+        depth.current = 0
+        setChatOpened(true)
+        setTab('chats')
+        setStack([])
       } else if (target === 'notifications') push({ kind: 'notifications' })
     }
     window.addEventListener('mobile-notification-open', opened)
     return () => window.removeEventListener('mobile-notification-open', opened)
+  }, [push])
+  // Message from a game's Players (mobile/players.tsx): the Chats tab, on that conversation.
+  const [chatWith, setChatWith] = useState<{ username: string; at: number } | null>(null)
+  useEffect(() => {
+    const open = (e: Event) => {
+      const username = (e as CustomEvent<string>).detail
+      if (typeof username !== 'string' || !username) return
+      if (depth.current > 0) history.go(-depth.current)
+      depth.current = 0
+      setStack([])
+      setChatOpened(true)
+      setTab('chats')
+      setChatWith({ username, at: Date.now() })
+    }
+    window.addEventListener(MOBILE_CHAT_WITH, open)
+    return () => window.removeEventListener(MOBILE_CHAT_WITH, open)
+  }, [])
+  // A game mention or a link to a game in text (lib/window.ts): its page here, not in the browser.
+  useEffect(() => {
+    const game = (e: Event) => {
+      const slug = (e as CustomEvent<string>).detail
+      if (typeof slug !== 'string' || !slug) return
+      e.preventDefault()
+      push({ kind: 'game', slug })
+    }
+    window.addEventListener(OPEN_GAME_PAGE_EVENT, game)
+    return () => window.removeEventListener(OPEN_GAME_PAGE_EVENT, game)
   }, [push])
   const openTab = (next: Tab) => {
     if (next !== tab) setSlide(TABS.findIndex((t) => t.id === next) > TABS.findIndex((t) => t.id === tab) ? 28 : -28)
@@ -185,13 +372,45 @@ export function App() {
     depth.current = 0
     setStack([])
     setTab(next)
+    if (next === 'chats') setChatOpened(true)
   }
+  openSettingRef.current = (where: MobileSetting) => {
+    const place = SETTING_PLACE[where]
+    const go = () => {
+      push({ kind: 'settings' })
+      if (place.section) push({ kind: 'settings', section: place.section })
+      revealSetting(place.anchor)
+    }
+    // Opening the tab takes the open pages off through history: Settings goes on once that has happened.
+    const deep = depth.current > 0
+    openTab('profile')
+    if (deep) window.addEventListener('popstate', () => window.setTimeout(go, 0), { once: true })
+    else go()
+  }
+
+  // Download pressed with no PC linked: Connect opens over the game's page; once a PC
+  // is connected (Connect goes back by itself), the download goes, and the game's
+  // page is where the player is. Backing out of Connect drops it.
+  const [pendingSend, setPendingSend] = useState<string | null>(null)
+  const connectThenSend = useCallback(
+    (slug: string) => {
+      setPendingSend(slug)
+      push({ kind: 'connect', send: slug })
+    },
+    [push],
+  )
+  const connected = !!(liveLinks.lan || liveLinks.relay)
+  useEffect(() => {
+    if (!pendingSend || stack.some((p) => p.kind === 'connect')) return
+    const slug = pendingSend
+    setPendingSend(null)
+    if (connected) void link.download(slug)
+  }, [pendingSend, stack, connected, link])
 
   const context = useMemo<AppContext>(
     () => ({
       token,
       me,
-      reloadMe,
       signedIn: !!token,
       links,
       setLinks,
@@ -201,19 +420,33 @@ export function App() {
       toast,
       signIn: openSignIn,
       signOut: () => {
-        void endSession(token)
+        void endSession(token).finally(endChat)
         setToken(null)
         setMe(null)
         setPhase('welcome')
         if (links.relay) setLinks({ ...links, relay: undefined })
       },
       fail,
+      remote,
+      setRemote: saveRemote,
+      remoteWasOff: remoteOff,
+      reloadMe,
+      unread,
+      setUnread,
+      connectThenSend,
     }),
-    [token, me, reloadMe, links, setLinks, link, push, back, toast, fail, openSignIn],
+    [token, me, links, setLinks, link, push, back, toast, fail, openSignIn, remote, saveRemote, remoteOff, reloadMe, unread, connectThenSend],
   )
 
   const page = stack[stack.length - 1]
+  // What waits behind each tab: messages, downloads running on the PC, unread notifications.
+  const badges: Partial<Record<Tab, number>> = {
+    chats: chatUnread,
+    library: openCount(link.snapshot?.downloads ?? []),
+    profile: unread,
+  }
   return (
+    <I18nProvider value={i18n}>
     <AppContextProvider.Provider value={context}>
       <main className="relative h-full overflow-hidden bg-background text-foreground">
         {phase !== 'main' ? (
@@ -235,15 +468,38 @@ export function App() {
           />
         ) : (
           <>
-            {TABS.map((t) => (
-              <div
-                key={t.id}
-                style={{ '--kryo-slide': `${slide}px` } as CSSProperties}
-                className={cn('absolute inset-0 z-0 overflow-y-auto overscroll-contain pb-28', tab === t.id ? 'kryo-slide' : 'hidden')}
-              >
-                {t.id === 'store' ? <Store /> : t.id === 'library' ? <Library downloadsRequest={downloadsRequest} /> : <Profile />}
-              </div>
-            ))}
+            {TABS.map((t) =>
+              t.id === 'chats' ? (
+                <div
+                  key={t.id}
+                  style={{ '--kryo-slide': `${slide}px` } as CSSProperties}
+                  className={cn(
+                    'absolute inset-0 flex flex-col pt-[var(--sat)]',
+                    closeConversation ? 'z-[45] bg-background pb-[var(--sab)]' : 'z-0 pb-[calc(var(--sab)+5rem)]',
+                    tab === t.id ? 'kryo-slide' : 'hidden',
+                  )}
+                >
+                  {chatOpened ? (
+                    <Suspense fallback={null}>
+                      <ChatsTab onConversation={onConversation} chatWith={chatWith} />
+                    </Suspense>
+                  ) : null}
+                </div>
+              ) : (
+                <div
+                  key={t.id}
+                  style={{ '--kryo-slide': `${slide}px` } as CSSProperties}
+                  className={cn('absolute inset-0 z-0 overflow-y-auto overscroll-contain pb-28', tab === t.id ? 'kryo-slide' : 'hidden')}
+                >
+                  {t.id === 'store' ? <Store /> : t.id === 'library' ? <Library downloadsRequest={downloadsRequest} /> : <Profile />}
+                </div>
+              ),
+            )}
+            {social && chatOpened ? (
+              <Suspense fallback={null}>
+                <ChatRuntime showing={tab === 'chats' && !page} onUnread={setChatUnread} />
+              </Suspense>
+            ) : null}
             {page ? (
               <div key={stack.length} style={{ '--kryo-slide': '40px' } as CSSProperties} className="kryo-slide absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-background pb-28">
                 {page.kind === 'game' ? (
@@ -254,30 +510,33 @@ export function App() {
                   <ApprovePage code={page.code} />
                 ) : page.kind === 'notifications' ? (
                   <NotificationsPage />
-                ) : page.kind === 'editProfile' ? (
-                  <EditProfile />
-                ) : page.kind === 'settings' ? (
-                  <Settings tab={page.tab} />
-                ) : page.kind === 'perks' ? (
-                  <Perks />
                 ) : page.kind === 'collections' ? (
-                  <Collections />
+                  <CollectionsPage />
                 ) : page.kind === 'collection' ? (
                   <CollectionPage id={page.id} />
+                ) : page.kind === 'settings' ? (
+                  <SettingsPage section={page.section} />
+                ) : page.kind === 'editProfile' ? (
+                  <EditProfile />
+                ) : page.kind === 'requests' ? (
+                  <RequestsPage q={page.q} update={page.update} pick={page.pick} />
                 ) : (
-                  <ConnectPage />
+                  <ConnectPage sending={!!page.send} />
                 )}
               </div>
             ) : null}
             {/* The status bar's strip is solid, so nothing scrolls into view above a sticky header; the gesture bar's strip fades. */}
             <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[35] h-[var(--sat)] bg-background" />
-            <div aria-hidden className="m-bottom-glass pointer-events-none fixed inset-x-0 bottom-0 z-[35] h-[calc(var(--sab)+6rem)]" />
-            <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 grid justify-items-center px-4 pb-[calc(var(--sab)+0.75rem)]">
-              <div className="kryo-pill pointer-events-auto relative grid w-full max-w-sm grid-cols-3 gap-1 border border-border bg-card p-1 shadow-2xl shadow-black/60">
+            <div aria-hidden className="m-bottom-glass m-bottom-bar pointer-events-none fixed inset-x-0 bottom-0 z-[35] h-[calc(var(--sab)+6rem)]" />
+            {/* Kryoto Mobile Preview only (src/lib/endpoint.ts IS_PREVIEW_BUILD). */}
+            <PreviewPill onOpen={() => setAboutPreview(true)} />
+            <PreviewReportButton token={token} page={page ? page.kind : tab} username={me?.username ?? null} />
+            <nav aria-label="Main" className="m-bottom-bar pointer-events-none fixed inset-x-0 bottom-0 z-40 grid justify-items-center px-4 pb-[calc(var(--sab)+0.75rem)]">
+              <div className="m-tabbar k-dock kryo-pill pointer-events-auto relative grid w-full max-w-sm gap-1 border border-border bg-card p-1 shadow-2xl shadow-black/15 dark:shadow-black/60" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
                 <span
                   aria-hidden
-                  className="kryo-pill absolute inset-y-1 left-1 w-[calc((100%-1rem)/3)] bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                  style={{ transform: `translateX(calc(${TABS.findIndex((t) => t.id === tab)} * (100% + 0.25rem)))` }}
+                  className="m-tabbar__ink kryo-pill absolute inset-y-1 left-1 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  style={{ width: `calc((100% - ${0.5 + 0.25 * (TABS.length - 1)}rem) / ${TABS.length})`, transform: `translateX(calc(${TABS.findIndex((t) => t.id === tab)} * (100% + 0.25rem)))` }}
                 />
                 {TABS.map((t) => (
                   <button
@@ -286,12 +545,15 @@ export function App() {
                     aria-current={tab === t.id ? 'page' : undefined}
                     onClick={() => openTab(t.id)}
                     className={cn(
-                      'kryo-pill relative z-10 flex h-10 items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors duration-300',
+                      'm-tab kryo-pill relative z-10 flex h-10 items-center justify-center gap-1.5 font-bold uppercase transition-colors duration-300',
+                      TABS.length > 3 ? 'text-[10px] tracking-wider' : 'text-[11px] tracking-[0.2em]',
                       tab === t.id ? 'text-primary-foreground' : 'text-muted-foreground',
                     )}
                   >
-                    {t.icon}
-                    {t.label}
+                    {t.icon(tab === t.id)}
+                    <span className="min-w-0 leading-tight">{i18n.t(t.label)}</span>
+                    {/* Over the corner, so a count never pushes the name onto two lines. */}
+                    {badges[t.id] ? <CountBadge count={badges[t.id]!} label={BADGE_LABEL[t.id]?.(badges[t.id]!)} className="absolute right-0.5 top-0.5" /> : null}
                   </button>
                 ))}
               </div>
@@ -310,10 +572,28 @@ export function App() {
             }}
           />
         ) : null}
-        <Toast message={message} />
+        {/* Before the app opens (the welcome, sign-in) Report is there too: sign-in is what breaks most. */}
+        {IS_PREVIEW_BUILD && (phase === 'welcome' || signingIn) ? (
+          <div className="relative z-[80]">
+            <PreviewPill onOpen={() => setAboutPreview(true)} />
+            <PreviewReportButton token={token} page={signingIn ? 'sign-in' : 'welcome'} username={me?.username ?? null} />
+          </div>
+        ) : null}
+        {IS_PREVIEW_BUILD && (aboutPreview || (preview.due && (phase === 'main' || phase === 'welcome') && !signingIn)) ? (
+          <PreviewSheet
+            round={preview.round}
+            onClose={() => {
+              preview.dismiss()
+              setAboutPreview(false)
+            }}
+          />
+        ) : null}
+        <Toast message={message} onDone={dismissToast} />
         {phase === 'main' ? <UpdatePrompt /> : null}
+        <DesignNotice ready={phase === 'main' && !signingIn} me={me} />
       </main>
     </AppContextProvider.Provider>
+    </I18nProvider>
   )
 }
 
@@ -466,7 +746,7 @@ function SignIn({ onToken, onCancel }: { onToken: (token: string) => void; onCan
       <div className="mx-auto grid w-full max-w-sm gap-4 px-5 pt-2">
         {error ? (
           <div className="grid justify-items-center gap-4 py-16 text-center">
-            <p className="max-w-xs text-xs leading-relaxed text-destructive">{error}</p>
+            <Note className="max-w-xs text-destructive">{error}</Note>
             <div className="flex gap-2">
               <Button
                 variant="primary"
@@ -487,28 +767,26 @@ function SignIn({ onToken, onCancel }: { onToken: (token: string) => void; onCan
           </div>
         ) : (
           <>
-            <section className="kryo-radius grid gap-3 border border-border bg-card p-4">
-              <Caption className="font-bold text-foreground/80">On this phone</Caption>
-              <p className="text-xs leading-relaxed text-muted-foreground">Signed in to kryo.to in your browser? Open it, check the code matches and approve.</p>
+            <Block title="On this phone">
+              <Note>Signed in to kryo.to in your browser? Open it, check the code matches and approve.</Note>
               <Button variant="primary" size="lg" onClick={() => void openExternal(start.verification_uri_complete)}>
                 Open kryo.to
               </Button>
-            </section>
+            </Block>
 
-            <section className="kryo-radius grid justify-items-center gap-3 border border-border bg-card p-4 text-center">
-              <Caption className="justify-self-start font-bold text-foreground/80">From another device</Caption>
-              <div className="kryo-radius w-48 overflow-hidden bg-white p-1.5 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" aria-label="QR code for this sign-in">
+            <Block title="From another device" className="justify-items-center text-center">
+              <div className="kryo-radius w-48 overflow-hidden bg-white p-1.5" aria-label="QR code for this sign-in">
                 {qr ? <div className="[&>svg]:block [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} /> : <div className="aspect-square" />}
               </div>
-              <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">Scan it with a phone or tablet signed in to kryo.to. On a computer, go to {site} and enter:</p>
+              <Note className="max-w-xs">Scan it with a phone or tablet signed in to kryo.to. On a computer, go to {site} and enter:</Note>
               <button type="button" onClick={copy} className="kryo-pill flex items-center gap-2 border border-border px-4 py-2" aria-label="Copy the code">
                 <span className="kryo-ascii-art select-text text-2xl font-bold tracking-[0.2em] text-foreground">{groupCode(start.user_code)}</span>
                 {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4 text-muted-foreground" />}
               </button>
               <Caption className="tabular-nums">
-                {left > 0 ? `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Getting a new code'}
+                {left > 0 ? `Expires in ${clock(left)}` : 'Getting a new code'}
               </Caption>
-            </section>
+            </Block>
 
             <div className="grid justify-items-center gap-2 pt-2" role="status">
               <AsciiBar fraction={null} cells={16} showPct={false} className="text-muted-foreground" />

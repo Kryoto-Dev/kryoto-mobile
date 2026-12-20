@@ -1,5 +1,6 @@
-// Copied from kryo.to lib/notifications.ts (channels, types, NOTIFICATION_META, groups, isChannelAllowed, isForced).
-// Keep in step with the server: it re-applies these rules on every save, so a drifted copy only mis-draws the grid.
+// A copy of kryo.to lib/notifications.ts (origin/main 0e8af86): the notification types, channels and
+// groups the settings grid draws. The site file has no imports, so it is taken whole; copy it again when
+// the site adds a type. The server re-applies its own rules on every save, so a stale copy only mis-draws the grid.
 
 /**
  * Notification types, channels and defaults. Shared by the server and the
@@ -20,13 +21,6 @@ export const CHANNEL_LABEL: Record<NotificationChannel, string> = {
   email: 'Email',
   push: 'Browser',
   discord: 'Discord',
-}
-
-export const CHANNEL_HINT: Record<NotificationChannel, string> = {
-  inapp: 'The bell in the header and your notifications page.',
-  email: 'Security alerts only. Everything else goes to the other channels.',
-  push: 'A desktop or phone notification, even with the tab closed.',
-  discord: 'A direct message from the Kryo.to bot.',
 }
 
 /**
@@ -58,41 +52,65 @@ export const NOTIFICATION_TYPES = [
   'request.in_review',
   'request.fulfilled',
   'request.declined',
+  'request.reopened',
   'request.cold',
   'request.on_hold',
   'request.backed',
   'request.boost',
   'comment.reply',
+  'comment.moved',
+  'game.writeup',
+  'mention',
+  'reaction',
+  'writeup.top',
   'collection.invite',
+  'suggestion.resolved',
   'friend.request',
   'friend.accepted',
   'collection.updated',
   'support.replied',
+  'moderation.removed',
   'blog.published',
   'changelog.released',
   'site.announcement',
   'signal.refilled',
   'tester.application',
+  'tester.lead',
   'tester.verdict',
+  'tester.assigned',
+  'contributor.update',
   'tester.retest',
   'tester.points',
   'tester.perk_expiring',
   'badge.review',
+  'art.review',
+  'art.activity',
   'upload.takeover',
   'upload.broken',
   'upload.tested',
   'supporter.expiring',
+  'supporter.claim',
+  'api.key',
   'account.security',
+  'staff.api.key',
   'staff.support.opened',
   'staff.support.replied',
   'staff.support.assigned',
+  'staff.mentions.limited',
   'staff.game.review',
   'staff.test.verdict',
   'staff.tester.application',
+  'staff.tester.lead',
   'staff.team.application',
   'team.application',
   'staff.request.priority',
+  'staff.request.rerequest',
   'staff.game.broken',
+  'staff.preview.report',
+  'staff.hubcap.key',
+  'preview.invite',
+  'preview.report',
+  'infra.renewal',
 ] as const
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
@@ -129,12 +147,18 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   'staff.support.opened': { label: 'New support tickets', description: 'A member opens a ticket.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.support.replied': { label: 'Support needs a reply', description: 'A member replies or reopens a ticket.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.support.assigned': { label: 'Assigned tickets', description: 'A ticket is assigned to you.', group: 'Staff', defaults: ['inapp', 'push'] },
+  'staff.mentions.limited': { label: 'Mention limits', description: 'An account keeps going over the mention limits.', group: 'Staff', defaults: ['inapp'] },
   'staff.game.review': { label: 'Games awaiting review', description: 'A game or proposed update needs a decision.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.test.verdict': { label: 'Tester verdicts', description: 'A tester submits a result for confirmation.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.tester.application': { label: 'Tester applications', description: 'A new application needs a decision.', group: 'Staff', defaults: ['inapp', 'push'] },
-  'staff.team.application': { label: 'Team applications', description: 'Somebody asks to join the team from Discord.', group: 'Staff', defaults: ['inapp', 'push'] },
+  'staff.tester.lead': { label: 'Test leads', description: 'A tester applies to lead, or a lead goes quiet.', group: 'Staff', defaults: ['inapp', 'push'] },
+  'staff.team.application': { label: 'Team applications', description: 'Somebody applied for a team role, on kryo.to or Discord.', group: 'Staff', defaults: ['inapp', 'push'] },
+  'staff.api.key': { label: 'API key requests', description: 'Somebody asks for an API key. Only an owner can approve one.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.request.priority': { label: 'Priority requests', description: 'A supporter starts a priority or one-day delivery request.', group: 'Staff', defaults: ['inapp', 'push'] },
+  'staff.request.rerequest': { label: 'Declined requests asked for again', description: 'Somebody explains why a declined game should be looked at again.', group: 'Staff', defaults: ['inapp'] },
   'staff.game.broken': { label: 'Confirmed broken games', description: 'A confirmed report needs a working build.', group: 'Staff', defaults: ['inapp', 'push'] },
+  'staff.hubcap.key': { label: 'Your Hubcap key', description: 'Your key in the shared Hubcap pool expires in two days, or has stopped working.', group: 'Staff', defaults: ['inapp', 'push'] },
+  'infra.renewal': { label: 'Server renewals', description: 'A server on the infra dashboard renews in a week, and again two days before.', group: 'Staff', defaults: ['inapp', 'push'] },
   'request.queued': {
     label: 'Your request hits its threshold',
     description: 'Enough people backed it that it entered the queue.',
@@ -143,7 +167,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   },
   'friend.request': {
     label: 'Someone sends you a friend request',
-    description: 'Accept or decline it on your friends page or in Kryoto Desktop.',
+    description: 'Accept or decline it in Friends & chat on kryo.to, Kryoto Desktop or Kryoto Mobile.',
     group: 'Community',
     defaults: ['inapp', 'push'],
   },
@@ -181,6 +205,12 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     group: 'Your requests',
     defaults: ['inapp', 'push', 'discord'],
   },
+  'request.reopened': {
+    label: 'A declined request comes back',
+    description: 'One you opened or backed is put back on the board, or asked for again and accepted.',
+    group: 'Your requests',
+    defaults: ['inapp', 'push', 'discord'],
+  },
   'request.cold': {
     label: 'Your request goes cold',
     description: 'Its heat decayed away and it dropped off the live board.',
@@ -212,6 +242,43 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     group: 'Community',
     defaults: ['inapp', 'push'],
   },
+  'comment.moved': {
+    label: 'Staff move your comment to write-ups',
+    description: 'A long comment of yours fit the Write-ups section better, so staff moved it there with its replies.',
+    group: 'Community',
+    defaults: ['inapp'],
+  },
+  'game.writeup': {
+    label: 'New write-ups on your games',
+    description: 'Somebody writes up a game in your library. One at a time per game, until you read it.',
+    group: 'Community',
+    defaults: ['inapp'],
+  },
+  mention: {
+    label: 'Someone mentions you',
+    description: 'Your @name in a comment, a profile, a request or a chat. Once for each thing they write.',
+    group: 'Community',
+    defaults: ['inapp', 'push'],
+  },
+  reaction: {
+    label: 'Someone reacts to what you made',
+    description: 'A reaction on your comment, post, collection, profile, request or art. Once per person per thing, gathered into one.',
+    group: 'Community',
+    defaults: ['inapp'],
+  },
+  // Arrives in the reactions' row (lib/reactions-db.ts tellTopWriteup); this is only whether, and where.
+  'writeup.top': {
+    label: "Your write-up is the week's top one",
+    description: 'Your write-up has the most reactions on Kryoto this week. At most once a week per write-up, in the same row as your reactions.',
+    group: 'Community',
+    defaults: ['inapp'],
+  },
+  'suggestion.resolved': {
+    label: 'Staff decide on your suggestion',
+    description: 'A suggestion you posted on the Discord server is approved, turned down or marked a duplicate.',
+    group: 'Community',
+    defaults: ['inapp', 'push', 'discord'],
+  },
   'collection.invite': {
     label: 'Someone invites you to a collection',
     description: 'An invitation to add games to a list with them.',
@@ -223,6 +290,14 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     description: 'One at a time: no more until you read it or open the collection, however many games are added.',
     group: 'Community',
     defaults: ['inapp', 'push'],
+  },
+  'moderation.removed': {
+    label: 'Staff removed something of yours',
+    description: 'A comment, or part of your profile, broke the rules: what it was and why.',
+    group: 'Account',
+    // Always on site: somebody whose picture or comment went has to be able to find out why.
+    defaults: ['inapp', 'push'],
+    forced: ['inapp'],
   },
   'support.replied': {
     label: 'Support replies to your ticket',
@@ -260,7 +335,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   },
   'team.application': {
     label: 'Your team application',
-    description: 'An owner approved or turned down your application to join the team.',
+    description: 'An owner accepted or declined your application for a role.',
     group: 'Account',
     defaults: ['inapp', 'push', 'discord'],
   },
@@ -270,11 +345,29 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     group: 'Testing',
     defaults: ['inapp', 'push', 'discord'],
   },
+  'tester.lead': {
+    label: 'Test lead',
+    description: 'You can apply to be a test lead, an admin answered, or you were made or removed as one.',
+    group: 'Testing',
+    defaults: ['inapp', 'push', 'discord'],
+  },
   'tester.verdict': {
     label: 'Your reports were reviewed',
     description: 'A report you sent was accepted, turned down, taken back, or has a question for you; an edit was accepted or not.',
     group: 'Testing',
     defaults: ['inapp', 'push'],
+  },
+  'contributor.update': {
+    label: 'Your game updates',
+    description: 'Staff accepted or turned down a newer build you offered of a game.',
+    group: 'Testing',
+    defaults: ['inapp', 'push'],
+  },
+  'tester.assigned': {
+    label: 'Games suggested to you',
+    description: 'A new build was spread over the team and some of it is yours: one line per batch, not one per game.',
+    group: 'Testing',
+    defaults: ['inapp', 'push', 'discord'],
   },
   'tester.retest': {
     label: 'A game you tested has a new build',
@@ -298,6 +391,36 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     label: 'Your custom badge was reviewed',
     description: 'Staff approved or turned down the badge you asked for.',
     group: 'Testing',
+    defaults: ['inapp', 'push'],
+  },
+  'staff.preview.report': {
+    label: 'Preview reports',
+    description: 'Somebody sends a bug report or a suggestion from the Kryoto Preview.',
+    group: 'Staff',
+    defaults: ['inapp', 'push'],
+  },
+  'preview.invite': {
+    label: 'Kryoto Preview invites',
+    description: 'Staff invite you to try the next update early.',
+    group: 'Testing',
+    defaults: ['inapp', 'push', 'discord'],
+  },
+  'preview.report': {
+    label: 'Your preview reports',
+    description: 'Staff accepted, fixed or turned down a bug report or suggestion you sent.',
+    group: 'Testing',
+    defaults: ['inapp', 'push'],
+  },
+  'art.review': {
+    label: 'Your art was reviewed',
+    description: 'Staff put art you sent in the catalog, turned it down or took it down, with the reason.',
+    group: 'Community',
+    defaults: ['inapp', 'push'],
+  },
+  'art.activity': {
+    label: 'Votes and comments on your art',
+    description: 'Your art gets its first vote and each milestone after, a comment, or is featured on the site.',
+    group: 'Community',
     defaults: ['inapp', 'push'],
   },
   'upload.takeover': {
@@ -324,6 +447,18 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     group: 'Account',
     defaults: ['inapp', 'push', 'discord'],
   },
+  'supporter.claim': {
+    label: 'Your donation claim is answered',
+    description: 'Staff credit a donation you told us about, or turn it down and say why.',
+    group: 'Account',
+    defaults: ['inapp', 'push'],
+  },
+  'api.key': {
+    label: 'Your API key is approved',
+    description: 'The key you asked for starts working.',
+    group: 'Account',
+    defaults: ['inapp', 'push'],
+  },
   'account.security': {
     label: 'Security alerts',
     description:
@@ -343,6 +478,33 @@ export const NOTIFICATION_GROUPS: NotificationTypeMeta['group'][] = [
   'Staff',
 ]
 
+/** The channel set a type falls back to when the account has no row for it. */
+export function defaultChannelsFor(type: NotificationType): NotificationChannel[] {
+  // Linking Discord is not consent to receive DMs. Enable them in settings.
+  return NOTIFICATION_META[type].defaults.filter((channel) => channel !== 'discord')
+}
+
+/**
+ * Reconcile a stored preference with the rules: add back what is forced, drop
+ * what the type is not allowed to use.
+ *
+ * Called on both write and read. On write so a crafted request can neither drop
+ * a forced channel nor smuggle email onto a type that may not have it, and on
+ * read so rows written under the old rules still behave correctly - which is
+ * what retires the email channel from every account without a migration.
+ */
+export function normalizeChannels(
+  type: NotificationType,
+  channels: NotificationChannel[],
+): NotificationChannel[] {
+  const forced = NOTIFICATION_META[type].forced ?? []
+  const set = new Set<NotificationChannel>([...channels, ...forced])
+  // Keep the canonical order so stored arrays compare equal.
+  return NOTIFICATION_CHANNELS.filter(
+    (c) => set.has(c) && isChannelAllowed(type, c),
+  )
+}
+
 export function isForced(
   type: NotificationType,
   channel: NotificationChannel,
@@ -350,5 +512,29 @@ export function isForced(
   return (NOTIFICATION_META[type].forced ?? []).includes(channel)
 }
 
-
 export type NotificationPrefs = Record<NotificationType, NotificationChannel[]>
+
+export function defaultPrefs(): NotificationPrefs {
+  return Object.fromEntries(
+    NOTIFICATION_TYPES.map((t) => [t, defaultChannelsFor(t)]),
+  ) as NotificationPrefs
+}
+
+// ---- The notification itself ----------------------------------------------
+
+export type Notification = {
+  id: string
+  type: NotificationType
+  title: string
+  body: string
+  url: string | null
+  image: string | null
+  readAt: string | null
+  createdAt: string
+  /**
+   * Already shown as a system notification somewhere (a browser push, Kryoto
+   * Desktop or Mobile): the other devices leave it in the list and stay quiet.
+   */
+  shown?: boolean
+}
+

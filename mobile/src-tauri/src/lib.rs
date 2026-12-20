@@ -1,4 +1,5 @@
-//! Kryoto Mobile's native side: one command, `net_request`, and the opener.
+//! Kryoto Mobile's native side: `net_request`, `net_upload` (a file to the
+//! storage address kryo.to hands out) and the opener.
 //!
 //! Why the web layer does not just `fetch`: kryo.to's account routes
 //! (`/api/account/*`, `/api/desktop/*`, `/api/auth/*`) allow cross-origin calls
@@ -33,6 +34,28 @@ pub struct NetResponse {
 #[cfg(debug_assertions)]
 const DEV_API: Option<&str> = option_env!("KRYO_DEV_API");
 
+/// Kryoto Mobile Preview (built with KRYOTO_CHANNEL=preview; kryo.to docs/preview.md)
+/// talks to the Kryoto Preview instead of kryo.to.
+const SITE_HOST: &str = match option_env!("KRYOTO_CHANNEL") {
+    Some(c) if same(c, "preview") => "preview.kryo.to",
+    _ => "kryo.to",
+};
+
+const fn same(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
 /// kryo.to over https, or a PC's Kryoto server on a private IPv4 address.
 fn allowed(url: &Url) -> bool {
     let plain = url.username().is_empty() && url.password().is_none();
@@ -43,26 +66,35 @@ fn allowed(url: &Url) -> bool {
         }
     }
     match url.scheme() {
-        "https" => plain && url.host_str() == Some("kryo.to") && url.port().is_none(),
-        "http" => plain && matches!(url.host(), Some(Host::Ipv4(ip)) if ip.is_private()) && url.path().starts_with("/v1/"),
+        "https" => plain && url.host_str() == Some(SITE_HOST) && url.port().is_none(),
+        "http" => {
+            plain
+                && matches!(url.host(), Some(Host::Ipv4(ip)) if ip.is_private())
+                && url.path().starts_with("/v1/")
+        }
         _ => false,
     }
 }
 
 #[tauri::command]
 async fn net_request(req: NetRequest) -> Result<NetResponse, String> {
-    let url = Url::parse(&req.url).ok().filter(allowed).ok_or("Blocked address.")?;
+    let url = Url::parse(&req.url)
+        .ok()
+        .filter(allowed)
+        .ok_or("Blocked address.")?;
     let host = url.host_str().unwrap_or_default().to_string();
     let method = match req.method.to_ascii_uppercase().as_str() {
         "GET" => reqwest::Method::GET,
         "POST" => reqwest::Method::POST,
         "PUT" => reqwest::Method::PUT,
-        "DELETE" => reqwest::Method::DELETE,
         "PATCH" => reqwest::Method::PATCH,
+        "DELETE" => reqwest::Method::DELETE,
         _ => return Err("Blocked address.".into()),
     };
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_millis(req.timeout_ms.unwrap_or(15_000).clamp(500, 30_000)))
+        .timeout(Duration::from_millis(
+            req.timeout_ms.unwrap_or(15_000).clamp(500, 30_000),
+        ))
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| e.to_string())?;
@@ -79,50 +111,53 @@ async fn net_request(req: NetRequest) -> Result<NetResponse, String> {
     Ok(NetResponse { status, body })
 }
 
-#[derive(Deserialize)]
-pub struct UploadRequest {
-    url: String,
-    #[serde(rename = "contentType")]
-    content_type: String,
-    #[serde(rename = "dataBase64")]
-    data_base64: String,
-}
-
+/// The most one upload carries: a profile picture or banner (kryo.to
+/// /api/account/media), a donation screenshot, or a Preview report's file.
 const UPLOAD_MAX: usize = 12 * 1024 * 1024;
 
-/// The presigned Backblaze B2 address kryo.to hands out for a profile image: https, no credentials or port, under backblazeb2.com.
+/// The presigned storage address kryo.to hands out for an upload: https on
+/// Backblaze B2, with no credentials, no port and a real path.
 fn upload_allowed(url: &Url) -> bool {
     url.scheme() == "https"
         && url.username().is_empty()
         && url.password().is_none()
         && url.port().is_none()
-        && url.host_str().is_some_and(|h| h.ends_with(".backblazeb2.com"))
+        && url
+            .host_str()
+            .is_some_and(|h| h.ends_with(".backblazeb2.com"))
         && url.path().len() > 1
 }
 
-/// PUTs one picked image to the presigned storage address; resolves the HTTP status.
+/// Something to send, and no more than `UPLOAD_MAX`.
+fn upload_size_ok(len: usize) -> bool {
+    len > 0 && len <= UPLOAD_MAX
+}
+
+/// A file to the upload address kryo.to handed out for it (a presigned PUT on
+/// the storage bucket: /api/account/media, /api/preview/reports/attachments).
+/// Only there, only a PUT, never a redirect, at most 12 MB.
 #[tauri::command]
-async fn net_upload(req: UploadRequest) -> Result<u16, String> {
-    use base64::Engine;
-    let url = Url::parse(&req.url).ok().filter(upload_allowed).ok_or("Blocked address.")?;
-    let host = url.host_str().unwrap_or_default().to_string();
-    let data = base64::engine::general_purpose::STANDARD.decode(req.data_base64.as_bytes()).map_err(|_| "The file could not be read.".to_string())?;
-    if data.len() > UPLOAD_MAX {
-        return Err("File is too large.".into());
+async fn net_upload(url: String, content_type: String, body: Vec<u8>) -> Result<u16, String> {
+    let url = Url::parse(&url)
+        .ok()
+        .filter(upload_allowed)
+        .ok_or("Blocked address.")?;
+    if !upload_size_ok(body.len()) {
+        return Err("Files from the phone go up to 12 MB.".into());
     }
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(60))
+        .timeout(Duration::from_secs(120))
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|e| e.to_string())?;
-    let response = client
+    let res = client
         .put(url)
-        .header("content-type", req.content_type.as_str())
-        .body(data)
+        .header("content-type", content_type)
+        .body(body)
         .send()
         .await
-        .map_err(|e| unreachable(&host, &e))?;
-    Ok(response.status().as_u16())
+        .map_err(|_| "The upload did not go through. Check your connection.".to_string())?;
+    Ok(res.status().as_u16())
 }
 
 /// A failed request in words a player can act on, not the HTTP library's.
@@ -158,7 +193,11 @@ pub fn run() {
     #[cfg(any(target_os = "android", target_os = "ios"))]
     let builder = builder.plugin(tauri_plugin_barcode_scanner::init());
     builder
-        .invoke_handler(tauri::generate_handler![net_request, net_upload, platform::mobile_action])
+        .invoke_handler(tauri::generate_handler![
+            net_request,
+            net_upload,
+            platform::mobile_action
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Kryoto Mobile");
 }
@@ -197,12 +236,23 @@ mod tests {
     #[test]
     fn uploads_only_to_backblaze_over_https() {
         let up = |u: &str| Url::parse(u).is_ok_and(|u| upload_allowed(&u));
-        assert!(up("https://s3.us-west-004.backblazeb2.com/bucket/key?X-Amz-Signature=x"));
+        assert!(up(
+            "https://s3.us-west-004.backblazeb2.com/bucket/key?X-Amz-Signature=x"
+        ));
         assert!(!up("http://s3.us-west-004.backblazeb2.com/bucket/key"));
         assert!(!up("https://backblazeb2.com.evil.com/x"));
         assert!(!up("https://evil.com@s3.us-west-004.backblazeb2.com/x"));
+        assert!(!up("https://user:pw@s3.us-west-004.backblazeb2.com/x"));
         assert!(!up("https://s3.us-west-004.backblazeb2.com:8443/x"));
         assert!(!up("https://kryo.to/x"));
         assert!(!up("https://s3.us-west-004.backblazeb2.com/"));
+    }
+
+    #[test]
+    fn uploads_stop_at_twelve_megabytes() {
+        assert!(!upload_size_ok(0));
+        assert!(upload_size_ok(1));
+        assert!(upload_size_ok(12 * 1024 * 1024));
+        assert!(!upload_size_ok(12 * 1024 * 1024 + 1));
     }
 }

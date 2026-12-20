@@ -12,6 +12,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** The server's answer, when it sent one. */
+    public data?: unknown,
   ) {
     super(message)
   }
@@ -31,6 +33,9 @@ function hostOf(url: string): string {
 export async function request<T = Record<string, unknown>>(url: string, { method = 'GET', token, body, timeoutMs = 15_000 }: Options = {}): Promise<{ status: number; json: T }> {
   const headers: [string, string][] = []
   if (token) headers.push(['authorization', `Bearer ${token}`])
+  // So kryo.to can tell the PC a phone is connected through it (Desktop's Settings > Devices).
+  // The app only: a browser preview would turn it into a preflight request.
+  if (isTauri()) headers.push(['x-kryoto-client', 'mobile'])
   if (body !== undefined) headers.push(['content-type', 'application/json'])
   const payload = body === undefined ? null : JSON.stringify(body)
 
@@ -58,16 +63,31 @@ export async function request<T = Record<string, unknown>>(url: string, { method
   } catch {
     json = {}
   }
-  if (status < 200 || status >= 300) {
-    const error =
-      json && typeof json === 'object'
-        ? 'message' in json && typeof json.message === 'string' && json.message
-          ? json.message
-          : 'error' in json && typeof json.error === 'string' && json.error
-            ? json.error
-            : null
-        : null
-    throw new ApiError(error ?? `${hostOf(url)} answered ${status}.`, status)
-  }
+  if (status < 200 || status >= 300) throw new ApiError(serverSentence(json) ?? `${hostOf(url)} answered ${status}.`, status, json)
   return { status, json: json as T }
+}
+
+/**
+ * What the server said went wrong, in its own words: kryo.to answers a
+ * sentence for people in `message` on some routes and in `error` on most
+ * (where `message` is there, `error` is often a code like `invalid_type`).
+ */
+export function serverSentence(json: unknown): string | null {
+  if (!json || typeof json !== 'object') return null
+  const { message, error } = json as { message?: unknown; error?: unknown }
+  if (typeof message === 'string' && message) return message
+  if (typeof error === 'string' && error) return error
+  return null
+}
+
+/**
+ * A file to the storage address kryo.to handed out for it (a presigned PUT).
+ * In the app through the native `net_upload`, which only sends to that
+ * storage; in a browser preview through `fetch`. Resolves the HTTP status.
+ */
+export async function putUpload(url: string, blob: Blob): Promise<number> {
+  const contentType = blob.type || 'application/octet-stream'
+  if (!isTauri()) return (await fetch(url, { method: 'PUT', headers: { 'content-type': contentType }, body: blob })).status
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  return invoke<number>('net_upload', { url, contentType, body: Array.from(bytes) })
 }

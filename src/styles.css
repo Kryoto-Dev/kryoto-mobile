@@ -128,6 +128,8 @@
   html, body, #root { height: 100%; overflow: hidden; }
   body {
     margin: 0;
+    /* A long word or address breaks at the edge of its box, in every list and notice. */
+    overflow-wrap: break-word;
     background: var(--background);
     color: var(--foreground);
     font-family: var(--kryo-text);
@@ -190,6 +192,19 @@
 @keyframes kryo-blink { 50% { opacity: 0; } }
 .kryo-in { animation: kryo-in var(--kryo-dur-base) var(--kryo-ease-out) both; }
 .kryo-pop { animation: kryo-pop var(--kryo-dur-base) var(--kryo-ease-out) both; }
+/* A setting a toast was sent to (mobile/settings-links.ts): a ring in the
+   accent for a moment, as on kryo.to and in Kryoto Desktop. */
+.kryo-deep-link-target { animation: kryo-deep-link-flash 2000ms ease-out; }
+@keyframes kryo-deep-link-flash {
+  0%, 70% {
+    box-shadow: 0 0 0 2px var(--primary), 0 0 0 6px color-mix(in oklch, var(--primary) 25%, transparent);
+  }
+  100% { box-shadow: 0 0 0 2px transparent, 0 0 0 6px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kryo-deep-link-target { animation: none; box-shadow: 0 0 0 2px var(--primary); }
+}
+html[data-motion='reduced'] .kryo-deep-link-target { animation: none; box-shadow: 0 0 0 2px var(--primary); }
 .kryo-fade { animation: kryo-fade var(--kryo-dur-fast) ease both; }
 /* Kryoto Mobile: a tab or page arriving slides a little in from --kryo-slide, fading up. */
 @keyframes kryo-slide { from { opacity: 0; transform: translateX(var(--kryo-slide, 24px)); } to { opacity: 1; transform: none; } }
@@ -224,10 +239,11 @@
   vertical-align: middle;
 }
 .kryo-matrix > i {
-  border-radius: 20%;
+  border-radius: var(--kryo-m-r, 20%);
   background: currentColor;
   opacity: var(--o, 0.14);
 }
+
 
 /* orbit: a head and a two-step tail, one ring cell per 110ms. */
 @keyframes kryo-m-orbit {
@@ -777,3 +793,50 @@ html.kryo-pad .kryo-bp-tile:focus {
   border: 1px solid var(--primary);
   pointer-events: none;
 }
+
+/* The pixel badges (kryo.to components/pixel-badges.tsx, copied here). The team gem's glint
+   crosses it one diagonal of cells at a time, then rests; the verified
+   shield's check draws in cell by cell once. Stepped, so it moves in cells
+   like the rest of Kryoto's motion. With reduced motion there is no motion
+   at all and the still picture is the finished one. */
+.kryo-px svg {
+  overflow: visible;
+}
+.kryo-px-glint {
+  opacity: 0;
+  animation: kryo-px-glint 5.5s steps(1, end) infinite;
+  animation-delay: calc(var(--d) * 70ms + 1.4s);
+}
+@keyframes kryo-px-glint {
+  0% { opacity: 0.85; }
+  2.5% { opacity: 0; }
+  100% { opacity: 0; }
+}
+.kryo-px-draw {
+  animation: kryo-px-draw 70ms steps(1, end) backwards;
+  animation-delay: calc(var(--i) * 75ms + 200ms);
+}
+@keyframes kryo-px-draw {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* The staff chip: square with its corner cell cut away, like a sprite's
+   frame, over a two-pixel dither of its own colour. Its own shape on
+   purpose, whatever corners the reader picked: it is Kryoto's badge. */
+/* Doubled to outrank .kryo-pill, which is unlayered and !important too. */
+.kryo-staff-chip.kryo-staff-chip {
+  border-radius: 0 !important;
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px);
+  background-image: repeating-conic-gradient(color-mix(in oklab, currentColor 9%, transparent) 0 25%, transparent 0 50%);
+  background-size: 4px 4px;
+}
+[data-motion='reduced'] .kryo-px *,
+[data-motion='reduced'] .kryo-px *::before {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kryo-px * {
+    animation: none !important;
+  }
+}
+

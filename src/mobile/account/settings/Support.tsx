@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Check as CheckIcon, Heart, Trophy, Upload, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { AlertTriangle, Check as CheckIcon, Heart, ImageOff, Trophy, Upload, X } from '@/ui/pixel-icons'
+import { Pic } from '@/mobile/parts'
 import { Busy, Button, Caption, Check, Dropdown, IconButton, Segmented } from '@/ui'
 import { API, type Me } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
-import { acct } from '@/mobile/account/api'
-import { uploadImage } from '@/mobile/account/media'
-import { FieldRow, LinkOut, Panel, Status, TextArea, TextField } from '@/mobile/account/forms'
+import { acct, DISCORD_INVITE_URL } from '@/mobile/account/api'
+import { pickImage, uploadImage } from '@/mobile/account/media'
+import { FieldRow, LinkOut, Panel, RichField, Status, TextField } from '@/mobile/account/forms'
 
 /** The Support tab: donation claims and the donor board, and the achievements saved to the account. */
 export function SupportTab() {
@@ -51,13 +52,13 @@ type DonationClaim = {
 
 type DonationsData = { claims?: DonationClaim[] }
 
-// lib/community-links.ts
-const DISCORD_INVITE_URL = 'https://discord.gg/Q2S8hRzrep'
 
 /** lib/snowflake.ts formatKryoId */
 const formatKryoId = (id: string) => id.replace(/\B(?=(\d{4})+(?!\d))/g, ' ')
 
 const MAX_PROOF_BYTES = 8 * 1024 * 1024
+/** The note's limit in kryo.to's own claim form (components/donation-claim-form.tsx). */
+const MESSAGE_MAX = 1000
 
 function DonationsPanel({ me }: { me: Me & { discordName?: string | null } }) {
   const { token, toast, fail } = useApp()
@@ -112,14 +113,14 @@ function DonationsPanel({ me }: { me: Me & { discordName?: string | null } }) {
   }
 
   return (
-    <Panel title="Donations">
+    <Panel title="Claim a donation">
       <div className="kryo-radius flex items-center gap-3 border border-primary/40 bg-primary/5 p-3">
         <Heart className="size-4 shrink-0 text-primary" aria-hidden />
         <span className="text-xs leading-relaxed text-muted-foreground">
           <span className="font-bold text-foreground">Your perks</span>: what your rank unlocks, where each is set, and the Sponsor priority queue.
         </span>
       </div>
-      <LinkOut label="Open your perks on kryo.to" url={`${API}/perks`} />
+      <LinkOut label="Your Kryos and perks on kryo.to" url={`${API}/perks`} />
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Claim a crypto or Ko-fi donation for K// ID <span className="text-foreground">{me.id ? formatKryoId(me.id) : me.username}</span> with a reference or screenshot.
@@ -238,6 +239,7 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
   const [method, setMethod] = useState<DonationMethod>('crypto')
   const [chain, setChain] = useState<DonationChain>('monero')
   const [reference, setReference] = useState('')
+  const [txKey, setTxKey] = useState('')
   const [amountText, setAmountText] = useState('')
   const [proofUrl, setProofUrl] = useState('')
   const [pasteLink, setPasteLink] = useState(false)
@@ -247,7 +249,6 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
   const [optOut, setOptOut] = useState(false)
   const [showAmount, setShowAmount] = useState(false)
   const [status, setStatus] = useState<{ msg: string; ok: boolean } | null>(null)
-  const file = useRef<HTMLInputElement>(null)
 
   const upload = async (picked: File) => {
     if (!token) return
@@ -266,9 +267,11 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
     }
   }
 
-  const clearProof = () => {
-    setProofUrl('')
-    if (file.current) file.current.value = ''
+  const clearProof = () => setProofUrl('')
+
+  const choose = async () => {
+    const picked = await pickImage().catch(() => null)
+    if (picked) await upload(picked)
   }
 
   const submit = async () => {
@@ -281,6 +284,7 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
           method,
           chain: method === 'crypto' ? chain : undefined,
           reference,
+          txKey: method === 'crypto' && chain === 'monero' ? txKey : undefined,
           amountText,
           proofUrl,
           message,
@@ -293,6 +297,7 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
         return
       }
       setReference('')
+      setTxKey('')
       clearProof()
       setMessage('')
       const note = data.claim.status === 'approved' ? 'Found it. It is on your account now.' : 'Sent. Staff check it, usually within a day, and you get a notification.'
@@ -332,6 +337,11 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
           <FieldRow label="Transaction ID" hint="What your wallet shows">
             <TextField value={reference} onChange={setReference} placeholder="tx hash" label="Transaction ID" />
           </FieldRow>
+          {chain === 'monero' ? (
+            <FieldRow label="Transaction key" hint="Credits it at once, no screenshot needed">
+              <TextField value={txKey} onChange={setTxKey} placeholder="Optional: the Transaction Key your wallet shows for this payment" label="Transaction key" />
+            </FieldRow>
+          ) : null}
         </>
       ) : (
         <FieldRow label="Ko-fi transaction ID" hint="From the receipt Ko-fi emailed you">
@@ -344,21 +354,11 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
       </FieldRow>
 
       <FieldRow label="Proof" hint={method === 'crypto' ? 'A screenshot of the sent transaction' : 'Optional with a transaction ID'}>
-        <input
-          ref={file}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/avif"
-          className="hidden"
-          onChange={(e) => {
-            const picked = e.target.files?.[0]
-            if (picked) void upload(picked)
-          }}
-        />
         {pasteLink ? (
           <TextField value={proofUrl} onChange={setProofUrl} placeholder="https://..." type="url" inputMode="url" label="Link to your proof" />
         ) : proofUrl ? (
           <div className="kryo-radius flex items-center gap-3 border border-border bg-card p-2">
-            <img src={proofUrl} alt="Your proof" className="kryo-radius size-12 border border-border object-cover" />
+            <Pic src={proofUrl} alt="Your proof" cells={false} className="kryo-radius size-12 shrink-0 border border-border" imgClassName="kryo-radius size-12 border border-border object-cover" fallback={<ImageOff className="size-4" aria-label="Did not load" />} />
             <span className="min-w-0 grow truncate text-xs text-foreground">Screenshot attached</span>
             <IconButton label="Remove the screenshot" onClick={clearProof}>
               <X aria-hidden className="size-4" />
@@ -368,7 +368,7 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
           <button
             type="button"
             disabled={uploading}
-            onClick={() => file.current?.click()}
+            onClick={() => void choose()}
             className="kryo-radius flex w-full items-center justify-center gap-2 border border-dashed border-border bg-secondary/20 p-4 text-xs text-muted-foreground"
           >
             {uploading ? <Busy className="size-4" /> : <Upload aria-hidden className="size-4" />}
@@ -381,7 +381,7 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
       </FieldRow>
 
       <FieldRow label="Anything else" hint="Optional">
-        <TextArea rows={2} value={message} onChange={setMessage} placeholder="A note for staff" />
+        <RichField rows={2} value={message} onChange={setMessage} max={MESSAGE_MAX} placeholder="A note for staff" label="A note for staff" />
       </FieldRow>
 
       {credited ? null : (
@@ -464,7 +464,7 @@ function AchievementsPanel() {
 
       {loading ? (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Busy className="size-3.5" /> Loading…
+          <Busy className="size-3.5" /> Loading...
         </p>
       ) : games.length ? (
         <>
@@ -473,7 +473,7 @@ function AchievementsPanel() {
               {total} achievement{total === 1 ? '' : 's'} in {games.length} game{games.length === 1 ? '' : 's'}
             </span>
             <Button variant="danger" size="sm" disabled={busy !== null} onClick={() => (confirmAll ? void remove(null) : setConfirmAll(true))} onBlur={() => setConfirmAll(false)}>
-              {busy === 'all' ? '…' : confirmAll ? 'Press again to remove all' : 'Remove all'}
+              {busy === 'all' ? '...' : confirmAll ? 'Press again to remove all' : 'Remove all'}
             </Button>
           </div>
           <ul className="kryo-radius divide-y divide-border overflow-hidden border border-border">
@@ -496,7 +496,7 @@ function AchievementsPanel() {
                   </div>
                 </div>
                 <Button size="sm" variant="danger" disabled={busy !== null} aria-label={`Remove ${g.title}'s saved achievements`} onClick={() => void remove(g.appid)}>
-                  {busy === g.appid ? '…' : 'Remove'}
+                  {busy === g.appid ? '...' : 'Remove'}
                 </Button>
               </li>
             ))}

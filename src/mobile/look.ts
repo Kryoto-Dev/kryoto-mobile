@@ -1,5 +1,6 @@
 import { setLightBars } from '@/mobile/bars'
 import type { PhoneLook } from '@/mobile/types'
+import { followPc } from '@/mobile/design'
 
 /**
  * Stamp the PC's look on <html>, as Kryoto Desktop does for its own window
@@ -20,4 +21,7 @@ export function applyLook(look: PhoneLook) {
   else delete html.dataset.season
   if (look.font === 'mono') html.dataset.font = 'mono'
   else delete html.dataset.font
+  // The design, its options and Classic's icons: the account's or this
+  // phone's own choice wins over the PC's (design.tsx).
+  followPc(look)
 }

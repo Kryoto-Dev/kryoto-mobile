@@ -12,6 +12,8 @@ export type KryoNotification = {
   image: string | null
   readAt: string | null
   createdAt: string
+  /** Already shown as a system notification on another device (kryo.to). */
+  shown?: boolean
 }
 
 export type Inbox = { unreadCount: number; notifications: KryoNotification[] }
@@ -47,7 +49,7 @@ const PREVIEW_INBOX: Inbox = {
  */
 export function useInbox() {
   const [inbox, setInbox] = useState<Inbox>(isTauri() ? { unreadCount: 0, notifications: [] } : PREVIEW_INBOX)
-  const [news, setNews] = useState<News | null>(isTauri() ? null : { version: '0.4.1', date: null })
+  const [news, setNews] = useState<News | null>(isTauri() ? null : { version: '0.17.0', date: null })
   useEffect(() => {
     const stops: Array<() => void> = []
     let cancelled = false
@@ -57,7 +59,11 @@ export function useInbox() {
     void on<Inbox>('inbox-state', (i) => {
       const list = i.notifications ?? []
       if (seen) {
-        for (const n of list) if (!n.readAt && !seen.has(n.id)) void notify(n.title, n.body)
+        // Only what no other device showed already (a browser push, the
+        // phone); and tell kryo.to, so those skip what is shown here.
+        const fresh = list.filter((n) => !n.readAt && !n.shown && !seen!.has(n.id))
+        for (const n of fresh) void notify(n.title, n.body)
+        if (fresh.length && isTauri()) void call('store_notifications_shown', { ids: fresh.map((n) => n.id) }).catch(() => {})
       }
       seen = new Set([...(seen ?? []), ...list.map((n) => n.id)])
       setInbox({ unreadCount: i.unreadCount ?? 0, notifications: list })
@@ -77,5 +83,15 @@ export function useInbox() {
     setInbox((i) => ({ unreadCount: 0, notifications: i.notifications.map((n) => (n.readAt ? n : { ...n, readAt: now })) }))
     void call('store_mark_read').catch((e) => (isExpectedReportError(e) ? undefined : logError('inbox', e)))
   }, [])
-  return { inbox, news, markAllRead }
+  // One notification opened from the bell is read too (KB-0291).
+  const markRead = useCallback((id: string) => {
+    const now = new Date().toISOString()
+    setInbox((i) => ({
+      unreadCount: i.notifications.some((n) => n.id === id && !n.readAt) ? Math.max(0, i.unreadCount - 1) : i.unreadCount,
+      notifications: i.notifications.map((n) => (n.id === id && !n.readAt ? { ...n, readAt: now } : n)),
+    }))
+    if (!isTauri()) return
+    void call('store_mark_read', { ids: [id] }).catch((e) => (isExpectedReportError(e) ? undefined : logError('inbox', e)))
+  }, [])
+  return { inbox, news, markAllRead, markRead }
 }

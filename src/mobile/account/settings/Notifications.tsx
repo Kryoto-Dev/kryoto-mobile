@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BellRing, ChevronRight, Lock } from 'lucide-react'
+import { BellRing, Lock } from '@/ui/pixel-icons'
 import { Busy, Button, Modal } from '@/ui'
 import { cn } from '@/lib/utils'
 import { API } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
-import { Notice } from '@/mobile/parts'
-import { acct } from '@/mobile/account/api'
+import { LinkRow, Notice } from '@/mobile/parts'
+import { acct, DISCORD_INVITE_URL } from '@/mobile/account/api'
 import { LinkOut, Panel, SaveBar, Status } from '@/mobile/account/forms'
 import {
-  CHANNEL_HINT,
   CHANNEL_LABEL,
   NOTIFICATION_CHANNELS,
   NOTIFICATION_GROUPS,
@@ -21,8 +20,14 @@ import {
   type NotificationType,
 } from '@/mobile/account/settings/notification-meta'
 
-/** The Kryoto Discord server (kryo.to lib/community-links.ts DISCORD_INVITE_URL). */
-const DISCORD_INVITE_URL = 'https://discord.gg/Q2S8hRzrep'
+
+/** What each channel is, as seen from the phone. */
+const CHANNEL_HINT: Record<NotificationChannel, string> = {
+  inapp: 'The bell on kryo.to and Notifications in this app.',
+  email: 'Security alerts only. Everything else goes to the other channels.',
+  push: 'A notification from a browser you allowed on kryo.to, even with the tab closed. This phone has its own: Notifications on this phone.',
+  discord: 'A direct message from the K// Bot.',
+}
 
 type Availability = Record<NotificationChannel, boolean>
 type Loaded = { prefs: NotificationPrefs; available: Availability; emailVerified: boolean; staff?: boolean }
@@ -111,15 +116,8 @@ export function NotificationsTab() {
     }
   }
 
-  const phoneRow = (
-    <button type="button" onClick={() => push({ kind: 'notifications' })} className="kryo-radius flex items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-left text-xs text-foreground">
-      <span className="grid gap-0.5">
-        Android notifications on this phone
-        <span className="text-[11px] text-muted-foreground">Alerts and updates for this app only.</span>
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-    </button>
-  )
+  // This phone's own alerts are a setting of the app, kept with This phone in Settings.
+  const phoneRow = <LinkRow label="Notifications on this phone" hint="What Android shows from Kryoto Mobile, even with the app closed." onClick={() => push({ kind: 'settings', section: 'phone' })} />
 
   if (!data || !prefs) {
     return (

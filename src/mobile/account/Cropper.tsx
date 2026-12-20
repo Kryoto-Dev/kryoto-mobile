@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Caption } from '@/ui'
+import { Busy as Cells, Button, Caption } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
 import { AVATAR_OUTPUT_SIZE, BANNER_ASPECT, BANNER_OUTPUT_HEIGHT, BANNER_OUTPUT_WIDTH, CROP_QUALITY } from './profile-options'
 
 export type CropShape = 'circle' | 'banner'
@@ -17,6 +18,7 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
   const stage = useRef<HTMLDivElement | null>(null)
   const drag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const [src, setSrc] = useState<string | null>(null)
+  const shelf = useDesign() === 'shelf'
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [failed, setFailed] = useState(false)
   const [space, setSpace] = useState({ w: 0, h: 0 })
@@ -105,7 +107,7 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
       </div>
       <div
         ref={stage}
-        className="relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-black"
+        className="relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-black/95"
         style={{ touchAction: 'none' }}
         onPointerDown={(e) => {
           drag.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y }
@@ -133,11 +135,16 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
         ) : null}
         {image && maskW > 0 ? (
           <div
-            className={cn('pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.6)]', shape === 'circle' ? 'rounded-full' : 'rounded-md')}
+            className={cn('pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.6)]', shape === 'circle' ? 'rounded-full' : 'kryo-radius')}
             style={{ width: maskW, height: maskH }}
           />
         ) : null}
-        {!image ? <p className="absolute inset-0 grid place-items-center px-6 text-center text-xs text-muted-foreground">{failed ? 'This picture could not be opened. Pick a PNG, JPEG, WebP, GIF or AVIF.' : 'Opening the picture…'}</p> : null}
+        {!image ? (
+          <p className="absolute inset-0 grid place-content-center justify-items-center gap-2 px-6 text-center text-xs text-muted-foreground">
+            {shelf && !failed ? <Cells className="size-4" /> : null}
+            {failed ? 'This picture could not be opened. Pick a PNG, JPEG, WebP, GIF or AVIF.' : 'Opening the picture...'}
+          </p>
+        ) : null}
       </div>
       <div className="grid gap-3 border-t border-border px-4 py-3">
         <label className="flex items-center gap-3">
@@ -159,7 +166,7 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
             Cancel
           </Button>
           <Button variant="primary" onClick={apply} disabled={!image || busy}>
-            {busy ? 'Working…' : 'Use'}
+            {busy ? 'Working...' : 'Use'}
           </Button>
         </div>
       </div>

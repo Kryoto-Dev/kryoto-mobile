@@ -1,31 +1,33 @@
 import { useEffect, useState } from 'react'
-import { Bell, Download, Settings } from 'lucide-react'
-import { Button, Caption, Check } from '@/ui'
+import { Check as CheckIcon, Download, ExternalLink, Settings } from '@/ui/pixel-icons'
+import { Button, IconButton } from '@/ui'
 import { isTauri } from '@/lib/bridge'
+import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { API, openExternal } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
-import { PageHeader } from '@/mobile/parts'
+import { Busy, Note, Notice, PageHeader } from '@/mobile/parts'
 import { request } from '@/mobile/net'
-import { MOBILE_NOTIFICATIONS, mobileAction, mobileStatus, notificationGroup, notificationPrefs, saveNotificationPrefs, type MobileStatus } from '@/mobile/platform'
+import { mobileAction } from '@/mobile/platform'
+import { store } from '@/mobile/storage'
 
-type Notice = { id: string; type: string; title: string; body: string; url: string | null }
+type Item = { id: string; title: string; body: string; url: string | null; readAt: string | null }
 type Update = { available: boolean; version: string }
-const message = (e: unknown) => e instanceof Error ? e.message : String(e)
 
 export function UpdatePrompt() {
   const [update, setUpdate] = useState<Update | null>(null)
   const [busy, setBusy] = useState(false)
-  const { toast } = useApp()
+  const { toast, fail } = useApp()
   useEffect(() => {
+    // Kryoto Mobile Preview asks for newer Preview builds (MobileUpdater.kt reads the `preview` pre-release), and soon.
     if (!isTauri()) return
     let checked = 0
     let current = true
     const check = () => {
-      if (document.visibilityState !== 'visible' || Date.now() - checked < 6 * 60 * 60 * 1000) return
+      if (document.visibilityState !== 'visible' || Date.now() - checked < (IS_PREVIEW_BUILD ? 15 * 60 * 1000 : 6 * 60 * 60 * 1000)) return
       checked = Date.now()
       void mobileAction<Update>('checkUpdate').then((u) => {
-        const dismissed = Number(localStorage.getItem(`kryoto.mobile.update.${u.version}`) ?? 0)
-        if (current && u.available && Date.now() - dismissed > 24 * 60 * 60 * 1000) setUpdate(u)
+        // Later holds a day, and only for that build: a newer Preview build asks at once.
+        if (current && u.available && Date.now() - store.updateLater(u.version) > 24 * 60 * 60 * 1000) setUpdate(u)
       }).catch(() => {})
     }
     check()
@@ -35,81 +37,93 @@ export function UpdatePrompt() {
   if (!update) return null
   return <aside role="status" className="kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+6rem)] z-50 grid gap-2 border border-primary bg-card p-4 shadow-xl">
     <p className="text-xs font-bold">Kryoto Mobile {update.version} is ready</p>
-    <Caption>Download and install it here. Android will ask you to confirm.</Caption>
+    <Note>Download and install it here. Android will ask you to confirm.</Note>
     <div className="flex gap-2">
       <Button variant="primary" disabled={busy} onClick={() => {
         setBusy(true)
-        void mobileAction('installUpdate').catch((e: unknown) => toast(message(e))).finally(() => setBusy(false))
+        void mobileAction('installUpdate').catch((e: unknown) => toast(fail(e))).finally(() => setBusy(false))
       }}><Download className="size-3" />{busy ? 'Preparing update...' : 'Install update'}</Button>
-      <Button disabled={busy} onClick={() => { localStorage.setItem(`kryoto.mobile.update.${update.version}`, String(Date.now())); setUpdate(null) }}>Later</Button>
+      <Button disabled={busy} onClick={() => { store.setUpdateLater(update.version); setUpdate(null) }}>Later</Button>
     </div>
   </aside>
 }
 
-/** Only settings for this Android app. They do not alter website delivery. */
+/** A notification's own page in the app when it has one here: a game's page. */
+function inAppPage(url: string | null): string | null {
+  const m = url ? /^\/game\/([a-z0-9-]{1,120})(?:[?#].*)?$/.exec(url) : null
+  return m ? m[1]! : null
+}
+
+/**
+ * A notification about one of the account's requests (`/requests#r-<slug>`,
+ * `/requests?r=<slug>`, an old `/requests/<slug>`): Your requests, here.
+ */
+function requestPage(url: string | null): { pick?: string } | null {
+  if (!url || !/^\/requests(?:[/?#]|$)/.test(url)) return null
+  const pick = (/^\/requests\/([a-z0-9][a-z0-9-]*)(?:[?#]|$)/i.exec(url) ?? /[?&]r=([a-z0-9][a-z0-9-]*)/i.exec(url) ?? /#r-([a-z0-9][a-z0-9-]*)$/i.exec(url))?.[1]
+  return pick && pick !== 'new' ? { pick } : {}
+}
+
+/** What is new on the account. The phone's own alerts and kryo.to's channels are in Settings. */
 export function NotificationsPage() {
-  const { back, token, toast, fail } = useApp()
-  const [prefs, setPrefs] = useState(notificationPrefs)
-  const [status, setStatus] = useState<MobileStatus | null>(null)
-  const [items, setItems] = useState<Notice[]>([])
+  const { back, push, token, toast, fail, setUnread } = useApp()
+  const [items, setItems] = useState<Item[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [updating, setUpdating] = useState(false)
-  useEffect(() => {
-    const refresh = () => { if (isTauri()) void mobileStatus().then(setStatus).catch(() => {}) }
-    refresh()
-    window.addEventListener('focus', refresh)
-    document.addEventListener('visibilitychange', refresh)
-    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh) }
-  }, [])
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!token) { setItems([]); return }
     let current = true
-    void request<{ notifications: Notice[] }>(`${API}/api/notifications?limit=30`, { token })
-      .then(({ json }) => { if (current) setItems(json.notifications.filter((n) => notificationGroup(n.type))) })
+    setError(null)
+    void request<{ notifications: Item[]; unreadCount?: number }>(`${API}/api/notifications?limit=30`, { token })
+      .then(({ json }) => {
+        if (!current) return
+        setItems(json.notifications)
+        if (typeof json.unreadCount === 'number') setUnread(json.unreadCount)
+      })
       .catch((e: unknown) => { if (current) setError(fail(e)) })
     return () => { current = false }
-  }, [token, fail])
+  }, [token, fail, attempt, setUnread])
+  const markRead = (ids: string[] | 'all') => {
+    if (!items) return
+    const was = items
+    const now = new Date().toISOString()
+    const next = items.map((n) => (n.readAt || (ids !== 'all' && !ids.includes(n.id)) ? n : { ...n, readAt: now }))
+    setItems(next)
+    setUnread(next.filter((n) => !n.readAt).length)
+    void request<{ unreadCount?: number }>(`${API}/api/notifications`, { method: 'POST', token, body: ids === 'all' ? { all: true } : { ids } })
+      .then(({ json }) => { if (typeof json.unreadCount === 'number') setUnread(json.unreadCount) })
+      .catch((e: unknown) => {
+        setItems(was)
+        setUnread(was.filter((n) => !n.readAt).length)
+        toast(fail(e))
+      })
+  }
   return <div className="flex min-h-full flex-col">
-    <PageHeader title="Notifications & updates" onBack={back} />
-    <div className="grid gap-5 p-4">
-      <section className="m-panel grid gap-3">
-        <p className="flex items-center gap-2 text-sm font-bold"><Bell className="size-4" />On this phone</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">Choose what Kryoto Mobile sends to Android. Background checks run about every 15 minutes and may arrive later when Android saves battery. Follow active downloads keeps a download you viewed in the app up to date while you use another app.</p>
-        {isTauri() ? <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void mobileAction<MobileStatus>('enable').then(setStatus).catch((e: unknown) => toast(message(e)))}>Allow notifications</Button>
-          <Button onClick={() => void mobileAction('settings').catch((e: unknown) => toast(message(e)))}><Settings className="size-3" />Android settings</Button>
+    <PageHeader title="Notifications" onBack={back} right={<IconButton label="Notification settings" onClick={() => push({ kind: 'settings', section: 'phone' })}><Settings className="size-3.5" /></IconButton>} />
+    <div className="grid gap-3 p-4">
+      {error ? <Notice title="Could not load your notifications" body={error} retry={() => setAttempt((n) => n + 1)} /> : null}
+      {!items && !error ? <Busy /> : null}
+      {items && !items.length && !error ? <Notice title="Nothing new" body="Replies, friends, your requests and Kryoto news show up here." /> : null}
+      {items?.length ? <section className="grid gap-2">
+        {items.some((n) => !n.readAt) ? <div className="flex items-center justify-end">
+          <Button onClick={() => markRead('all')}><CheckIcon className="size-3" />Mark all read</Button>
         </div> : null}
-        {status && !status.notifications ? <Caption>Android notifications are off. Allow them above, or enable them in Android settings.</Caption> : null}
-        {MOBILE_NOTIFICATIONS.map(([key, title, hint]) => <div key={key} className="grid gap-1.5 border-t border-border pt-3">
-          <Check checked={prefs[key]} onChange={(on) => {
-            const next = { ...prefs, [key]: on }
-            setPrefs(next)
-            saveNotificationPrefs(next)
-          }} label={title} />
-          <Caption>{hint}</Caption>
-        </div>)}
-        {!token ? <Caption>Sign in for requests, community, news and account notifications. Desktop downloads also work with Wi-Fi pairing.</Caption> : null}
-      </section>
-      <section className="m-panel grid gap-3">
-        <p className="text-sm font-bold">App updates</p>
-        <Caption>Installed version {__APP_VERSION__}. Updates keep your account and PC connections.</Caption>
-        <Button disabled={updating || !isTauri()} onClick={() => {
-          setUpdating(true)
-          void mobileAction<Update>('checkUpdate').then(async (u) => {
-            if (!u.available) { toast('You have the newest version.'); return }
-            toast(`Preparing Kryoto Mobile ${u.version}...`)
-            await mobileAction('installUpdate')
-          }).catch((e: unknown) => toast(message(e))).finally(() => setUpdating(false))
-        }}><Download className="size-3" />{updating ? 'Checking / preparing update...' : 'Check for updates'}</Button>
-      </section>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-      {items.length ? <section className="grid gap-2">
-        <p className="text-sm font-bold">Recent Kryoto notifications</p>
         {items.map((n) => {
+          const slug = inAppPage(n.url)
           const url = n.url && /^\/(?!\/)/.test(n.url) ? `${API}${n.url}` : null
-          return <article key={n.id} className="kryo-radius grid gap-1 border border-border bg-card p-3">
-            {url ? <a href={url} onClick={(e) => { e.preventDefault(); void openExternal(url) }} className="text-xs font-bold underline underline-offset-2 focus-visible:outline focus-visible:outline-2">{n.title}</a> : <p className="text-xs font-bold">{n.title}</p>}
-            <Caption>{n.body}</Caption>
+          const requests = slug ? null : requestPage(n.url)
+          const openIt = () => {
+            if (!n.readAt) markRead([n.id])
+            if (slug) push({ kind: 'game', slug })
+            else if (requests) push({ kind: 'requests', ...requests })
+            else if (url) void openExternal(url)
+          }
+          return <article key={n.id} className={`kryo-radius grid gap-1 border bg-card p-3 [overflow-wrap:anywhere] ${n.readAt ? 'border-border' : 'border-primary'}`}>
+            {slug || url ? <a href={url ?? undefined} onClick={(e) => { e.preventDefault(); openIt() }} className="inline-flex items-center gap-1 text-xs font-bold underline underline-offset-2 focus-visible:outline focus-visible:outline-2">
+              {n.title}
+              {slug || requests ? null : <ExternalLink className="size-3 shrink-0 no-underline" aria-label="Opens kryo.to" />}
+            </a> : <p className="text-xs font-bold">{n.title}</p>}
+            <Note>{n.body}</Note>
           </article>
         })}
       </section> : null}

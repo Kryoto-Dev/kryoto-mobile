@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { API } from '@/mobile/auth'
+import { API, type RemoteConsent } from '@/mobile/auth'
 import { ApiError, request } from '@/mobile/net'
 import { store, type LanLink, type Links } from '@/mobile/storage'
 import type { PhoneAchievements, PhoneDownload, PhoneGame, PhoneSnapshot } from '@/mobile/types'
@@ -80,7 +80,7 @@ export type RemoteDevice = {
  */
 export const PHONE_RELAY_PROTOCOL = 3
 
-/** The first Kryoto Desktop with the phone server a phone pairs with on Wi-Fi (Settings > Phone). */
+/** The first Kryoto Desktop with the phone server a phone pairs with on Wi-Fi (Settings > Devices). */
 export const PHONE_SERVER_VERSION = '0.2.21'
 
 /** A machine kryo.to knows for this account: a Kryoto Desktop, or a Kryoto Forge. */
@@ -104,6 +104,36 @@ export class RelayUnsupported extends Error {
   }
 }
 
+/**
+ * kryo.to refused because Remote is off for the account (kryo.to
+ * lib/remote-consent.ts). Remote is opt-in: off, the phone reaches a PC only
+ * on its Wi-Fi, and nothing goes through kryo.to.
+ */
+export class RemoteOff extends Error {
+  constructor() {
+    super('Remote is off for your account. Turn it on to reach your PC away from home.')
+  }
+}
+
+export function isRemoteOff(e: unknown): boolean {
+  if (e instanceof RemoteOff) return true
+  if (!(e instanceof ApiError) || e.status !== 403) return false
+  const data = e.data
+  return !!data && typeof data === 'object' && (data as { remote?: unknown }).remote === false
+}
+
+/** Whether Remote is on for the account. A failed read is off. */
+export async function remoteConsent(token: string): Promise<RemoteConsent> {
+  const { json } = await request<{ remote?: RemoteConsent }>(`${API}/api/account/remote`, { token, timeoutMs: 5_000 })
+  return json.remote && typeof json.remote.enabled === 'boolean' ? json.remote : { enabled: false, decided: false }
+}
+
+/** Turn Remote on or off for the account: only from an explicit choice on screen. */
+export async function setRemoteConsent(token: string, enabled: boolean): Promise<RemoteConsent> {
+  const { json } = await request<{ remote?: RemoteConsent }>(`${API}/api/account/remote`, { method: 'POST', token, body: { enabled } })
+  return json.remote ?? { enabled, decided: true }
+}
+
 const relayReady = (d: RemoteDevice) => (d.protocol ?? 1) >= PHONE_RELAY_PROTOCOL
 
 /** Is `version` at least `min`? Plain x.y.z; anything unreadable counts as old. */
@@ -123,7 +153,11 @@ export function atLeast(version: string, min: string): boolean {
  */
 export async function accountMachines(token: string): Promise<AccountMachine[]> {
   const [desktops, forge] = await Promise.all([
-    request<{ devices?: RemoteDevice[] }>(`${API}/api/desktop/remote`, { token, timeoutMs: 5_000 }).then((r) => r.json.devices ?? []),
+    request<{ devices?: RemoteDevice[] }>(`${API}/api/desktop/remote`, { token, timeoutMs: 5_000 })
+      .then((r) => r.json.devices ?? [])
+      .catch((e: unknown) => {
+        throw isRemoteOff(e) ? new RemoteOff() : e
+      }),
     request<{ agents?: ForgeAgent[] }>(`${API}/api/forge/agents`, { token, timeoutMs: 5_000 })
       .then((r) => r.json.agents ?? [])
       .catch(() => [] as ForgeAgent[]),
@@ -206,7 +240,7 @@ export function parsePairingUri(text: string): { code: string; hosts: string[]; 
  */
 export async function pairFromQr(text: string, token?: string | null): Promise<Links> {
   const parsed = parsePairingUri(text)
-  if (!parsed) throw new Error("That is not a Kryoto pairing code. Scan the QR code in the PC's Settings > Phone.")
+  if (!parsed) throw new Error("That is not a Kryoto pairing code. Scan the QR code in Kryoto Desktop's Settings > Devices.")
 
   // Probe without spending the one-use code. VPNs and virtual adapters must not
   // delay the real Wi-Fi address, nor race multiple pairing POSTs against it.
@@ -245,11 +279,22 @@ export async function pairFromQr(text: string, token?: string | null): Promise<L
 
 export type LinkState = 'live' | 'offline' | 'unlinked'
 
+/** How the last answer arrived: the PC's own server on this Wi-Fi, or kryo.to. */
+export type LinkRoute = 'lan' | 'relay'
+
 export interface LibraryLink {
   snapshot: PhoneSnapshot | null
   state: LinkState
   /** When the PC last answered (or, through kryo.to, last reported), in ms. */
   lastSeen: number | null
+  /**
+   * The route the last answer came by, null before the first one. The phone
+   * falls back to kryo.to by itself when this network fails, so this is the
+   * only honest source for "connected locally / through kryo.to".
+   */
+  route: LinkRoute | null
+  /** The PC has been asked at least once: until then, no answer does not mean it is away. */
+  asked: boolean
   play(id: string): Promise<void>
   stop(id: string): Promise<void>
   /** Sends a kryo.to game's download to the PC and says so in a toast. False when it was not sent. */
@@ -295,10 +340,14 @@ export function useLibraryLink(
   onUnauthorized: () => void,
   /** The PC picked through kryo.to turned out not to support it: drop that link. */
   onRelayUnsupported: () => void,
+  /** kryo.to said Remote is off for the account: stop going through it. */
+  onRemoteOff?: () => void,
 ): LibraryLink {
   const [snapshot, setSnapshot] = useState<PhoneSnapshot | null>(() => kept(links))
   const [state, setState] = useState<LinkState>(links.lan || (links.relay && token) ? 'offline' : 'unlinked')
   const [lastSeen, setLastSeen] = useState<number | null>(null)
+  const [route, setRoute] = useState<LinkRoute | null>(null)
+  const [asked, setAsked] = useState(false)
   const [starting, setStarting] = useState<ReadonlySet<string>>(new Set())
   const via = useRef<'lan' | 'relay' | null>(null)
   const refresh = useRef<() => void>(() => {})
@@ -311,11 +360,13 @@ export function useLibraryLink(
     if (!lanLinkNow && !relayLinkNow) {
       setState('unlinked')
       setSnapshot(null)
+      setRoute(null)
       via.current = null
       return
     }
     setSnapshot((cur) => cur?.installId === (lan?.installId ?? relayId) ? cur : kept({ lan, relay: relayId ? { installId: relayId, name: '' } : undefined }))
     setStarting(new Set())
+    setAsked(false)
 
     let stopped = false
     let busy = false
@@ -327,6 +378,8 @@ export function useLibraryLink(
     let persisted = 0
     let moving = false
     let followUntil = 0
+    let relayOff = false
+    let toldForgotten = false
 
     const fetchOnce = async (): Promise<{ got: Fetched; by: 'lan' | 'relay' } | null> => {
       const now = Date.now()
@@ -340,16 +393,25 @@ export function useLibraryLink(
         } catch (e) {
           lanFails += 1
           // A phone that was removed on the PC will never come back by itself.
-          if (e instanceof ApiError && e.status === 401) toast('This PC no longer knows this phone. Pair again.')
+          // Said once: this runs on every poll.
+          if (e instanceof ApiError && e.status === 401 && !toldForgotten) {
+            toldForgotten = true
+            toast('This PC no longer knows this phone. Pair again.')
+          }
         }
       }
-      if (relayLinkNow && (!lanLinkNow || lanFails >= 1)) {
+      if (relayLinkNow && !relayOff && (!lanLinkNow || lanFails >= 1)) {
         relayMode = true
         try {
           return { got: await relayLinkNow.snapshot(), by: 'relay' }
         } catch (e) {
           // kryo.to no longer accepts this sign-in.
           if (e instanceof ApiError && e.status === 401) onUnauthorized()
+          // Remote turned off (here or on another device): no more asking kryo.to.
+          if (isRemoteOff(e)) {
+            relayOff = true
+            onRemoteOff?.()
+          }
           // Picked in an older version, which offered every PC on the account.
           if (e instanceof RelayUnsupported) {
             toast(e.message)
@@ -365,6 +427,7 @@ export function useLibraryLink(
       const found = await fetchOnce()
       if (stopped) return
       via.current = found?.by ?? (relayMode ? 'relay' : lanLinkNow ? 'lan' : 'relay')
+      setAsked(true)
       if (!found) {
         setState('offline')
         return
@@ -382,6 +445,7 @@ export function useLibraryLink(
       }
       setState(got.online ? 'live' : 'offline')
       setLastSeen(got.at)
+      setRoute(found.by)
     }
 
     const tick = async () => {
@@ -427,6 +491,14 @@ export function useLibraryLink(
     })
   }, [snapshot])
 
+  const offRef = useRef(onRemoteOff)
+  offRef.current = onRemoteOff
+  /** A refused command: Remote off means the whole app follows. */
+  const refused = useCallback((e: unknown, fallback: string) => {
+    if (isRemoteOff(e)) offRef.current?.()
+    toast(e instanceof Error ? e.message : fallback)
+  }, [toast])
+
   const active = useCallback((): Link | null => {
     if (via.current === 'relay' && token && relayId) return relayLink(token, relayId)
     if (lan) return lanLink(lan)
@@ -443,13 +515,13 @@ export function useLibraryLink(
         await link.play(id)
       } catch (e) {
         setStarting((cur) => new Set([...cur].filter((x) => x !== id)))
-        toast(e instanceof Error ? e.message : 'Could not start the game.')
+        refused(e, 'Could not start the game.')
         return
       }
       window.setTimeout(() => setStarting((cur) => new Set([...cur].filter((x) => x !== id))), wait)
       refresh.current()
     },
-    [active, toast],
+    [active, toast, refused],
   )
 
   const stop = useCallback(
@@ -457,18 +529,18 @@ export function useLibraryLink(
       try {
         await active()?.stop(id)
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'Could not stop the game.')
+        refused(e, 'Could not stop the game.')
       }
       refresh.current()
     },
-    [active, toast],
+    [active, toast, refused],
   )
 
   const download = useCallback(
     async (slug: string) => {
       const link = active()
       if (!link) {
-        toast('Connect your PC first. Open the Library tab.')
+        toast('Connect your PC first: Library, then Scan QR code.')
         return false
       }
       try {
@@ -486,13 +558,13 @@ export function useLibraryLink(
         }
         await link.download(slug, token)
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'Could not send the download.')
+        refused(e, 'Could not send the download.')
         return false
       }
       toast('Download sent to computer.')
       return true
     },
-    [active, toast],
+    [active, toast, refused],
   )
 
   const control = useCallback(
@@ -502,7 +574,7 @@ export function useLibraryLink(
       try {
         await link.control(id, action)
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'The PC did not accept that.')
+        refused(e, 'The PC did not accept that.')
         refresh.current()
         return false
       }
@@ -511,7 +583,7 @@ export function useLibraryLink(
       refresh.current()
       return true
     },
-    [active, toast],
+    [active, toast, refused],
   )
 
   const removeGame = useCallback(
@@ -525,13 +597,13 @@ export function useLibraryLink(
         else if (deleteFiles) toast(`Removed ${game.title} from the library. Its files are outside Kryoto's folders, so they were left.`)
         else toast(`Removed ${game.title} from the library.`)
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'The PC did not accept that.')
+        refused(e, 'The PC did not accept that.')
         return false
       }
       refresh.current()
       return true
     },
-    [active, toast],
+    [active, toast, refused],
   )
 
   const achievements = useCallback(
@@ -548,5 +620,5 @@ export function useLibraryLink(
     [active, toast],
   )
 
-  return { snapshot, state, lastSeen, play, stop, download, control, removeGame, achievements, starting }
+  return { snapshot, state, lastSeen, route, asked, play, stop, download, control, removeGame, achievements, starting }
 }

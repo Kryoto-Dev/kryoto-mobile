@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
-import { Pause, Play, RotateCw, Square, Trash2, X } from 'lucide-react'
+import { Pause, Play, RotateCw, Trash2, X } from '@/ui/pixel-icons'
 import { AsciiBar, Button, Caption } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useDesign } from '@/lib/design'
+import { Art } from '@/library/Art'
+import { NameProgress } from '@/ui/NameProgress'
 import { formatBytes, formatLeft } from '@/lib/downloads'
 import { useApp } from '@/mobile/context'
 import type { DownloadAction } from '@/mobile/link'
-import { Notice, Poster, Sheet, SheetRow } from '@/mobile/parts'
+import { Note, Notice, PlayButton, Poster, Sheet, SheetRow } from '@/mobile/parts'
 import type { DownloadStatus, PhoneDownload } from '@/mobile/types'
 import { useLiveReceived } from '@/mobile/live-progress'
 
@@ -57,18 +60,38 @@ function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, 
   const line = detail(d, live)
   const note = d.status === 'failed' ? d.error : d.notice
   const off = offline || pending
+  // The new design draws the real progress into the game itself, as Desktop's
+  // Downloads do: the cover thaws out of Permafrost's ice and the name fills in
+  // with it, moving only while the PC is working on it (and this app is on
+  // screen: the frost's clock stops when it is hidden). Classic keeps its bar.
+  const shelf = useDesign() === 'shelf'
+  const underway = WORKING.has(d.status) || d.status === 'paused' || d.status === 'queued'
+  const moving = !offline && WORKING.has(d.status)
+  const thaw = underway && fraction !== null ? fraction : undefined
   return (
-    <li className="kryo-radius grid gap-2.5 border border-border bg-card p-3">
+    <li className="m-download kryo-radius grid gap-2.5 border border-border bg-card p-3">
       <div className="flex gap-3">
-        {d.cover !== undefined ? <Poster src={d.cover} title={d.title} nsfw={d.nsfw} ratio="aspect-video" className="w-20 shrink-0 self-start" /> : null}
+        {d.cover !== undefined ? (
+          shelf ? (
+            <span className="m-download__art kryo-radius relative aspect-video w-20 shrink-0 self-start overflow-hidden">
+              <Art src={d.cover} title={d.title} adult={!!d.nsfw} where="downloads" thaw={thaw} thawing={moving} className="block size-full object-cover" />
+            </span>
+          ) : (
+            <Poster src={d.cover} title={d.title} nsfw={d.nsfw} ratio="aspect-video" className="w-20 shrink-0 self-start" />
+          )
+        ) : null}
         <div className="grid min-w-0 grow content-start gap-0.5">
-          <span className="truncate text-xs font-bold text-foreground">{d.title}</span>
+          {shelf && thaw !== undefined ? (
+            <NameProgress name={d.title} progress={thaw} moving={moving} maxChars={28} className="text-sm font-semibold text-foreground" />
+          ) : (
+            <span className="truncate text-xs font-bold text-foreground">{d.title}</span>
+          )}
           <span className={cn('text-[10px] uppercase tracking-wider', d.status === 'failed' ? 'text-destructive' : WORKING.has(d.status) ? 'm-working text-primary' : 'text-muted-foreground')}>{LABEL[d.status]}</span>
           {line ? <Caption className="normal-case tracking-normal">{line}</Caption> : null}
         </div>
       </div>
       {WORKING.has(d.status) || d.status === 'paused' || d.status === 'queued' ? <AsciiBar fraction={d.status === 'queued' ? 0 : fraction} cells={26} showPct={fraction !== null} className={d.status === 'paused' ? 'text-muted-foreground' : 'text-foreground'} /> : null}
-      {note ? <p className="text-[11px] leading-relaxed text-muted-foreground">{note}</p> : null}
+      {note ? <Note>{note}</Note> : null}
       <div className="flex flex-wrap gap-2">
         {d.status === 'queued' || WORKING.has(d.status) ? (
           <Button size="sm" disabled={off || d.status === 'verifying' || d.status === 'extracting'} onClick={() => onAct('pause')}>
@@ -93,19 +116,7 @@ function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, 
             Clear
           </Button>
         )}
-        {d.status === 'installed' && canPlay ? (
-          playing ? (
-            <Button size="sm" variant="danger" disabled={offline} onClick={onStop}>
-              <Square className="size-3" />
-              Stop
-            </Button>
-          ) : (
-            <Button size="sm" variant="primary" disabled={offline || starting} onClick={onPlay}>
-              <Play className="size-3" />
-              {starting ? 'Starting...' : 'Play'}
-            </Button>
-          )
-        ) : null}
+        {d.status === 'installed' && canPlay ? <PlayButton running={playing} starting={starting} offline={offline} onPlay={onPlay} onStop={onStop} size="sm" /> : null}
       </div>
     </li>
   )
@@ -186,10 +197,8 @@ export function Downloads() {
           <ul className="grid gap-2">{rows(done)}</ul>
         </section>
       ) : null}
-      {offline && (open.length || done.length) ? <Caption className="text-center">PC is offline. This is how it looked when it last answered.</Caption> : null}
-
       <Sheet open={!!asking} onClose={() => setAsking(null)} title={asking ? `Cancel ${asking.title}?` : 'Cancel'}>
-        <p className="px-1 pb-2 text-xs leading-relaxed text-muted-foreground">What is already downloaded is deleted from the PC.</p>
+        <Note className="px-1 pb-2">What is already downloaded is deleted from the PC.</Note>
         <SheetRow
           onClick={() => {
             const d = asking

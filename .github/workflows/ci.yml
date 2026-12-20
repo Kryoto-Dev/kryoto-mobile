@@ -45,6 +45,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://localhost:1423/mobile.html >/dev/null && break; sleep 1; done
           pnpm test:pairing
           pnpm test:routing
+          pnpm test:settings
 
   behind-desktop:
     name: Shared files vs Desktop main (warning only)

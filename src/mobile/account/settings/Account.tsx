@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, UserPen } from 'lucide-react'
 import { Button } from '@/ui'
 import { API } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
@@ -8,9 +7,9 @@ import { FieldRow, LinkOut, Panel, Status, TextField, ToggleRow } from '@/mobile
 
 type Msg = { msg: string; ok: boolean } | null
 
-/** Settings > Account: the profile editor, the email on file and the die. Copy from kryo.to settings-client.tsx (EmailSection, DieSection). */
+/** Settings > Account: the email on file, the die and Discord. Copy from kryo.to settings-client.tsx (EmailSection, DieSection). */
 export function AccountTab() {
-  const { token, me, reloadMe, push, toast, fail } = useApp()
+  const { token, me, reloadMe, toast, fail } = useApp()
 
   const email = me?.email ?? ''
   const verified = Boolean(me?.emailVerifiedAt)
@@ -69,14 +68,6 @@ export function AccountTab() {
 
   return (
     <>
-      <button type="button" onClick={() => push({ kind: 'editProfile' })} className="kryo-radius flex items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-left text-xs text-foreground">
-        <span className="flex items-center gap-2">
-          <UserPen className="size-4 text-muted-foreground" aria-hidden />
-          Edit profile
-        </span>
-        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-      </button>
-
       <Panel title="Email">
         <FieldRow label="Email" hint={email ? (verified ? 'Verified.' : 'Not verified.') : 'No email on this account yet.'}>
           <TextField type="email" inputMode="email" autoComplete="email" value={value} onChange={setValue} disabled={emailBusy} label="Email" />
@@ -84,7 +75,7 @@ export function AccountTab() {
         <Status msg={emailStatus?.msg} ok={emailStatus?.ok} />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" disabled={emailBusy || !value.trim() || value.trim() === email} onClick={() => void saveEmail()}>
-            {emailBusy ? 'Working…' : 'Update email'}
+            {emailBusy ? 'Working...' : 'Update email'}
           </Button>
           {email && !verified ? (
             <Button variant="ghost" disabled={emailBusy} onClick={() => void resend()}>
@@ -96,7 +87,7 @@ export function AccountTab() {
 
       <Panel title="The die">
         <p className="text-xs leading-relaxed text-muted-foreground">
-          The die beside the search bar picks a game for you. Left alone it picks at random from the whole catalog, and it needs nothing from you to do that.
+          On kryo.to, the die beside the search bar picks a game for you. Left alone it picks at random from the whole catalog, and it needs nothing from you to do that.
         </p>
         <ToggleRow
           label="Let the die learn what I like"
@@ -114,7 +105,12 @@ export function AccountTab() {
         </p>
       </Panel>
 
-      <LinkOut label="Sync with Discord" url={`${API}/api/auth/discord?next=/settings`} />
+      <Panel title="Discord">
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {me?.discordName ? `Linked to ${me.discordName}.` : 'Link your Discord to sign in with it, get your roles on the Kryoto server and hear from the K// Bot.'} Linking happens on kryo.to in your browser.
+        </p>
+        <LinkOut label={me?.discordName ? 'Link again with Discord' : 'Link Discord'} url={`${API}/api/auth/discord?next=/settings`} />
+      </Panel>
     </>
   )
 }

@@ -1,0 +1,396 @@
+import { useEffect, useRef, useState } from 'react'
+import { Camera, Inbox, MessageSquarePlus, Paperclip, Send, Sparkles, TriangleAlert, X } from '@/ui/pixel-icons'
+import { Button, IconButton, Label } from '@/ui'
+import { EmojiButton, RichTextarea } from '@/rich/RichEditor'
+import { RichText } from '@/rich/RichText'
+import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
+import { cn } from '@/lib/utils'
+import { API } from '@/mobile/auth'
+import { putUpload, request } from '@/mobile/net'
+import { Block, Note, Pic } from '@/mobile/parts'
+
+/**
+ * Report a bug / Suggest something in Kryoto Mobile Preview (kryo.to
+ * docs/preview.md): a small button above the tab bar on every screen. It takes
+ * a picture of the screen first (the app draws itself into an image, no
+ * permission asked), then opens a short form. The version, the phone and the
+ * screen go with it by themselves, and the form says so.
+ */
+
+type Kind = 'bug' | 'idea' | 'yours'
+type Report = { id: string; kind: 'bug' | 'idea'; what: string; status: string; staffNote: string | null; rewardKryos: number; paid: boolean; createdAt: string }
+const STATUS: Record<string, string> = { new: 'Waiting', accepted: 'Accepted', fixed: 'Fixed', duplicate: 'Already known', declined: 'Not taken' }
+const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4', 'video/webm']
+const MAX = 8 * 1024 * 1024
+/** A box of several lines takes the reader's box corners: the one-line field's pill would make it a capsule. */
+const BOX = 'kryo-radius block w-full resize-none border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground'
+
+async function screenshot(): Promise<Blob | null> {
+  try {
+    const { toBlob } = await import('html-to-image')
+    const shot = toBlob(document.body, {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      backgroundColor: getComputedStyle(document.body).backgroundColor,
+      filter: (n) => !(n instanceof HTMLElement && n.hasAttribute('data-screenshot-skip')),
+      cacheBust: false,
+    })
+    return await Promise.race([shot, new Promise<null>((r) => setTimeout(() => r(null), 8000))])
+  } catch {
+    return null
+  }
+}
+
+/** This phone's diagnostic id: the same one each time, sent with a report made signed out. */
+export function diagnosticId(): string {
+  const key = 'kryo.preview.diagnostic'
+  try {
+    const have = localStorage.getItem(key)
+    if (have && /^[a-z0-9-]{8,64}$/i.test(have)) return have
+    const made = `mobile-${crypto.randomUUID()}`
+    localStorage.setItem(key, made)
+    return made
+  } catch {
+    return 'mobile-unknown-id'
+  }
+}
+
+/** A report made signed out (sign-in may be what is broken), kept until there is an account to send it as. */
+type Queued = { kind: 'bug' | 'idea'; what: string; steps: string; page: string; contact: string; shot: string | null }
+const QUEUE_KEY = 'kryo.preview.queue'
+
+function readQueue(): Queued[] {
+  try {
+    return JSON.parse(localStorage.getItem(QUEUE_KEY) ?? '[]') as Queued[]
+  } catch {
+    return []
+  }
+}
+
+function writeQueue(list: Queued[]) {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(-5)))
+  } catch {
+    // A picture too big to keep: the words still are.
+    try {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(list.slice(-5).map((q) => ({ ...q, shot: null }))))
+    } catch {
+      /* nothing more to do */
+    }
+  }
+}
+
+const toDataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result))
+    r.onerror = () => reject(r.error)
+    r.readAsDataURL(blob)
+  })
+
+/** One file up: kryo.to hands out an upload address, the phone puts the bytes there. */
+async function upload(token: string, blob: Blob, name: string): Promise<string> {
+  if (blob.size > MAX) throw new Error(`${name} is larger than 8 MB.`)
+  const { json } = await request<{ id: string; uploadUrl: string }>(`${API}/api/preview/reports/attachments`, { method: 'POST', token, body: { name, type: blob.type || 'image/png', size: blob.size } })
+  const status = await putUpload(json.uploadUrl, blob.type ? blob : new Blob([blob], { type: 'image/png' }))
+  if (status < 200 || status >= 300) throw new Error(`Uploading ${name} failed (${status}).`)
+  return json.id
+}
+
+async function sendReport(token: string, r: { kind: string; what: string; steps: string; page: string }, files: Blob[]) {
+  const ids: string[] = []
+  for (const [i, f] of files.entries()) ids.push(await upload(token, f, f instanceof File ? f.name : i === 0 ? 'screenshot.png' : `file-${i}.png`))
+  await request(`${API}/api/preview/reports`, {
+    method: 'POST',
+    token,
+    timeoutMs: 30_000,
+    body: {
+      kind: r.kind,
+      what: r.what,
+      steps: r.kind === 'bug' ? r.steps : '',
+      attachments: ids,
+      context: { app: 'mobile', version: __APP_VERSION__, os: 'Android', page: r.page, viewport: `${window.innerWidth}x${window.innerHeight}`, userAgent: navigator.userAgent },
+    },
+  })
+}
+
+/** Signed in now: the reports made signed out go, as this account, pictures included. */
+export async function flushQueuedReports(token: string) {
+  const list = readQueue()
+  if (!list.length) return
+  const left: Queued[] = []
+  for (const q of list) {
+    try {
+      const shot = q.shot ? await (await fetch(q.shot)).blob() : null
+      await sendReport(token, q, shot ? [shot] : [])
+    } catch {
+      left.push(q)
+    }
+  }
+  writeQueue(left)
+}
+
+/**
+ * Signed out: the words go at once to kryo.to's error reports with this
+ * phone's diagnostic id and the contact line (Desktop does the same,
+ * preview_report.rs), and the whole report waits for a sign-in.
+ */
+async function sendSignedOut(q: Queued): Promise<boolean> {
+  writeQueue([...readQueue(), q])
+  const line = [
+    `Preview ${q.kind === 'idea' ? 'idea' : 'bug'} while signed out (Mobile): ${q.what.trim().slice(0, 1200)}`,
+    q.steps.trim() ? `steps: ${q.steps.trim().slice(0, 800)}` : '',
+    `page: ${q.page}`,
+    q.contact.trim() ? `contact: ${q.contact.trim().slice(0, 120)}` : '',
+    q.shot ? 'a picture kept on the phone, sent with the account once signed in' : '',
+  ]
+    .filter(Boolean)
+    .join(' | ')
+  try {
+    await request(`${API}/api/desktop/reports`, {
+      method: 'POST',
+      body: { installId: diagnosticId(), version: __APP_VERSION__, os: 'android', account: null, entries: [{ at: Math.floor(Date.now() / 1000), level: 'error', scope: 'preview-report', message: line }] },
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function PreviewReportButton({ token, page, username }: { token: string | null; page: string; username: string | null }) {
+  const [open, setOpen] = useState(false)
+  const [taking, setTaking] = useState(false)
+  const [shot, setShot] = useState<Blob | null>(null)
+  // Signed out too: a tester who cannot sign in reports exactly that.
+  if (!IS_PREVIEW_BUILD) return null
+  return (
+    <>
+      <button
+        type="button"
+        data-screenshot-skip
+        aria-label="Report a bug or suggest something"
+        disabled={taking}
+        onClick={async () => {
+          setTaking(true)
+          setShot(await screenshot())
+          setTaking(false)
+          setOpen(true)
+        }}
+        className="kryo-pill fixed bottom-[calc(var(--sab)+4.75rem)] right-4 z-40 flex h-9 items-center gap-1.5 border border-border bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground shadow-lg"
+      >
+        <MessageSquarePlus className="size-3.5" />
+        {taking ? 'Picture...' : 'Report'}
+      </button>
+      {open ? <Sheet token={token} page={page} username={username} shot={shot} dropShot={() => setShot(null)} onClose={() => setOpen(false)} /> : null}
+    </>
+  )
+}
+
+function Sheet({ token, page, username, shot, dropShot, onClose }: { token: string | null; page: string; username: string | null; shot: Blob | null; dropShot: () => void; onClose: () => void }) {
+  const signedOut = !token
+  const [contact, setContact] = useState('')
+  const [queuedSent, setQueuedSent] = useState<boolean | null>(null)
+  const [kind, setKind] = useState<Kind>('bug')
+  const [what, setWhat] = useState('')
+  const [steps, setSteps] = useState('')
+  const [files, setFiles] = useState<File[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [sent, setSent] = useState(false)
+  const box = useRef<HTMLTextAreaElement>(null)
+  const stepsBox = useRef<HTMLTextAreaElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  const [shotUrl, setShotUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (!shot) return setShotUrl(null)
+    const u = URL.createObjectURL(shot)
+    setShotUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [shot])
+
+  async function send() {
+    setError(null)
+    if (!what.trim()) return setError(kind === 'bug' ? 'Say what happened.' : 'Say what you would like.')
+    setBusy(true)
+    try {
+      if (signedOut) {
+        const picture = shot ? await toDataUrl(new Blob([shot], { type: 'image/png' })).catch(() => null) : null
+        setQueuedSent(await sendSignedOut({ kind: kind === 'idea' ? 'idea' : 'bug', what, steps, page, contact, shot: picture }))
+      } else {
+        await sendReport(token, { kind, what, steps, page }, [...(shot ? [new Blob([shot], { type: 'image/png' })] : []), ...files])
+      }
+      setSent(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send it.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div data-screenshot-skip className="kryo-fade absolute inset-0 z-[70] overflow-y-auto overscroll-contain bg-background pb-[calc(var(--sab)+1.5rem)] pt-[var(--sat)]">
+      <header className="flex h-14 items-center gap-3 px-4">
+        <div role="tablist" className="kryo-pill flex grow-0 items-center gap-1 border border-border p-0.5">
+          {(signedOut ? (['bug', 'idea'] as const) : (['bug', 'idea', 'yours'] as const)).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={kind === k}
+              onClick={() => setKind(k)}
+              className={cn('kryo-pill flex h-8 items-center gap-1.5 px-3 text-[11px] uppercase tracking-wider', kind === k ? 'bg-primary font-bold text-primary-foreground' : 'text-muted-foreground')}
+            >
+              {k === 'bug' ? <TriangleAlert className="size-3.5" /> : k === 'idea' ? <Sparkles className="size-3.5" /> : <Inbox className="size-3.5" />}
+              {k === 'bug' ? 'Bug' : k === 'idea' ? 'Idea' : 'Yours'}
+            </button>
+          ))}
+        </div>
+        <span className="grow" />
+        <IconButton label="Close" onClick={onClose}>
+          <X className="size-4" />
+        </IconButton>
+      </header>
+      <div className="mx-auto grid w-full max-w-sm gap-4 px-5 pt-2">
+        {kind === 'yours' && token ? (
+          <Yours token={token} />
+        ) : sent && signedOut ? (
+          <Block className="justify-items-center text-center">
+            <Send className="size-6 text-muted-foreground" />
+            <p className="text-sm font-bold text-foreground">{queuedSent ? 'Sent. Thank you.' : 'Saved on this phone.'}</p>
+            <Note>
+              {queuedSent ? "Staff can read what you wrote now, under this phone's diagnostic id. " : 'kryo.to could not be reached just now. '}
+              The whole report, picture included, goes to the Preview by itself the next time you sign in.
+            </Note>
+            <Note>
+              Diagnostic id: <span className="select-all font-bold text-foreground">{diagnosticId()}</span>
+            </Note>
+            <Button onClick={onClose}>Done</Button>
+          </Block>
+        ) : sent ? (
+          <Block className="justify-items-center text-center">
+            <Send className="size-6 text-muted-foreground" />
+            <p className="text-sm font-bold text-foreground">Sent. Thank you.</p>
+            <Note>Staff read every one. You will hear when they decide, and an accepted one can earn Kryos.</Note>
+            <Button onClick={() => setKind('yours')}>See it under Yours</Button>
+          </Block>
+        ) : (
+          <>
+            <div className="grid gap-1.5">
+              <Label>{kind === 'bug' ? 'What happened?' : 'What would you like?'}</Label>
+              <div className="relative">
+                <RichTextarea ref={box} aria-label="What happened" rows={4} maxLength={4000} className={BOX} value={what} onValueChange={setWhat} />
+                <EmojiButton target={box} value={what} onValueChange={setWhat} className="absolute bottom-1.5 right-1.5" />
+              </div>
+            </div>
+            {kind === 'bug' ? (
+              <div className="grid gap-1.5">
+                <Label>Steps to see it (if you know them)</Label>
+                <div className="relative">
+                  <RichTextarea ref={stepsBox} aria-label="Steps to see it" rows={3} maxLength={4000} className={BOX} value={steps} onValueChange={setSteps} />
+                  <EmojiButton target={stepsBox} value={steps} onValueChange={setSteps} className="absolute bottom-1.5 right-1.5" />
+                </div>
+              </div>
+            ) : null}
+            <div className="grid gap-1.5">
+              <Label>Picture</Label>
+              {shotUrl ? (
+                <div className="kryo-radius relative overflow-hidden border border-border">
+                  <Pic src={shotUrl} alt="The screen when you pressed Report" retry className="h-56 w-full" imgClassName="block max-h-56 w-full object-cover object-top" />
+                  <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-background/85 px-2 py-1 text-[11px] text-muted-foreground">
+                    <span className="flex-1">Taken when you pressed Report</span>
+                    <button type="button" onClick={dropShot} aria-label="Leave the picture out">
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <Note className="flex items-center gap-1.5">
+                  <Camera className="size-3.5" /> No picture. Add one of your own below if it helps.
+                </Note>
+              )}
+            </div>
+            <div className="grid gap-1.5">
+              <div className="flex items-center gap-2">
+                <Label>Files</Label>
+                <Button size="sm" onClick={() => picker.current?.click()} disabled={files.length >= 4}>
+                  <Paperclip className="size-3.5" /> Add
+                </Button>
+                <input ref={picker} type="file" multiple hidden accept={TYPES.join(',')} onChange={(e) => {
+                  const picked = [...(e.target.files ?? [])].filter((f) => TYPES.includes(f.type))
+                  setFiles((x) => [...x, ...picked].slice(0, 4))
+                  e.target.value = ''
+                }} />
+              </div>
+              {files.map((f, i) => (
+                <p key={`${f.name}-${i}`} className="flex items-center gap-2 text-xs text-foreground">
+                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                  <button type="button" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`}>
+                    <X className="size-3" />
+                  </button>
+                </p>
+              ))}
+            </div>
+            {signedOut ? (
+              <div className="grid gap-1.5">
+                <Label>How to reach you (optional)</Label>
+                <input
+                  aria-label="How to reach you"
+                  maxLength={120}
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder="Your kryo.to or Discord name"
+                  className="kryo-pill h-10 w-full border border-border bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
+                />
+              </div>
+            ) : null}
+            <Note>
+              {signedOut
+                ? `You are not signed in, so it goes as this phone (its diagnostic id), with the screen you were on (${page}), Kryoto Mobile Preview ${__APP_VERSION__} and your phone. The picture follows once you sign in.`
+                : `Sent with it, so nobody has to ask: the screen you were on (${page}), Kryoto Mobile Preview ${__APP_VERSION__}, your phone and your account (${username}).`}
+            </Note>
+            {error ? <p className="text-xs text-destructive" role="alert">{error}</p> : null}
+            <Button variant="primary" size="lg" disabled={busy} onClick={() => void send()}>
+              <Send className="size-3.5" /> {busy ? 'Sending...' : kind === 'bug' ? 'Send the report' : 'Send the suggestion'}
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Yours({ token }: { token: string }) {
+  const [reports, setReports] = useState<Report[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    request<{ reports: Report[] }>(`${API}/api/preview/reports`, { token })
+      .then((r) => setReports(r.json.reports))
+      .catch(() => setFailed(true))
+  }, [token])
+  if (failed) return <Note className="text-destructive">Could not load them. Try again in a moment.</Note>
+  if (!reports) return <Note>Loading...</Note>
+  if (!reports.length) return <Note>Nothing sent yet. What you send shows up here with what staff decided.</Note>
+  return (
+    <ul className="grid gap-3">
+      {reports.map((r) => (
+        <li key={r.id} className="kryo-radius grid gap-1.5 border border-border bg-card p-3">
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            {r.kind === 'bug' ? <TriangleAlert className="size-3.5" /> : <Sparkles className="size-3.5" />}
+            <span>{new Date(r.createdAt).toLocaleDateString()}</span>
+            <span className="grow" />
+            {r.paid && r.rewardKryos > 0 ? <span className="font-bold text-foreground">+{r.rewardKryos} Kryos</span> : null}
+            <span className="kryo-pill border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">{STATUS[r.status] ?? r.status}</span>
+          </div>
+          <RichText text={r.what} className="line-clamp-3 text-sm text-foreground" />
+          {r.staffNote ? (
+            <div className="border-l-2 border-primary bg-secondary/40 px-2.5 py-1.5 text-xs">
+              <span className="mr-1 text-[10px] uppercase tracking-wider text-muted-foreground">Staff</span>
+              <RichText text={r.staffNote} className="text-foreground" />
+            </div>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  )
+}

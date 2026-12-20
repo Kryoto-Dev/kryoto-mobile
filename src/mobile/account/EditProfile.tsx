@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check as CheckIcon, Lock, Plus, Trash2, X } from 'lucide-react'
+import { Camera, Check as CheckIcon, ImageOff, Lock, Plus, Trash2, X } from '@/ui/pixel-icons'
 import { Button, Caption, Dropdown } from '@/ui'
 import { cn } from '@/lib/utils'
 import { API, siteUrl, type Me } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
-import { Busy, Notice, PageHeader } from '@/mobile/parts'
+import { Busy, Notice, PageHeader, Pic } from '@/mobile/parts'
 import { acct } from './api'
 import { Cropper } from './Cropper'
-import { FieldRow, LinkOut, Panel, SaveBar, TextArea, TextField, ToggleRow } from './forms'
-import { classifyImage, pickImage, uploadImage } from './media'
+import { FieldRow, LinkOut, Panel, RichField, SaveBar, TextField, ToggleRow } from './forms'
+import { classifyImage, pickImage, stillFrame, uploadImage } from './media'
 import {
   ANIMATED_BANNER_STILL,
   ANIMATED_STILL_NOTICE,
@@ -94,6 +94,8 @@ export function EditProfile() {
   const needMe = !!token && !me
   useEffect(() => {
     if (needMe) reloadMe().catch((e: unknown) => setLoadError(fail(e)))
+    // reloadMe and fail only read the current context; ask again only when the account goes missing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needMe])
 
   const header = <PageHeader title="Edit profile" onBack={back} />
@@ -102,7 +104,7 @@ export function EditProfile() {
     return (
       <>
         {header}
-        {loadError ? <Notice title="Couldn't load your account" body={loadError} retry={() => { setLoadError(null); reloadMe().catch((e: unknown) => setLoadError(fail(e))) }} /> : <Busy label="Loading your profile…" />}
+        {loadError ? <Notice title="Couldn't load your account" body={loadError} retry={() => { setLoadError(null); reloadMe().catch((e: unknown) => setLoadError(fail(e))) }} /> : <Busy label="Loading your profile..." />}
       </>
     )
   }
@@ -205,7 +207,15 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
     setSay(null)
     try {
       let avatarUrl = draft.avatarUrl
-      if (pending.avatar) avatarUrl = await uploadImage(token, pending.avatar.blob, 'avatar', pending.avatar.animated)
+      // A moving avatar goes up with its still first frame, which lists draw instead (kryo.to lib/avatar-source.ts).
+      let avatarStillUrl: string | undefined
+      if (pending.avatar) {
+        avatarUrl = await uploadImage(token, pending.avatar.blob, 'avatar', pending.avatar.animated)
+        if (pending.avatar.animated) {
+          const still = await stillFrame(pending.avatar.blob).catch(() => null)
+          if (still) avatarStillUrl = await uploadImage(token, still, 'avatar_still', false).catch(() => undefined)
+        }
+      }
       let bannerUrl = draft.bannerUrl
       if (pending.banner) bannerUrl = await uploadImage(token, pending.banner.blob, 'banner', pending.banner.animated)
       // Gated fields are only sent when held: the server refuses a perk the account lacks, and the status icon always has a value, so sending it would make the form unsaveable for everyone else.
@@ -216,6 +226,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
           bio: draft.bio,
           profileLocation: draft.location,
           avatarUrl,
+          ...(avatarStillUrl ? { avatarStillUrl } : {}),
           bannerUrl,
           ...(ent.accent ? { profileAccentColor: draft.accent.trim() || null } : {}),
           ...(ent.links ? { profileLinks: draft.links } : {}),
@@ -254,17 +265,18 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
       <Panel title="Profile preview & artwork">
         <div className="kryo-radius overflow-hidden border border-border bg-card/60">
           <div className="relative aspect-[3/1] w-full overflow-hidden bg-secondary">
-            <img src={bannerSrc} alt="Banner preview" className="size-full object-cover object-center" />
+            <Pic src={bannerSrc} alt="Banner preview" retry className="size-full" imgClassName="size-full object-cover object-center" />
             {draft.bannerUrl ? (
-              <button type="button" onClick={() => choose('banner', '')} className="absolute right-2 top-2 flex items-center gap-1 rounded bg-black/70 px-2 py-1 text-[10px] font-medium text-destructive">
+              <button type="button" onClick={() => choose('banner', '')} className="kryo-pill absolute right-2 top-2 flex items-center gap-1 bg-background/85 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-destructive">
                 <X className="size-3" /> Remove
               </button>
             ) : null}
           </div>
           <div className="px-4 pb-4">
-            <div className="-mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-card bg-secondary shadow-lg">
+            {/* Over the banner: the banner's box is positioned, so a plain box pulled up under it is drawn beneath (Preview report #9). */}
+            <div className="relative z-10 -mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-card bg-secondary shadow-lg">
               {draft.avatarUrl ? (
-                <img src={shown(draft.avatarUrl)} alt="Avatar preview" className="size-full object-cover" />
+                <Pic src={shown(draft.avatarUrl)} alt="Avatar preview" cells={false} className="size-full" imgClassName="size-full object-cover" fallback={<span className="text-2xl font-bold text-muted-foreground">{initial}</span>} />
               ) : (
                 <div className="grid size-full place-items-center text-2xl font-bold text-muted-foreground">{initial}</div>
               )}
@@ -302,7 +314,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                     onClick={() => choose('avatar', url)}
                     className={cn('relative size-12 overflow-hidden rounded-full border-2', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
                   >
-                    <img src={shown(url)} alt="" className="size-full object-cover" />
+                    <Pic src={shown(url)} cells={false} className="size-full" imgClassName="size-full object-cover" fallback={<ImageOff className="size-4" aria-label="Did not load" />} />
                     {active ? <Tick /> : null}
                   </button>
                   <button type="button" aria-label="Delete from recents" onClick={() => void deleteRecent('avatar', url)} className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-destructive text-destructive-foreground shadow">
@@ -329,10 +341,10 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                     onClick={() => choose('banner', url)}
                     className={cn('kryo-radius relative aspect-[3/1] w-full overflow-hidden border-2', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
                   >
-                    <img src={shown(url)} alt="" className="size-full object-cover" />
+                    <Pic src={shown(url)} className="size-full" imgClassName="size-full object-cover" />
                     {active ? <Tick /> : null}
                   </button>
-                  <button type="button" aria-label="Delete from recents" onClick={() => void deleteRecent('banner', url)} className="absolute right-1 top-1 grid size-6 place-items-center rounded bg-black/80 text-destructive">
+                  <button type="button" aria-label="Delete from recents" onClick={() => void deleteRecent('banner', url)} className="kryo-pill absolute right-1 top-1 grid size-6 place-items-center bg-background/85 text-destructive">
                     <Trash2 className="size-3" />
                   </button>
                 </div>
@@ -358,10 +370,10 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 onClick={() => choose('banner', b.path)}
                 className={cn('kryo-radius relative aspect-[3/1] w-full overflow-hidden border-2 disabled:cursor-not-allowed', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
               >
-                <img src={shown(b.animated && locked ? ANIMATED_BANNER_STILL : b.path)} alt="" loading="lazy" className={cn('size-full object-cover', locked && 'opacity-50')} />
+                <Pic src={shown(b.animated && locked ? ANIMATED_BANNER_STILL : b.path)} lazy className="size-full" imgClassName={cn('size-full object-cover', locked && 'opacity-50')} fallback={<span>{b.title}</span>} />
                 {active ? <Tick /> : null}
                 {b.animated ? (
-                  <span className="absolute bottom-1 left-1 flex items-center gap-1 bg-black/75 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                  <span className="kryo-pill absolute bottom-1 left-1 flex items-center gap-1 bg-background/85 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground">
                     {locked ? <Lock className="size-2.5" /> : null}
                     Animated
                   </span>
@@ -387,12 +399,8 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         </FieldRow>
       </Panel>
 
-      <FieldRow
-        label="Bio"
-        counter={`${draft.bio.length} / ${ent.bioLimit}`}
-        hint={ent.bioLimit === BIO_LIMIT_DEFAULT ? `Patrons get ${BIO_LIMIT_PATRON}.` : undefined}
-      >
-        <TextArea value={draft.bio} onChange={(v) => set('bio', v)} max={ent.bioLimit} rows={4} />
+      <FieldRow label="Bio" hint={ent.bioLimit === BIO_LIMIT_DEFAULT ? `Patrons get ${BIO_LIMIT_PATRON}.` : undefined}>
+        <RichField value={draft.bio} onChange={(v) => set('bio', v)} max={ent.bioLimit} rows={4} label="Bio" placeholder="A few words about you" />
       </FieldRow>
 
       <Perk title="Profile accent colour" held={ent.accent} hint="Tints your profile card with an aura glow, avatar halo and highlights that visitors see on your profile.">
@@ -410,7 +418,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 className={cn('grid size-8 place-items-center rounded-full border-2', active ? 'border-foreground ring-2 ring-foreground/20' : 'border-transparent')}
                 style={{ backgroundColor: preset.hex }}
               >
-                {active ? <CheckIcon className="size-3.5 text-black" /> : null}
+                {active ? <CheckIcon className="size-3.5" style={{ color: 'rgb(0 0 0 / 0.8)' }} /> : null}
               </button>
             )
           })}
@@ -485,7 +493,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
             />
           </div>
           <div className="min-w-0 flex-1">
-            <TextField value={draft.status} onChange={(v) => set('status', v)} max={MAX_CUSTOM_STATUS_LENGTH} placeholder="Set a custom tagline or gaming status…" disabled={!ent.status} label="Custom status" />
+            <TextField value={draft.status} onChange={(v) => set('status', v)} max={MAX_CUSTOM_STATUS_LENGTH} placeholder="Set a custom tagline or gaming status..." disabled={!ent.status} label="Custom status" />
           </div>
         </div>
         <div className="flex items-center justify-between">
@@ -536,8 +544,8 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
 /** The mark on the picture that is in use. */
 function Tick() {
   return (
-    <span className="absolute inset-0 grid place-items-center bg-black/40">
-      <CheckIcon className="size-4 text-white" />
+    <span className="absolute inset-0 grid place-items-center bg-background/50">
+      <CheckIcon className="size-4 text-foreground" />
     </span>
   )
 }

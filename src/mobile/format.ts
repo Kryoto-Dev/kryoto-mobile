@@ -15,6 +15,34 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   return new Date(at).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
+/**
+ * When something was last seen, to follow "at": "9:12 PM" today, "9:12 PM
+ * yesterday", "9:12 PM on Monday" this week, "9:12 PM on 24 Nov" before
+ * that, with the year once it is not this year's (KB-0398: the time alone
+ * read as today after a day had passed).
+ */
+export function seenAt(ms: number, now = Date.now()): string {
+  const at = new Date(ms)
+  const time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const today = new Date(now)
+  // Calendar days, not 24-hour spans: 11 PM yesterday is "yesterday" at 1 AM.
+  const daysAgo = Math.round((day(today) - day(at)) / DAY)
+  if (daysAgo <= 0) return time
+  if (daysAgo === 1) return `${time} yesterday`
+  if (daysAgo < 7) return `${time} on ${at.toLocaleDateString([], { weekday: 'long' })}`
+  const date = at.toLocaleDateString([], { day: 'numeric', month: 'short', ...(at.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+  return `${time} on ${date}`
+}
+
+/** `4:07`, `1:04:07`: how long something has been going. */
+export function clock(seconds: number): string {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = String(seconds % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', reg: '®', trade: '™', copy: '©' }
 
 function decode(text: string): string {

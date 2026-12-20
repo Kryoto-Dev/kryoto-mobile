@@ -1,60 +1,40 @@
-import {
-  Axe, Boxes, BookOpen, Building2, Car, ClipboardList, Coffee, Cog, Compass, Crosshair, Dices, DoorOpen, EyeOff, Flame, Focus, Footprints, Ghost, Globe, Hammer, Heart, Hourglass, Joystick, Map, MessageSquareText,
-  PartyPopper, Puzzle, Route, Scroll, Shield, Skull, Sprout, Sword, Swords, Tag, Target, Tent, Timer, Users, Wheat,
-  type LucideIcon,
-} from 'lucide-react'
+import { BookOpen, Boxes, Coffee, Compass, EyeOff, Flame, Ghost, Globe, Hammer, Heart, Hourglass, ListChecks, Map, MessageSquare, Puzzle, ScrollText, Shield, Skull, Timer, Users, type PixelIcon } from '@/ui/pixel-icons'
 
-/** A small mark for each genre kryo.to's catalog carries. */
-const BY_GENRE: Record<string, LucideIcon> = {
-  Indie: Sprout,
-  Adventure: Compass,
-  Action: Swords,
-  Simulation: Cog,
-  Casual: Coffee,
-  RPG: Scroll,
-  Strategy: Map,
-  Sandbox: Boxes,
-  Horror: Skull,
-  Survival: Tent,
-  'Visual Novel': BookOpen,
-  Puzzle: Puzzle,
-  'Open World': Globe,
-  'First-Person Shooter': Crosshair,
-  'Action RPG': Sword,
-  Shooter: Target,
-  Roguelike: Dices,
-  Crafting: Hammer,
-  Platformer: Footprints,
-  'Survival Horror': Ghost,
-  Idle: Hourglass,
-  'Dungeon Crawler': DoorOpen,
-  Soulslike: Flame,
-  Fighting: Shield,
-  'Interactive Fiction': MessageSquareText,
-  'City Builder': Building2,
-  Arcade: Joystick,
-  'Life Sim': Heart,
-  Racing: Car,
-  MMO: Users,
-  Party: PartyPopper,
-  'Third-Person Shooter': Focus,
-  Tactical: Route,
-  'Real-Time Strategy': Timer,
-  Management: ClipboardList,
-  'Farming Sim': Wheat,
-  Stealth: EyeOff,
-  'Hack and Slash': Axe,
+/**
+ * A small mark in front of the genres kryo.to's catalog carries, from
+ * Kryoto's own pixel icons. A genre with no fitting icon has none: new pixel
+ * art is drawn in kryo.to's module and arrives here by sync (sync:pixel-icons).
+ */
+const BY_GENRE: Record<string, PixelIcon> = {
+  adventure: Compass,
+  casual: Coffee,
+  rpg: ScrollText,
+  strategy: Map,
+  sandbox: Boxes,
+  horror: Skull,
+  'visual novel': BookOpen,
+  puzzle: Puzzle,
+  'open world': Globe,
+  crafting: Hammer,
+  'survival horror': Ghost,
+  idle: Hourglass,
+  soulslike: Flame,
+  fighting: Shield,
+  'interactive fiction': MessageSquare,
+  'life sim': Heart,
+  mmo: Users,
+  'real-time strategy': Timer,
+  management: ListChecks,
+  stealth: EyeOff,
 }
 
-export const GENRE_ICONS: ReadonlyMap<string, LucideIcon> = new globalThis.Map(Object.entries(BY_GENRE).map(([k, v]) => [k.toLowerCase(), v]))
-
-/** The genre's icon, case-insensitive; a plain tag for one we have no mark for. */
-export function genreIcon(name: string): LucideIcon {
-  return GENRE_ICONS.get(name.trim().toLowerCase()) ?? Tag
+/** The genre's icon, case-insensitive; null for a genre without one. */
+export function genreIcon(name: string): PixelIcon | null {
+  return BY_GENRE[name.trim().toLowerCase()] ?? null
 }
 
-/** The icon drawn in front of a genre's name. */
+/** The icon drawn in front of a genre's name, or nothing. */
 export function GenreIcon({ genre, className = 'size-3 shrink-0' }: { genre: string; className?: string }) {
   const Icon = genreIcon(genre)
-  return <Icon className={className} aria-hidden />
+  return Icon ? <Icon className={className} aria-hidden /> : null
 }

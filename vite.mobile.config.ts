@@ -7,15 +7,17 @@ import pkg from './package.json' with { type: 'json' }
 
 /**
  * Kryoto Mobile's web layer (src/mobile), run by the Tauri Android shell in
- * mobile/src-tauri. `pnpm mobile:web` / `pnpm mobile:web:build` (output:
- * dist-mobile/). TAURI_DEV_HOST is set by `tauri android dev` so the phone can
+ * mobile/src-tauri. `pnpm dev` / `pnpm build` (output: dist-mobile/).
+ * TAURI_DEV_HOST is set by `tauri android dev` so the phone can
  * reach this server over the network.
  */
 const host = process.env.TAURI_DEV_HOST
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // A Preview build says its own build (0.3.6-preview.4) in Settings and in
+  // its reports, from preview-release.yml; every other build, package.json's.
+  define: { __APP_VERSION__: JSON.stringify(process.env.KRYOTO_APP_VERSION || pkg.version) },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

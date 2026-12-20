@@ -102,7 +102,13 @@ function SettingsHome() {
 
   const scanSignIn = async () => {
     try {
-      const code = parseSignInCode(await scanQr())
+      const code = parseSignInCode(
+        await scanQr({
+          title: 'Sign in on kryo.to',
+          hint: 'Hold the phone steady over the QR code kryo.to shows.',
+          steps: ['Open kryo.to on the other device and choose Sign in.', 'Choose Sign in with your phone.', 'Scan the code it shows.'],
+        }),
+      )
       if (!code) {
         toast('That is not a kryo.to sign-in code. Scan the QR code under Sign in with your phone on kryo.to.')
         return

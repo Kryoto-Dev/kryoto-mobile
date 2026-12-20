@@ -47,7 +47,11 @@ function linkCode(scanned: string): string {
 
 /** The camera, for a phone linking this account's chat identity from another device. */
 function scanLinkCode(): Promise<string | null> {
-  return scanQr().then(linkCode).catch((e: unknown) => {
+  return scanQr({
+    title: 'Link your chats',
+    hint: 'Hold the phone steady over the QR code your other device shows.',
+    steps: ['Open Chat on the device that already has your chats.', 'Open Link a device there.', 'Scan the code it shows.'],
+  }).then(linkCode).catch((e: unknown) => {
     if (e instanceof ScanCancelled) return null
     throw e
   })

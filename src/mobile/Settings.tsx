@@ -141,9 +141,9 @@ function SettingsHome() {
             <>
               <Note>Saved to your account, so kryo.to and your other Kryoto apps follow.</Note>
               <LinkRow icon={<PenLine />} label="Edit profile" hint="Picture, banner, name, bio and who can see your profile." onClick={() => push({ kind: 'editProfile' })} />
-              <LinkRow icon={<User />} label="Account" hint="Email, Discord and the die." onClick={() => open('account')} />
+              <LinkRow icon={<User />} label="Account" hint="Email, the die, Fluxer and Discord." onClick={() => open('account')} />
               <LinkRow icon={<Palette />} label="Appearance" hint="Design, text size, theme, palette, corners, motion and adult games." onClick={() => open('appearance')} />
-              <LinkRow icon={<BellRing />} label="Notifications" hint="How kryo.to reaches you: on the site, by email, in a browser, on Discord." onClick={() => open('notifications')} />
+              <LinkRow icon={<BellRing />} label="Notifications" hint="How kryo.to reaches you: on the site, by email, in a browser, on Fluxer." onClick={() => open('notifications')} />
               <LinkRow icon={<Shield />} label="Security" hint="Password, recovery code, signed-in devices, deleting the account." onClick={() => open('security')} />
               <LinkRow icon={<Heart />} label="Kryos and perks" hint="Claim a donation, your name on the donor board, achievements saved to your account." onClick={() => open('donations')} />
               {isTauri() ? <LinkRow icon={<QrCode />} label="Sign in on another device" hint="Scan the QR code under Sign in with your phone on kryo.to's sign-in page. Works for Kryoto Desktop too." onClick={() => void scanSignIn()} /> : null}
@@ -309,7 +309,7 @@ function PhoneNotifications() {
         ))}
         {!token ? <Note>Sign in for requests, community, news and account notifications. Downloads from your PC work with Wi-Fi pairing too.</Note> : null}
       </div>
-      {token ? <LinkRow label="How kryo.to reaches you" hint="On the site, by email, in a browser, on Discord: your account's notification settings." onClick={() => push({ kind: 'settings', section: 'notifications' })} /> : null}
+      {token ? <LinkRow label="How kryo.to reaches you" hint="On the site, by email, in a browser, on Fluxer: your account's notification settings." onClick={() => push({ kind: 'settings', section: 'notifications' })} /> : null}
     </>
   )
 }

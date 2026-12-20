@@ -88,7 +88,7 @@ one uninstall/reinstall; later stable releases keep the same key and install in 
 Profile > Notifications & updates lists the account's notifications, then this app's own
 choices and a shortcut to Android's notification permissions. All types start off. Enable download
 completion/failure, request progress, community replies, news or account alerts separately.
-These choices do not change website, email or Discord preferences.
+These choices do not change website, email or Fluxer preferences.
 
 Chat messages are the one choice on from the start. With the app closed the gateway's
 `/v1/push/waiting` is checked by the same background job and the notice says only that something

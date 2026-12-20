@@ -20,7 +20,9 @@ export const CHANNEL_LABEL: Record<NotificationChannel, string> = {
   inapp: 'On site',
   email: 'Email',
   push: 'Browser',
-  discord: 'Discord',
+  // The key stays 'discord' (stored prefs, the server's channel); the K// Bot that sends these DMs is on Fluxer now,
+  // as kryo.to's own label (messages notifications.channel.discord) says.
+  discord: 'Fluxer',
 }
 
 /**
@@ -30,7 +32,7 @@ export const CHANNEL_LABEL: Record<NotificationChannel, string> = {
  * it is an ordinary Proton account, not a bulk sender, so its budget is spent
  * on the mail that has to arrive: address verification, password resets, and
  * the security alerts below. A request going cold is worth a bell, a push and a
- * Discord DM; it is not worth a slice of the sending limit that a locked-out
+ * Fluxer DM; it is not worth a slice of the sending limit that a locked-out
  * person's password reset depends on.
  *
  * Enforced on read and write in `normalizeChannels`, so a preference row stored
@@ -152,7 +154,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   'staff.test.verdict': { label: 'Tester verdicts', description: 'A tester submits a result for confirmation.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.tester.application': { label: 'Tester applications', description: 'A new application needs a decision.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.tester.lead': { label: 'Test leads', description: 'A tester applies to lead, or a lead goes quiet.', group: 'Staff', defaults: ['inapp', 'push'] },
-  'staff.team.application': { label: 'Team applications', description: 'Somebody applied for a team role, on kryo.to or Discord.', group: 'Staff', defaults: ['inapp', 'push'] },
+  'staff.team.application': { label: 'Team applications', description: 'Somebody applied for a team role, on kryo.to or Fluxer.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.api.key': { label: 'API key requests', description: 'Somebody asks for an API key. Only an owner can approve one.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.request.priority': { label: 'Priority requests', description: 'A supporter starts a priority or one-day delivery request.', group: 'Staff', defaults: ['inapp', 'push'] },
   'staff.request.rerequest': { label: 'Declined requests asked for again', description: 'Somebody explains why a declined game should be looked at again.', group: 'Staff', defaults: ['inapp'] },
@@ -275,7 +277,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   },
   'suggestion.resolved': {
     label: 'Staff decide on your suggestion',
-    description: 'A suggestion you posted on the Discord server is approved, turned down or marked a duplicate.',
+    description: 'A suggestion you posted on the Fluxer community is approved, turned down or marked a duplicate.',
     group: 'Community',
     defaults: ['inapp', 'push', 'discord'],
   },
@@ -480,7 +482,7 @@ export const NOTIFICATION_GROUPS: NotificationTypeMeta['group'][] = [
 
 /** The channel set a type falls back to when the account has no row for it. */
 export function defaultChannelsFor(type: NotificationType): NotificationChannel[] {
-  // Linking Discord is not consent to receive DMs. Enable them in settings.
+  // Linking Fluxer or Discord is not consent to receive DMs. Enable them in settings.
   return NOTIFICATION_META[type].defaults.filter((channel) => channel !== 'discord')
 }
 

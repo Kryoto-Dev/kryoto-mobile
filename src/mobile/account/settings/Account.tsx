@@ -7,7 +7,7 @@ import { FieldRow, LinkOut, Panel, Status, TextField, ToggleRow } from '@/mobile
 
 type Msg = { msg: string; ok: boolean } | null
 
-/** Settings > Account: the email on file, the die and Discord. Copy from kryo.to settings-client.tsx (EmailSection, DieSection). */
+/** Settings > Account: the email on file, the die, and the linked Fluxer and Discord. Copy from kryo.to settings-client.tsx (EmailSection, DieSection, ConnectionsSection). */
 export function AccountTab() {
   const { token, me, reloadMe, toast, fail } = useApp()
 
@@ -105,9 +105,16 @@ export function AccountTab() {
         </p>
       </Panel>
 
+      <Panel title="Fluxer">
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {me?.fluxerName ? `Linked to ${me.fluxerName}.` : 'Link your Fluxer to sign in with it, get your roles in the Kryoto Fluxer and hear from the K// Bot.'} Linking happens on kryo.to in your browser.
+        </p>
+        <LinkOut label={me?.fluxerName ? 'Link again with Fluxer' : 'Link Fluxer'} url={`${API}/api/auth/fluxer?next=/settings`} />
+      </Panel>
+
       <Panel title="Discord">
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {me?.discordName ? `Linked to ${me.discordName}.` : 'Link your Discord to sign in with it, get your roles on the Kryoto server and hear from the K// Bot.'} Linking happens on kryo.to in your browser.
+          {me?.discordName ? `Linked to ${me.discordName}.` : 'Link your Discord to sign in with it and show it on your profile.'} Linking happens on kryo.to in your browser.
         </p>
         <LinkOut label={me?.discordName ? 'Link again with Discord' : 'Link Discord'} url={`${API}/api/auth/discord?next=/settings`} />
       </Panel>

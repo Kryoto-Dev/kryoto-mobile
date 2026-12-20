@@ -51,7 +51,7 @@ type Data = {
 }
 
 /** kryo.to's words before a post goes up (lib/looking.ts `LOOKING_CONSENT`). */
-const LOOKING_CONSENT = 'This posts your name and this game on kryo.to and in our Discord.'
+const LOOKING_CONSENT = 'This posts your name and this game on kryo.to and in #looking-to-play on our Fluxer.'
 const NOTE_MAX = 140
 
 const playersUrl = (slug: string, cursor?: string) =>

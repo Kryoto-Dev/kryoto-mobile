@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Avatar, ProfileLink, TeamName } from '@/mobile/identity'
-import { Bell, Check, Copy, Diamond, ExternalLink, Inbox, Library, MapPin, PenLine, Settings as SettingsIcon } from '@/ui/pixel-icons'
+import { Bell, Check, Copy, Diamond, ExternalLink, Inbox, Library, MapPin, PenLine, Pin, Settings as SettingsIcon } from '@/ui/pixel-icons'
+import { useT } from '@/i18n'
 import { Button, Caption, Section, Stat, Tag } from '@/ui'
 import { cn } from '@/lib/utils'
 import { useDesign } from '@/lib/design'
@@ -39,6 +40,7 @@ export function Profile() {
   const { token, me, signedIn, signIn, signOut, links, link, push, toast, fail, unread } = useApp()
   const { snapshot } = link
   const shelf = useDesign() === 'shelf'
+  const t = useT()
   const [counts, setCounts] = useState<Partial<SavedCounts> | null>(null)
   const [entries, setEntries] = useState<SavedEntry[]>([])
   const [copied, setCopied] = useState(false)
@@ -285,6 +287,7 @@ export function Profile() {
         <div className="grid gap-2">
           {signedIn ? <LinkRow icon={<Bell />} label="Notifications" badge={unread} onClick={() => push({ kind: 'notifications' })} /> : null}
           {signedIn ? <LinkRow icon={<Inbox />} label="Your requests" hint="Ask for a game, and see where the ones you asked for stand." onClick={() => push({ kind: 'requests' })} /> : null}
+          <LinkRow icon={<Pin />} label={t('shell.sites.title')} hint={t('shell.sites.intro')} onClick={() => push({ kind: 'sites' })} />
           <LinkRow icon={<SettingsIcon />} label="Settings" hint="This phone, your PC and Remote, chat, your kryo.to account." onClick={() => push({ kind: 'settings' })} />
         </div>
 

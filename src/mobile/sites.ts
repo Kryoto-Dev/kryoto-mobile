@@ -21,6 +21,7 @@ export const MAX_PINNED = 24
 /** The same suggestions as Desktop (src/lib/sites.ts), without what only fits a PC. */
 export const SUGGESTED: readonly { url: string; title: string }[] = [
   { url: FLUXER_APP, title: 'Fluxer' },
+  { url: 'https://chat.kryo.to/', title: 'Kryoto chat' },
   { url: 'https://www.youtube.com/', title: 'YouTube' },
   { url: 'https://www.twitch.tv/', title: 'Twitch' },
   { url: 'https://www.pcgamingwiki.com/', title: 'PCGamingWiki' },
@@ -58,30 +59,54 @@ export function useSitesState(): State {
   )
 }
 
-/** The account's copy, once per sign-in: it wins when it has one. */
+/** The account's copy, at sign-in and when Kryoto comes back to the front: it wins when it has one. */
 export function useSitesSync(token: string | null) {
   useEffect(() => {
     if (!token) return
     let alive = true
-    void acct<{ preferences?: { pinnedSites?: PinnedSite[] | null; chatProvider?: ChatProvider | null } }>(token, '/api/account/ui-preferences')
+    let last = 0
+    const run = () => void sendChanges(token).then(() => { last = Date.now(); return acct<{ preferences?: { pinnedSites?: PinnedSite[] | null; chatProvider?: ChatProvider | null } }>(token, '/api/account/ui-preferences') })
       .then((r) => {
         const p = r.preferences
-        if (!alive || !p) return
+        if (!alive || !p || Object.keys(unsent).length) return
         set({
           pinned: Array.isArray(p.pinnedSites) ? p.pinnedSites : state.pinned,
           chatProvider: p.chatProvider === 'fluxer' || p.chatProvider === 'kryoto' ? p.chatProvider : state.chatProvider,
         })
       })
       .catch(() => {})
+    run()
+    const again = () => {
+      if (document.visibilityState === 'visible' && Date.now() - last > 60_000) run()
+    }
+    document.addEventListener('visibilitychange', again)
     return () => {
       alive = false
+      unsent = {}
+      document.removeEventListener('visibilitychange', again)
     }
   }, [token])
 }
 
+/** Changes the account does not have yet: sent again with the next sync when a send failed. */
+let unsent: Record<string, unknown> = {}
+async function sendChanges(token: string) {
+  if (!Object.keys(unsent).length) return
+  const body = unsent
+  unsent = {}
+  try {
+    await acct(token, '/api/account/ui-preferences', { method: 'PATCH', body })
+  } catch (e) {
+    unsent = { ...body, ...unsent }
+    throw e
+  }
+}
+
 async function save(token: string | null, next: State, body: Record<string, unknown>) {
   set(next)
-  if (token) await acct(token, '/api/account/ui-preferences', { method: 'PATCH', body })
+  if (!token) return
+  unsent = { ...unsent, ...body }
+  await sendChanges(token)
 }
 
 export function siteAddress(typed: string): string | null {
@@ -89,7 +114,8 @@ export function siteAddress(typed: string): string | null {
   if (!text || /\s/.test(text)) return null
   try {
     const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`)
-    return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') ? u.toString() : null
+    u.username = u.password = ''
+    return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') && !u.hostname.endsWith('.localhost') ? u.toString() : null
   } catch {
     return null
   }

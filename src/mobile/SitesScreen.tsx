@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ExternalLink, MessagesSquare, Pin, PinOff, Plus } from '@/ui/pixel-icons'
+import { ExternalLink, MessagesSquare, Pin, PinOff } from '@/ui/pixel-icons'
 import { Button, Caption, IconButton, Label, inputCls } from '@/ui'
 import { useT } from '@/i18n'
 import { acct } from '@/mobile/account/api'
@@ -123,8 +123,7 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
             <Caption>{t('shell.sites.suggested')}</Caption>
             <div className="flex flex-wrap gap-2">
               {SUGGESTED.filter((s) => !have.has(s.url.replace(/\/$/, ''))).map((s) => (
-                <Button key={s.url} size="sm" onClick={() => void pinSite(token, s.url, s.title).catch(() => {})}>
-                  <Plus className="size-3" aria-hidden />
+                <Button key={s.url} size="sm" onClick={() => { void pinSite(token, s.url, s.title).catch(() => {}); openSite(s.url) }}>
                   {s.title}
                 </Button>
               ))}

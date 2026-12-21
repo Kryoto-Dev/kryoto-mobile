@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Reconectando",
   "friends.status.online": "Online",
   "friends.status.playing": "Jogando {title}",
+  "game.card.reviewsCount": "{count, plural, one {# avaliação} other {# avaliações}}",
   "game.menu.addToCollection": "Adicionar à coleção",
   "game.menu.addToLibrary": "Adicionar à biblioteca",
   "game.menu.builds": "Builds",

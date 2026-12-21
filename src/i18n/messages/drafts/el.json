@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Επανασύνδεση",
   "friends.status.online": "Συνδεδεμένος",
   "friends.status.playing": "Παίζει {title}",
+  "game.card.reviewsCount": "{count, plural, one {# κριτική} other {# κριτικές}}",
   "game.menu.addToCollection": "Προσθήκη σε συλλογή",
   "game.menu.addToLibrary": "Προσθήκη στη βιβλιοθήκη",
   "game.menu.builds": "Εκδόσεις",

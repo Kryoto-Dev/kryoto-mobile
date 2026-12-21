@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Újrakapcsolódás",
   "friends.status.online": "Online",
   "friends.status.playing": "Játszik: {title}",
+  "game.card.reviewsCount": "{count, plural, one {# értékelés} other {# értékelés}}",
   "game.menu.addToCollection": "Hozzáadás gyűjteményhez",
   "game.menu.addToLibrary": "Hozzáadás a könyvtárhoz",
   "game.menu.builds": "Buildek",

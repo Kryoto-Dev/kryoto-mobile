@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Đang kết nối lại",
   "friends.status.online": "Trực tuyến",
   "friends.status.playing": "Đang chơi {title}",
+  "game.card.reviewsCount": "{count, plural, other {# đánh giá}}",
   "game.menu.addToCollection": "Thêm vào bộ sưu tập",
   "game.menu.addToLibrary": "Thêm vào thư viện",
   "game.menu.builds": "Bản dựng",

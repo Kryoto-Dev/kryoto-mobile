@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Kobler til på nytt",
   "friends.status.online": "Pålogget",
   "friends.status.playing": "Spiller {title}",
+  "game.card.reviewsCount": "{count, plural, one {# anmeldelse} other {# anmeldelser}}",
   "game.menu.addToCollection": "Legg til i samling",
   "game.menu.addToLibrary": "Legg til i bibliotek",
   "game.menu.builds": "Builds",

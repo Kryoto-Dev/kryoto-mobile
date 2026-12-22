@@ -13,7 +13,9 @@ export function AccountTab() {
 
   const email = me?.email ?? ''
   const verified = Boolean(me?.emailVerifiedAt)
+  const hasPassword = me?.hasPassword === true
   const [value, setValue] = useState(email)
+  const [password, setPassword] = useState('')
   const [emailStatus, setEmailStatus] = useState<Msg>(null)
   const [emailBusy, setEmailBusy] = useState(false)
   useEffect(() => setValue(email), [email])
@@ -27,7 +29,8 @@ export function AccountTab() {
     setEmailBusy(true)
     setEmailStatus(null)
     try {
-      await acct(token, '/api/account/email', { method: 'POST', body: { email: value.trim() } })
+      await acct(token, '/api/account/email', { method: 'POST', body: hasPassword ? { email: value.trim(), currentPassword: password } : { email: value.trim() } })
+      setPassword('')
       setEmailStatus({ msg: 'Email updated. Check your inbox to verify it.', ok: true })
       await reloadMe()
     } catch (e) {
@@ -72,9 +75,15 @@ export function AccountTab() {
         <FieldRow label="Email" hint={email ? (verified ? 'Verified.' : 'Not verified.') : 'No email on this account yet.'}>
           <TextField type="email" inputMode="email" autoComplete="email" value={value} onChange={setValue} disabled={emailBusy} label="Email" />
         </FieldRow>
+        {/* The email can reset the password, so kryo.to asks for the password to change it. */}
+        {hasPassword ? (
+          <FieldRow label="Current password">
+            <TextField type="password" autoComplete="current-password" value={password} onChange={setPassword} disabled={emailBusy} label="Current password" />
+          </FieldRow>
+        ) : null}
         <Status msg={emailStatus?.msg} ok={emailStatus?.ok} />
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" disabled={emailBusy || !value.trim() || value.trim() === email} onClick={() => void saveEmail()}>
+          <Button variant="primary" disabled={emailBusy || !value.trim() || value.trim() === email || (hasPassword && !password)} onClick={() => void saveEmail()}>
             {emailBusy ? 'Working...' : 'Update email'}
           </Button>
           {email && !verified ? (

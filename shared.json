@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "7a54ce0cbd8f9078010cb1b7eb62d0478792d603",
+  "ref": "048da093e258a37918428ff1770b9ef21dd7e279",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -129,7 +129,7 @@
     "lib/play-reports.ts": "229c7c19a2b01a90352c5fee2a243e05365f4271e0c293f51b5c664662722735",
     "lib/popup.ts": "967db0c756db5889f5aa4e87c227a0e5cb8619ad56a341ea6f1049496fe3fce2",
     "lib/setting-anchor.ts": "54af3806a822160cad48688d605302d3c44a93f9ea02b62d0b9f1319079cd54a",
-    "lib/settings.ts": "2013f2d8156bda7dd1f0a3de1939290f3be5cf9a7ba56f8c675ff9af8abbc0ff",
+    "lib/settings.ts": "3a438315aec98a3534601a936a4b1d5183163ebe15cb408875b1d3e37279652e",
     "lib/utils.ts": "e46429536f43f5910f5b2b0c50bb2769b510a4558bb4b5d20a3b0a9091dbf7c3",
     "rich/EmojiGlyph.tsx": "07941e811a0899e37d4dd482bf0a4c80e720519985e11d415e10ab94ba4505b6",
     "rich/RichEditor.tsx": "61f7c8a819f37cfb74fb03590c95493827668f33b6f036e8676692acf80b6b06",
@@ -179,7 +179,7 @@
     "ui/kryo-motion/zoom.ts": "a1bced1ecbf0d9e81197092902385751badf606d2e384474a9ba4978a8f03edb",
     "ui/kryo-motion/index.ts": "2afc9edadb932d7b6790b1ad1c2a423e228d630e822a3ac6237676a30ddf99c1",
     "ui/kryo-motion/use-kryo-canvas.ts": "051f9ec1e054cfd5feb4e37de44072c0b30d0bf734617acbef219f966527bfc5",
-    "ui/kryo-motion/KryoMark.tsx": "00f60b83fb136c8ee55a1a3fb03c9772da80d0d3590a4d76055e874462d4cf82",
+    "ui/kryo-motion/KryoMark.tsx": "347546393d16ee15bcba836939c9c5075d49ae449ccd13992e7e9ec33340aa2d",
     "ui/Fill.tsx": "736e502ee1aa2533c39ade6b9ff305385d1f0d99f1ad2ac7eed3a143be308335",
     "ui/leave.ts": "30f0657826e748cd4a2444ac3b38bf42ef8a89f97048d70cb3586b5593260e92",
     "ui/SlideInk.tsx": "0256f9d75138d8605f0346ec5ad92200fd076f5b237fd84f28af3ba5bac7276a",

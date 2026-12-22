@@ -15,8 +15,6 @@
   }
   var design = get('kryo-design') === 'classic' ? 'classic' : 'shelf'
   html.setAttribute('data-design', design)
-  // Shelf draws Classic's line icons.
-  if (design === 'shelf') html.setAttribute('data-icons', 'classic')
   var options = { 'kryo-density': ['data-density', 'compact'], 'kryo-contrast': ['data-contrast', 'more'], 'kryo-transparency': ['data-transparency', 'solid'] }
   for (var key in options) if (get(key) === options[key][1]) html.setAttribute(options[key][0], options[key][1])
   var size = get('kryo-text-size')

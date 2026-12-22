@@ -34,7 +34,7 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
     e.preventDefault()
     const url = siteAddress(typed)
     if (!url) return setBad(true)
-    void pinSite(token, url, '')
+    void pinSite(token, url, '').catch(() => {})
     setTyped('')
   }
   const have = new Set(pinned.map((s) => s.url.replace(/\/$/, '')))

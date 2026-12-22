@@ -186,7 +186,8 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
             view.setPackage(pick)
             // The Custom Tabs protocol by its extras (no androidx.browser needed):
             // a session-less tab in Kryoto's colours, with its title shown.
-            view.putExtra("android.support.customtabs.extra.SESSION", null as android.os.IBinder?)
+            // Intent has no putExtra for a binder: the session goes in through a Bundle.
+            view.putExtras(android.os.Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) })
             view.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", 0xFF0A0A0A.toInt())
             view.putExtra("android.support.customtabs.extra.TITLE_VISIBILITY", 1)
             view.putExtra("androidx.browser.customtabs.extra.COLOR_SCHEME", 2)

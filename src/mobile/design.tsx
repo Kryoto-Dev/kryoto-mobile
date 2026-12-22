@@ -92,7 +92,7 @@ function writeLocal(key: Key, value: LookPrefs[Key] | null) {
 let token: string | null = null
 let mine: Partial<LookPrefs> = readLocal()
 let fromPc: Partial<LookPrefs> = {}
-/** Classic line icons, as the linked PC draws them (Classic only: Shelf always draws them). */
+/** Classic line icons, when the linked PC's reader picked them; pixel icons otherwise. */
 let pcClassicIcons = false
 /** Saves on their way to the account: an older copy of the account does not undo them meanwhile. */
 const saving = new Set<Key>()
@@ -107,14 +107,14 @@ let snapshot = current()
 
 /**
  * Stamp <html> as kryo.to does (`data-design` always; an option only when it
- * is not its default) and size the text. Shelf draws Classic's line icons;
- * Classic keeps the icons the PC's look says (look.ts `classicIcons`).
+ * is not its default) and size the text. Pixel icons, unless the PC's look says
+ * its reader picked the line icons (look.ts `classicIcons`).
  */
 function stamp() {
   const next = current()
   const html = document.documentElement
   html.dataset.design = next.design
-  if (next.design === 'shelf' || pcClassicIcons) html.dataset.icons = 'classic'
+  if (pcClassicIcons) html.dataset.icons = 'classic'
   else delete html.dataset.icons
   for (const key of ['density', 'contrast', 'transparency'] as const) {
     if (next[key] !== LOOK_DEFAULTS[key]) html.dataset[key] = next[key]

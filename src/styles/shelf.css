@@ -73,25 +73,15 @@
   outline-offset: var(--shelf-focus-offset);
 }
 
-/* ── Glass: the frosted surfaces, and Solid ─────────────── */
+/* ── No glass ───────────────────────────────────────────── */
 
-/* Every frosted part takes Shelf's glass, which turns opaque under Solid,
-   the system's reduced transparency, or no backdrop-filter at all. The
-   prefixed line first: the other way round, the CSS build keeps only the
-   prefixed one, which Chromium ignores. */
-:root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl) {
-  -webkit-backdrop-filter: var(--shelf-glass-filter);
-  backdrop-filter: var(--shelf-glass-filter);
-}
-:root[data-design='shelf'][data-transparency='solid'] :is(.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .k-dock, .k-scrim, .m-bottom-glass, .m-header) {
+/* Kryoto draws no frosted glass (workspace AGENTS.md, 2026-12-22): Shelf's
+   glass tokens are opaque, and nothing blurs what is behind it, in either
+   design. The prefixed line first: the other way round, the CSS build keeps
+   only the prefixed one, which Chromium ignores. */
+:is(.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .k-dock, .k-scrim, .m-bottom-glass, .m-header) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .k-dock, .k-scrim, .m-bottom-glass, .m-header) {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
 }
 
 /* ── Buttons: pills, one solid one per screen ───────────── */
@@ -498,19 +488,7 @@
 :root[data-design='shelf'] .m-tab[aria-current='page'] {
   font-weight: 600;
 }
-/* The fade under the tab bar, glass on Shelf, solid under Solid. */
-:root[data-design='shelf'] .m-bottom-glass {
-  background-color: color-mix(in oklch, var(--background) 55%, transparent);
-}
-:root[data-design='shelf'][data-transparency='solid'] .m-bottom-glass {
-  background-color: var(--background);
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-design='shelf'] .m-bottom-glass {
-    background-color: var(--background);
-  }
-}
-/* A page's header: glass over what scrolls under it; a hairline, not a rule. */
+/* A page's header: solid over what scrolls under it; a hairline, not a rule. */
 :root[data-design='shelf'] .m-header {
   border-bottom-color: transparent;
   background: var(--shelf-glass-bg);

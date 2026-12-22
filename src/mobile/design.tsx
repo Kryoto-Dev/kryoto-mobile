@@ -275,24 +275,13 @@ export function LookOptions() {
           onChange={(contrast) => pick({ contrast })}
         />
       </Section>
-      <Section title={`Transparency${shelfOnly}`} anchor="transparency" hint="Glass frosts the tab bar, headers and sheets over what is behind them. Solid draws them opaque.">
-        <Segmented
-          label="Transparency"
-          value={look.transparency}
-          options={[
-            { value: 'glass', label: 'Glass' },
-            { value: 'solid', label: 'Solid' },
-          ]}
-          onChange={(transparency) => pick({ transparency })}
-        />
-      </Section>
     </>
   )
 }
 
 /**
  * The look as chosen, drawn with the live variables: two cards under the
- * frosted tab bar. It follows every option, and the theme, palette and corners.
+ * tab bar. It follows every option, and the theme, palette and corners.
  */
 function LookPreview() {
   return (

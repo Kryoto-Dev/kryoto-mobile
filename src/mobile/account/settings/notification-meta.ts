@@ -277,7 +277,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   },
   'suggestion.resolved': {
     label: 'Staff decide on your suggestion',
-    description: 'A suggestion you posted on the Fluxer community is approved, turned down or marked a duplicate.',
+    description: 'A suggestion you posted in the Fluxer community is approved, turned down or marked a duplicate.',
     group: 'Community',
     defaults: ['inapp', 'push', 'discord'],
   },

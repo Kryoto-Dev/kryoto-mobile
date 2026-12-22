@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "5c88e64185cff204555e0ccec99fbb442cb60d6e",
+  "ref": "61bb708a3f921e0ea32bd1942d5b1b5ad6ac0bab",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -178,6 +178,6 @@
     "ui/kryo-motion/zoom.ts": "a1bced1ecbf0d9e81197092902385751badf606d2e384474a9ba4978a8f03edb",
     "ui/kryo-motion/index.ts": "48f90fd563239d9f001204b21f41050653e1d75b53f43dbc438009140ebfebe1",
     "ui/kryo-motion/use-kryo-canvas.ts": "6a2810e0060d5bba1d91a180980fb62dd053b64117f936fc340d700efd02c5e0",
-    "ui/kryo-motion/KryoMark.tsx": "00f60b83fb136c8ee55a1a3fb03c9772da80d0d3590a4d76055e874462d4cf82"
+    "ui/kryo-motion/KryoMark.tsx": "347546393d16ee15bcba836939c9c5075d49ae449ccd13992e7e9ec33340aa2d"
   }
 }

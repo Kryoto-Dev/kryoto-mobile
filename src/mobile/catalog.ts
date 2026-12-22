@@ -1,5 +1,6 @@
 import { ApiError, request, serverSentence } from '@/mobile/net'
 import { API, siteUrl } from '@/mobile/auth'
+import { answerWords } from '@/lib/store-answer'
 import { store } from '@/mobile/storage'
 import { rankSearch, type Crowd } from '@/mobile/search'
 import type { SavedStatus } from '@/hooks/useSaved'
@@ -87,11 +88,11 @@ export type GameDetail = {
 
 /**
  * kryo.to's own sentence for a refusal when it sent one (the Preview's gate:
- * "This is the Kryoto Preview, for invited people..."), else its status.
+ * "This is the Kryoto Preview, for invited people..."), else plain words for its status.
  */
 export async function refusal(res: Response): Promise<Error> {
   const said = serverSentence(await res.json().catch(() => null))
-  return new ApiError(said ?? `kryo.to answered ${res.status}.`, res.status)
+  return new ApiError(said ?? answerWords(res.status), res.status)
 }
 
 async function getJson<T>(path: string): Promise<T> {

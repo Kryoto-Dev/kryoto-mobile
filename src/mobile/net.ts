@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/lib/bridge'
+import { answerWords } from '@/lib/store-answer'
 
 /**
  * Every call to kryo.to's account routes and to the PC. In the app they go
@@ -63,7 +64,7 @@ export async function request<T = Record<string, unknown>>(url: string, { method
   } catch {
     json = {}
   }
-  if (status < 200 || status >= 300) throw new ApiError(serverSentence(json) ?? `${hostOf(url)} answered ${status}.`, status, json)
+  if (status < 200 || status >= 300) throw new ApiError(serverSentence(json) ?? answerWords(status, hostOf(url)), status, json)
   return { status, json: json as T }
 }
 

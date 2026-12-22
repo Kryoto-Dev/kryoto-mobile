@@ -73,7 +73,8 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
             {t('shell.sites.chatFluxer')}
           </Button>
         </div>
-        <Note>{chatProvider === 'fluxer' ? t('shell.sites.chatFluxerHint') : t('shell.sites.chatKryotoHint')}</Note>
+        {/* On the Fluxer screen the hint is already in the block above. */}
+        {fluxerChat ? null : <Note>{chatProvider === 'fluxer' ? t('shell.sites.chatFluxerHint') : t('shell.sites.chatKryotoHint')}</Note>}
       </Block>
 
       <Block title={t('shell.sites.title')}>

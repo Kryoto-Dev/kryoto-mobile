@@ -444,7 +444,7 @@ function RequestForm({
         <section className="grid gap-3">
           <div className="grid gap-1">
             <label htmlFor="request-lookup" className={stepCls}>
-              1 - find the game
+              1 - Find the game
             </label>
             <Note>Paste a Steam link or app ID, or type its name.</Note>
           </div>
@@ -628,7 +628,7 @@ function RequestForm({
       <section className="grid gap-4 border-t border-border pt-6">
         <div className="grid gap-2">
           <label htmlFor="request-title" className={stepCls}>
-            {target ? 1 : 2} - title
+            {target ? 1 : 2} - Title
           </label>
           <input
             id="request-title"
@@ -637,7 +637,7 @@ function RequestForm({
             maxLength={140}
             // In update mode the title is the listing's: editing it would let the request drift from the game it points at.
             readOnly={Boolean(target)}
-            placeholder="what are you asking for?"
+            placeholder="What are you asking for?"
             className={cn(inputCls, target && 'text-muted-foreground')}
           />
         </div>
@@ -645,7 +645,7 @@ function RequestForm({
         {target ? (
           <div className="grid gap-2">
             <label htmlFor="request-want" className={stepCls}>
-              2 - which build do you want <span className="ml-2 text-primary">required</span>
+              2 - Which build do you want <span className="ml-2 text-primary">required</span>
             </label>
             <Note>The version you are asking for - a build id, a patch name, a store version.</Note>
             <input
@@ -663,7 +663,7 @@ function RequestForm({
 
         <div className="grid gap-2">
           <p className={stepCls}>
-            {target ? '3 - what changed' : '3 - info'} {target ? <span className="ml-2 text-primary">required</span> : <span className="ml-2 font-normal text-muted-foreground">optional</span>}
+            {target ? '3 - What changed' : '3 - Info'} {target ? <span className="ml-2 text-primary">required</span> : <span className="ml-2 font-normal text-muted-foreground">optional</span>}
           </p>
           <Note>
             {target
@@ -683,7 +683,7 @@ function RequestForm({
         <Button variant="primary" busy={saving} onClick={submit}>
           {target ? 'Ask for the update' : 'Request it'}
         </Button>
-        {openLimit > 0 ? <Caption>up to {openLimit} of yours waiting at once</Caption> : null}
+        {openLimit > 0 ? <Caption>Up to {openLimit} of yours waiting at once</Caption> : null}
       </div>
 
       <InCatalogSheet game={inCatalog} onClose={() => setInCatalog(null)} onUpdate={askForUpdate} onOpen={openGame} />
@@ -732,9 +732,9 @@ function InCatalogSheet({ game, onClose, onUpdate, onOpen }: { game: Listing | n
           <div className="grid min-w-0 flex-1 content-start gap-2">
             <p className="text-sm font-bold leading-tight text-foreground [overflow-wrap:anywhere]">{shown.title}</p>
             <dl className="grid gap-1 text-[11px]">
-              {shown.version ? <Row label="on the site" value={shown.version} /> : null}
-              {shown.updatedAt ? <Row label="last updated" value={new Date(shown.updatedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })} /> : null}
-              {shown.steamAppid ? <Row label="appid" value={shown.steamAppid} /> : null}
+              {shown.version ? <Row label="On the site" value={shown.version} /> : null}
+              {shown.updatedAt ? <Row label="Last updated" value={new Date(shown.updatedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })} /> : null}
+              {shown.steamAppid ? <Row label="App ID" value={shown.steamAppid} /> : null}
             </dl>
           </div>
         </div>
@@ -924,7 +924,7 @@ function DeclinedSheet({
             )}
           </Note>
           <FieldRow label="What changed?" counter={counter}>
-            <RichField value={text} onChange={setText} max={500} rows={2} placeholder="a bigger patch is out, 1.4 adds the new chapter" label="What changed?" />
+            <RichField value={text} onChange={setText} max={500} rows={2} placeholder="A bigger patch is out, 1.4 adds the new chapter" label="What changed?" />
           </FieldRow>
           <p className="text-[10px] text-muted-foreground">
             Declined by <DecidedBy by={decline.decidedBy} /> on {decline.declinedAt.slice(0, 10)}.

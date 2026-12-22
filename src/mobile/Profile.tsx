@@ -104,7 +104,7 @@ export function Profile() {
   const account = signedIn ? me : null
   const joined = account?.createdAt ? new Date(account.createdAt) : null
   const joinedText = joined && !Number.isNaN(joined.getTime()) ? joined.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : null
-  const kryoId = account?.id ? `K// ${account.id.match(/.{1,4}/g)?.join(' ') ?? account.id}` : null
+  const kryoId = account?.id ? `K// ${account.id.replace(/\B(?=(\d{4})+(?!\d))/g, ' ')}` : null
   // What the page draws: the site's answer once it is in, the account's own fields until then.
   const view = account
     ? {

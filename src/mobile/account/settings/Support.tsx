@@ -335,11 +335,11 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
             <Dropdown<DonationChain> value={chain} label="Coin" className="w-full" options={DONATION_CHAINS.map((c) => ({ value: c, label: DONATION_CHAIN_LABEL[c] }))} onChange={setChain} />
           </FieldRow>
           <FieldRow label="Transaction ID" hint="What your wallet shows">
-            <TextField value={reference} onChange={setReference} placeholder="tx hash" label="Transaction ID" />
+            <TextField value={reference} onChange={setReference} placeholder="Transaction hash" label="Transaction ID" />
           </FieldRow>
           {chain === 'monero' ? (
-            <FieldRow label="Transaction key" hint="Credits it at once, no screenshot needed">
-              <TextField value={txKey} onChange={setTxKey} placeholder="Optional: the Transaction Key your wallet shows for this payment" label="Transaction key" />
+            <FieldRow label="Transaction key" hint="Your wallet shows it for this payment. It credits you at once, no screenshot needed">
+              <TextField value={txKey} onChange={setTxKey} placeholder="Optional" label="Transaction key" />
             </FieldRow>
           ) : null}
         </>

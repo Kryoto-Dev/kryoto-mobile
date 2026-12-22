@@ -417,7 +417,7 @@ export function Connect({ onDone }: { onDone?: () => void }) {
   return (
     <div className="grid gap-4">
       <div className="grid justify-items-center gap-1 text-center">
-        <PixelSplash icon="MonitorSmartphone" className="mb-1 size-20 text-foreground" />
+        <PixelSplash icon="MonitorSmartphone" className="mb-1 size-24 text-foreground" />
         <p className="text-sm font-bold text-foreground">Connect to your PC</p>
         <Note className="mx-auto max-w-xs">In Kryoto Desktop, open Settings, then Devices, and turn on On this network. It shows the QR code, and the address, port and code to enter by hand.</Note>
       </div>

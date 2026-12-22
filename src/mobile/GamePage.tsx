@@ -258,7 +258,7 @@ export function GamePage({ slug }: { slug: string }) {
                 </div>
                 {onPc || coming ? null : <Note>{pcName ? `Sends to ${pcName}, as if you pressed Download there.` : 'Connect your PC and the download is sent to it.'}</Note>}
               </div>
-              <dl className="grid grid-cols-3 gap-x-3 gap-y-3.5">
+              <dl className="grid grid-cols-[repeat(3,auto)] justify-between gap-x-3 gap-y-3.5">
                 {g.version ? <Stat label="Version" value={g.version} /> : null}
                 {g.size ? <Stat label="Install" value={g.size} /> : null}
                 {g.created_at ? <Stat label="Added" value={ago(g.created_at)} /> : null}

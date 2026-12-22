@@ -216,7 +216,7 @@ export function useLook(): LookPrefs {
 const TEXT_LABEL: Record<TextSize, string> = { 90: '90%', 100: '100%', 112: '112%', 125: '125%' }
 
 /**
- * Design, Text size, Density, Contrast and Transparency (Settings >
+ * Design, Text size, Density and Contrast (Settings >
  * Appearance), as kryo.to's Appearance shows them: each applies at once, with
  * a small preview drawn with the live look, and saves by itself.
  */
@@ -273,17 +273,6 @@ export function LookOptions() {
             { value: 'more', label: 'More' },
           ]}
           onChange={(contrast) => pick({ contrast })}
-        />
-      </Section>
-      <Section title={`Transparency${shelfOnly}`} anchor="transparency" hint="Glass frosts the tab bar, headers and sheets over what is behind them. Solid draws them opaque.">
-        <Segmented
-          label="Transparency"
-          value={look.transparency}
-          options={[
-            { value: 'glass', label: 'Glass' },
-            { value: 'solid', label: 'Solid' },
-          ]}
-          onChange={(transparency) => pick({ transparency })}
         />
       </Section>
     </>

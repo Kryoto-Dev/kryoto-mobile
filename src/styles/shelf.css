@@ -83,15 +83,21 @@
   -webkit-backdrop-filter: var(--shelf-glass-filter);
   backdrop-filter: var(--shelf-glass-filter);
 }
-:root[data-design='shelf'][data-transparency='solid'] :is(.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .k-dock, .k-scrim, .m-bottom-glass, .m-header) {
+:root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .k-dock, .k-scrim, .m-bottom-glass, .m-header) {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .k-dock, .k-scrim, .m-bottom-glass, .m-header) {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
+/* No frost anywhere (owner, 2026-12-22): what used to blur what is under it is
+   drawn opaque instead. A sheet over the whole screen (inset-0) stays
+   see-through, without the blur. */
+:root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-background/']:not(.inset-0, [class*='hover:bg-']:hover) {
+  background-color: var(--background);
+}
+:root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-card/']:not(.inset-0, [class*='hover:bg-']:hover) {
+  background-color: var(--card);
+}
+:root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-popover/']:not(.inset-0) {
+  background-color: var(--popover);
 }
 
 /* ── Buttons: pills, one solid one per screen ───────────── */
@@ -502,13 +508,8 @@
 :root[data-design='shelf'] .m-bottom-glass {
   background-color: color-mix(in oklch, var(--background) 55%, transparent);
 }
-:root[data-design='shelf'][data-transparency='solid'] .m-bottom-glass {
+:root[data-design='shelf'] .m-bottom-glass {
   background-color: var(--background);
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-design='shelf'] .m-bottom-glass {
-    background-color: var(--background);
-  }
 }
 /* A page's header: glass over what scrolls under it; a hairline, not a rule. */
 :root[data-design='shelf'] .m-header {

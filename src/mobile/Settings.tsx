@@ -121,7 +121,7 @@ function SettingsHome() {
           <LinkRow icon={<Bell />} label="Notifications on this phone" hint="Downloads, chat and news, even with the app closed." onClick={() => open('phone')} />
           {/* Signed in, adult art is the account's choice: Appearance below. */}
           {signedIn ? null : <AdultArtSetting />}
-          {signedIn ? null : <LinkRow icon={<Palette />} label="Appearance" hint="Design, text size, density, contrast and transparency." onClick={() => open('appearance')} />}
+          {signedIn ? null : <LinkRow icon={<Palette />} label="Appearance" hint="Design, text size, density and contrast." onClick={() => open('appearance')} />}
           <AppUpdates />
         </Section>
 

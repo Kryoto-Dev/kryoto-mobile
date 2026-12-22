@@ -92,7 +92,7 @@ export function UploadCard({ upload, onOpen }: { upload: UploadSlot; onOpen?: ()
   const percent = Math.round(Math.min(Math.max(upload.percent, 0), 100))
   const body = (
     <>
-      <RevealArt cover={upload.cover} reveal={reveal} className="aspect-video w-full border-b border-border" title={<TitleBar title={upload.title} reveal={nameRevealOf(upload)} />} />
+      <RevealArt cover={upload.cover} reveal={reveal} nsfw={upload.nsfw} className="aspect-video w-full border-b border-border" title={<TitleBar title={upload.title} reveal={nameRevealOf(upload)} />} />
       <div className="flex flex-1 flex-col gap-2.5 p-2.5">
         <h3 className="text-[13px] leading-tight tracking-tight">
           <TitleBar title={upload.title} reveal={nameRevealOf(upload)} />

@@ -197,7 +197,7 @@ export async function game(slug: string): Promise<GameDetail> {
  * `uploader` is null for an anonymous account (read as "Kryoto").
  */
 export type ComingSoon = {
-  slot: { id: string; slug: string | null; cover: string | null; phase: UploadPhase; percent: number; updated_at: string; title: string; titleHidden: number }
+  slot: { id: string; slug: string | null; cover: string | null; nsfw?: boolean; phase: UploadPhase; percent: number; updated_at: string; title: string; titleHidden: number }
   reveal: number
   nameReveal: number
   hasProgress: boolean

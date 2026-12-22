@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "048da093e258a37918428ff1770b9ef21dd7e279",
+  "ref": "0482e1af4301081a449a63eb3527a8622385c3f0",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -184,6 +184,6 @@
     "ui/leave.ts": "30f0657826e748cd4a2444ac3b38bf42ef8a89f97048d70cb3586b5593260e92",
     "ui/SlideInk.tsx": "0256f9d75138d8605f0346ec5ad92200fd076f5b237fd84f28af3ba5bac7276a",
     "lib/picture-reveal.ts": "b9e3cb28554473faa47a2775f777d11f228f47ee76189e446ad2fd8c79b1d825",
-    "styles/motion.css": "c302b6656aab1c3b67923a2a294b0c4c383ab8db3766df6f6e81dd80e8a49b5e"
+    "styles/motion.css": "b5841c1ac4f7d324b3c502d1e02cde4807f3764410532bfc613d50782ab90e06"
   }
 }

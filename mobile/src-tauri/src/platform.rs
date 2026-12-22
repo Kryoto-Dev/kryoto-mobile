@@ -38,6 +38,7 @@ pub async fn mobile_action(
             | "chatPush"
             | "savePick"
             | "saveWrite"
+            | "openSite"
     ) {
         return Err("Unknown mobile action.".into());
     }

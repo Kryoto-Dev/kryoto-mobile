@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "0aac87d6b0618a566ef6a36455ccf9dd0c5730b3",
+  "ref": "1a6e16001390e7d8ba47d9cffd967ca8fa6361e1",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -83,11 +83,17 @@
     "lib/image-states.ts",
     "lib/action-failed.ts",
     "lib/adult.ts",
-    "library/Art.tsx"
+    "library/Art.tsx",
+    "ui/kryo-motion/mark.ts",
+    "ui/kryo-motion/engine.ts",
+    "ui/kryo-motion/zoom.ts",
+    "ui/kryo-motion/index.ts",
+    "ui/kryo-motion/use-kryo-canvas.ts",
+    "ui/kryo-motion/KryoMark.tsx"
   ],
   "hashes": {
     "env.d.ts": "32949946d8f0d36d3ebf563ceb53ac873326dbb5cea961da871a0802cceeced2",
-    "boot/SplashScene.tsx": "d40ef655ec3b9982f85863600832ef7a1295d4d8832c02d2b32274db537a1746",
+    "boot/SplashScene.tsx": "607c0a94a8487df1026719cb8941308c9b73a598a031dbf41c89895384199d57",
     "friends/AddFriendDialog.tsx": "12d339afe8ade1a216ab2c46781c33c899773d8fcdd35afcbb7bb08116c832d9",
     "friends/CallOverlay.tsx": "282698b77fc39b3dfa442199a88e19aec78765788d1950a3e53c359e8aed588b",
     "friends/ChatPane.tsx": "f8d48bc3c070cd6460a7c9159b0f6510f1eb6a8629bbe2e2503cc017c8f49045",
@@ -99,7 +105,7 @@
     "friends/InvitePicker.tsx": "69d29aa2c312c26808dd7d92dffdd3bc5c89723bc62fb6935748525bbb7b9197",
     "friends/ReportDialog.tsx": "8df66cbe4d17ecf4c202273bc7e6d37ccb529c5346ace8b17d85b3524e63ded1",
     "friends/RoomPane.tsx": "3540cf2baefd5fdac9a34a3cbf40a3dd9e4627e1976bf4efc86c503741af7d14",
-    "hooks/useAccount.ts": "009bac1b010e935c8dcd6cb6b5f9c318b0e65bd72393b4048289ae71b6137dc1",
+    "hooks/useAccount.ts": "7c6c522de34925528b9110dad5900cd3b3a174aad436837853bb5b1bcf651365",
     "hooks/useFriends.ts": "6ba6aac7f5f42dac4f249644b2a75fa28e900889a4fbba4aaf60cb25a30dee5e",
     "hooks/useSocialBadge.ts": "838867fdb4a80c2ce56840a71c22ab9db4162348692b986f1aed8614b4ca5cbc",
     "hooks/useInbox.ts": "ddfc8cfad80e2a8e729f732ca310a00538d35e1e1818441b5d9a0934441c154a",
@@ -120,7 +126,7 @@
     "lib/play-reports.ts": "229c7c19a2b01a90352c5fee2a243e05365f4271e0c293f51b5c664662722735",
     "lib/popup.ts": "967db0c756db5889f5aa4e87c227a0e5cb8619ad56a341ea6f1049496fe3fce2",
     "lib/setting-anchor.ts": "54af3806a822160cad48688d605302d3c44a93f9ea02b62d0b9f1319079cd54a",
-    "lib/settings.ts": "88d32633ff6aa13f280cd9d3691448d1293c2cc461f165d23881b61add49e05b",
+    "lib/settings.ts": "2013f2d8156bda7dd1f0a3de1939290f3be5cf9a7ba56f8c675ff9af8abbc0ff",
     "lib/utils.ts": "e46429536f43f5910f5b2b0c50bb2769b510a4558bb4b5d20a3b0a9091dbf7c3",
     "rich/EmojiGlyph.tsx": "07941e811a0899e37d4dd482bf0a4c80e720519985e11d415e10ab94ba4505b6",
     "rich/RichEditor.tsx": "8f69826181047171ad62eca61d6f4aa4891b1bfd4da7bd072f43ccf9338bb1f1",
@@ -153,7 +159,7 @@
     "lib/game-languages.ts": "9147fb5cd5fa5244b6de084bbcc65b1ae6f56f0c8be8841b7dc988f399345361",
     "ui/float-place.ts": "7f3b1e4bd3c804a57f66d87cfadd004ae1fdb848d52019629fa78269d008244a",
     "web/friends-poll.ts": "8f437a1d5886700768130dd2e2e75dc53c414cb1e93906430b982ba4a53c02c5",
-    "lib/screenshot-keys.ts": "309396d4b6ca971bb873251169ab02ecfa511772158f01780f9dde9f0cba9584",
+    "lib/screenshot-keys.ts": "d17292d7e8d26fa52d3e91ee8fa5d8c88fc22f1228cd23b9ea387f243d9e3a71",
     "lib/app-links.ts": "7d2eb9d408e142b8898a4ea45d930effb2d2efec3b5167f9e304c8c7a0b3fe18",
     "lib/players-text.ts": "acc3df13ebb89fa74581f1b877c3fe1cb199feaee9aca116e237067f04b2f9ee",
     "ui/Face.tsx": "ef9f203792f29603b8bb3ada13f1dfc891cb90023f107c1688f77825a0db27f0",
@@ -166,6 +172,12 @@
     "lib/image-states.ts": "c917347f2d73b791d92aca22172166ce762969aa2899197f4d56498b1cf90c66",
     "lib/action-failed.ts": "8d60dd8f29290c526b143cc110a1621349b93d14152ae6d5923a8a8a139034e5",
     "lib/adult.ts": "9bd868a6dce79f37791aa52c26bab468aaafd72f93a93a91733b4dac5bb6e213",
-    "library/Art.tsx": "d7e19df99ccadc4edfd280f4b4d1b7c190c4e0a2bd64e9adb18eeff5cd8b2982"
+    "library/Art.tsx": "d7e19df99ccadc4edfd280f4b4d1b7c190c4e0a2bd64e9adb18eeff5cd8b2982",
+    "ui/kryo-motion/mark.ts": "85e8ce66f3a8ab58fd098a0d1f70db57c0b3e906ba65603f87d4807370a6c496",
+    "ui/kryo-motion/engine.ts": "19971730a17a5788c731a10dc601e7045cc129ff211d57d2f1d73b2931a0b80c",
+    "ui/kryo-motion/zoom.ts": "a1bced1ecbf0d9e81197092902385751badf606d2e384474a9ba4978a8f03edb",
+    "ui/kryo-motion/index.ts": "48f90fd563239d9f001204b21f41050653e1d75b53f43dbc438009140ebfebe1",
+    "ui/kryo-motion/use-kryo-canvas.ts": "6a2810e0060d5bba1d91a180980fb62dd053b64117f936fc340d700efd02c5e0",
+    "ui/kryo-motion/KryoMark.tsx": "00f60b83fb136c8ee55a1a3fb03c9772da80d0d3590a4d76055e874462d4cf82"
   }
 }

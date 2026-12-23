@@ -43,6 +43,7 @@ Release builds strip Rust symbols; use `pnpm android:build --debug` for a debug 
 | `src/lib/preview.ts`, `src/styles.css` | Mobile's own preview data and styles |
 | `mobile/src-tauri/` | the Tauri Android shell (native requests, QR scanning) |
 | `scripts/shared.mjs` | check and sync the files shared with Desktop |
+| `scripts/screenshots.mjs` | kryo.to's pictures of the app, taken again |
 
 ## Checks
 

@@ -65,8 +65,13 @@ export function Browse() {
         <div className="grid min-w-0 gap-0.5">
           <h1 className="text-lg font-bold tracking-tight text-foreground">Browse games</h1>
           <p className="text-[11px] text-muted-foreground">
-            <span className="tabular-nums text-foreground">{count.toLocaleString()}</span> {count === 1 ? 'game' : 'games'}
-            {catalog.loading && catalog.cards.length ? <span className="text-muted-foreground/70"> · loading more</span> : null}
+            {/* No count until something has loaded: "0 games" reads as an empty catalog. */}
+            {catalog.cards.length ? (
+              <>
+                <span className="tabular-nums text-foreground">{count.toLocaleString()}</span> {count === 1 ? 'game' : 'games'}
+                {catalog.loading ? <span className="text-muted-foreground/70"> · loading more</span> : null}
+              </>
+            ) : catalog.error ? '' : 'Loading games'}
           </p>
         </div>
         {/* A game that is not here: ask for it, and see what you asked for (Preview report 16). */}

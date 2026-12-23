@@ -63,12 +63,9 @@ button.kryo-pill:active { transform: scale(0.94); filter: brightness(1.25); }
 main ul > li:has(> button:active), main ul > li:has(> a:active) { transform: scale(0.97); }
 
 /* ── The tab bar and the sheets ────────────────────────────── */
-/* The two bars at the bottom are slightly see-through glass, like the site's floating chrome. The
-   Store's and Library's sticky headers stay opaque: blurred, they redrew every frame of a swipe. */
+/* Drawn solid, as everywhere in Kryoto (no frost: owner, 2026-12-22). */
 nav[aria-label='Main'] > div {
-  background-color: color-mix(in oklab, var(--card) 68%, transparent);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  background-color: var(--card);
 }
 /* The keyboard is up: the tab bar would sit on the form being filled in. */
 html[data-keyboard] .m-bottom-bar {
@@ -76,9 +73,7 @@ html[data-keyboard] .m-bottom-bar {
 }
 
 .m-bottom-glass {
-  background-color: color-mix(in oklab, var(--background) 45%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background-color: var(--background);
   -webkit-mask-image: linear-gradient(to top, #000 55%, transparent);
   mask-image: linear-gradient(to top, #000 55%, transparent);
 }

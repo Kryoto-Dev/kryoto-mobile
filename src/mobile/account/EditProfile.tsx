@@ -256,7 +256,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
 
   const shown = (url: string) => siteUrl(url) ?? ''
   const bannerSrc = draft.bannerUrl ? shown(draft.bannerUrl) : shown(defaultBannerFor(me.id ?? me.username))
-  const initial = (draft.displayName || me.username || '?').charAt(0).toUpperCase()
+  const initial = ([...(draft.displayName || me.username || '?')][0] ?? '?').toUpperCase()
   const hasCountry = draft.location.country !== ''
   const frameLabel = AVATAR_FRAMES.find((f) => f.id === draft.frame)?.name
 

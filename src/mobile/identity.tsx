@@ -62,5 +62,5 @@ export function Avatar({ src, name, className }: { src: string | null | undefine
   const design = useDesign()
   if (design === 'shelf') return <Face url={src ?? null} name={name} className={cn('border border-border', className)} />
   if (src) return <img src={src} alt="" className={cn('shrink-0 rounded-full border border-border object-cover', className)} />
-  return <span className={cn('grid shrink-0 place-items-center rounded-full border border-border bg-secondary font-bold text-foreground', className)}>{name.slice(0, 1).toUpperCase()}</span>
+  return <span className={cn('grid shrink-0 place-items-center rounded-full border border-border bg-secondary font-bold text-foreground', className)}>{([...name.trim()][0] ?? '').toUpperCase()}</span>
 }

@@ -619,7 +619,7 @@ function Intro({
 }) {
   const [lit, setLit] = useState(false)
   return (
-    <div className="absolute inset-0 overflow-hidden bg-black text-foreground">
+    <div className="absolute inset-0 overflow-hidden bg-background text-foreground dark:bg-black">
       <SplashScene
         settled={played}
         className="h-full w-full text-foreground"

@@ -260,11 +260,12 @@ try {
   const long = 'Wrath of the Mammoth Kingdoms WWWWWWWWWWWWWWWW: Definitive Edition'
   const row = (id, status) => ({ id, slug: id, title: long, status, received: 20, total: 100, speed: 1, extracted: 0, extractTotal: null, error: status === 'failed' ? 'The disk is full.' : null, queueOrder: 0, addedAt: 0, cover: null })
   await small.route('http://192.168.1.5:47821/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify({ protocol: 1, installId: 'lan-1', name: 'Test PC', version: '0.6.0', os: 'windows', games: [], running: [], downloads: [{ ...row('d1', 'downloading'), received: 95 }, row('d2', 'paused'), row(SLUG, 'failed')] }) }))
+  let unreadable = false
   await small.route('https://kryo.to/**', (route) => {
     const p = new URL(route.request().url()).pathname
     const json = (data) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
     if (p === '/api/auth/me') return json({ user: me })
-    if (p === `/api/games/${SLUG}`) return json({ game: { slug: SLUG, title: 'Test Game', genres: [], version: '1.0', created_at: '2026-11-01T00:00:00Z' }, related: [], art: {} })
+    if (p === `/api/games/${SLUG}`) return json({ game: { ...(unreadable ? { description: 'not a list' } : null), slug: SLUG, title: 'Test Game', genres: [], version: '1.0', created_at: '2026-11-01T00:00:00Z' }, related: [], art: {} })
     return json({})
   })
   await small.goto('http://localhost:1423/mobile.html')
@@ -279,6 +280,17 @@ try {
   await small.evaluate((slug) => window.dispatchEvent(new CustomEvent('mobile-open-game', { detail: slug, cancelable: true })), SLUG)
   await small.getByRole('button', { name: 'Download failed on Test PC' }).waitFor()
   pass('a failed download says so on its game page')
+  // An answer the app cannot read breaks that page alone, not the app.
+  unreadable = true
+  await small.goBack()
+  await small.evaluate((slug) => window.dispatchEvent(new CustomEvent('mobile-open-game', { detail: slug, cancelable: true })), SLUG)
+  await small.getByText('Something went wrong', { exact: true }).waitFor()
+  assert.equal(await smallNav.count(), 1, 'the tab bar is still there')
+  unreadable = false
+  await small.getByRole('button', { name: 'Try again' }).click()
+  await small.getByText('Something went wrong', { exact: true }).waitFor({ state: 'detached' })
+  await small.locator('h1', { hasText: 'Test Game' }).first().waitFor()
+  pass('an answer the app cannot read shows an error with Try again, and the app stays')
   await small.goBack()
   await smallNav.getByRole('button', { name: /^Profile/ }).click()
   await small.getByRole('button', { name: /^Kryos and perks/ }).first().click()

@@ -48,7 +48,7 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
             <MessagesSquare className="size-4" aria-hidden />
             <Label>{t('shell.sites.chatFluxer')}</Label>
           </div>
-          <Note>{t('shell.sites.chatFluxerHint')}</Note>
+          <Note>{t('shell.sites.chatFluxerHintPhone')}</Note>
           {linked ? <Note>{t('shell.sites.fluxerSignInAs', { name: linked })}</Note> : null}
           {signedIn && linked === null ? (
             <>
@@ -75,7 +75,7 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
           </Button>
         </div>
         {/* On the Fluxer screen the hint is already in the block above. */}
-        {fluxerChat ? null : <Note>{chatProvider === 'fluxer' ? t('shell.sites.chatFluxerHint') : t('shell.sites.chatKryotoHint')}</Note>}
+        {fluxerChat ? null : <Note>{chatProvider === 'fluxer' ? t('shell.sites.chatFluxerHintPhone') : t('shell.sites.chatKryotoHint')}</Note>}
       </Block>
 
       <Block title={t('shell.sites.title')}>
@@ -95,7 +95,7 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
             ))}
           </ul>
         ) : (
-          <Note>{t('shell.sites.emptyBody')}</Note>
+          <Note>{t('shell.sites.emptyBodyPhone')}</Note>
         )}
         <form onSubmit={add} className="grid gap-2">
           <Caption>{t('shell.sites.add')}</Caption>

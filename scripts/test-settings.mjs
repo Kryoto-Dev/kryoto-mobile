@@ -257,9 +257,9 @@ try {
     localStorage.setItem('kryo:notice:design-shelf', '1')
     localStorage.setItem('kryoto.mobile.link', JSON.stringify({ lan: { host: '192.168.1.5:47821', token: 't', installId: 'lan-1', name: 'Test PC' } }))
   })
-  const long = 'Legends of the Endless Northern Expanse: Definitive Edition'
+  const long = 'Wrath of the Mammoth Kingdoms WWWWWWWWWWWWWWWW: Definitive Edition'
   const row = (id, status) => ({ id, slug: id, title: long, status, received: 20, total: 100, speed: 1, extracted: 0, extractTotal: null, error: status === 'failed' ? 'The disk is full.' : null, queueOrder: 0, addedAt: 0, cover: null })
-  await small.route('http://192.168.1.5:47821/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify({ protocol: 1, installId: 'lan-1', name: 'Test PC', version: '0.6.0', os: 'windows', games: [], running: [], downloads: [row('d1', 'downloading'), row('d2', 'paused'), row(SLUG, 'failed')] }) }))
+  await small.route('http://192.168.1.5:47821/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify({ protocol: 1, installId: 'lan-1', name: 'Test PC', version: '0.6.0', os: 'windows', games: [], running: [], downloads: [{ ...row('d1', 'downloading'), received: 95 }, row('d2', 'paused'), row(SLUG, 'failed')] }) }))
   await small.route('https://kryo.to/**', (route) => {
     const p = new URL(route.request().url()).pathname
     const json = (data) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
@@ -272,6 +272,7 @@ try {
   await smallNav.getByRole('button', { name: /^Library/ }).click()
   await small.getByRole('button', { name: /^Downloads/ }).first().click()
   await small.getByRole('button', { name: 'Resume' }).waitFor()
+  await small.waitForTimeout(1500) // the name's letters settle
   const wide = await small.evaluate(() => [...document.querySelectorAll('.m-download')].map((e) => e.getBoundingClientRect().right).filter((r) => r > innerWidth))
   assert.deepEqual(wide, [], 'a long name does not push the downloads off the screen')
   pass('long names fit the downloads at 360 px')

@@ -43,6 +43,11 @@ try {
   const calls = []
   let sent = false
   let installed = false
+  // 70 collections of its own: the app is told of the first 60 of everything, and one shared with it.
+  let order = Array.from({ length: 70 }, (_, i) => `${1000 + i}`)
+  let refuseOrder = null
+  let holdOrder = null
+  const named = (id) => ({ id, name: `List ${id}` })
   await page.route('https://kryo.to/**', async (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -72,6 +77,18 @@ try {
       return json({ ok: true })
     }
     if (p === `/api/games/${SLUG}`) return json({ game: { slug: SLUG, title: 'Test Game', genres: ['Puzzle', 'Racing'], version: '1.0', size: '2 GB', download_size: '1 GB', created_at: '2026-11-01T00:00:00Z', source: 'Steam', view_count: 10, download_count: 5 }, related: [], art: {} })
+    if (p === '/api/account/collections/sync') {
+      const own = order.slice(0, 59).map((id) => ({ ...named(id), href: `/user/perktest/c/${id}`, role: 'owner', games: [] }))
+      return json({ collections: [...own, { id: '9', name: 'Shared list', href: '/user/friend/c/9', role: 'collaborator', games: [] }] })
+    }
+    if (p === '/api/account/collections' && method === 'GET') return json({ collections: [...order.map(named), { id: '9', name: 'Shared list', ownerName: 'Friend' }] })
+    if (p === '/api/account/collections' && method === 'PATCH') {
+      const { ids } = JSON.parse(req.postData() ?? '{}')
+      await holdOrder
+      if (refuseOrder) return refuseOrder.body ? json(refuseOrder.body, refuseOrder.status) : route.fulfill({ status: refuseOrder.status, body: '' })
+      order = ids
+      return json({ ok: true })
+    }
     if (p === '/api/games/search') return json({ results: [] })
     if (p === '/api/games') return json({ games: [], total: 0 })
     return json({})
@@ -171,6 +188,55 @@ try {
   await page.getByRole('button', { name: /^Installed on Test PC/ }).waitFor()
   await shot(page, 'game-installed')
   pass('the game page shows Play once the PC has the game')
+
+  // Your own collections, a place up or down.
+  await page.goto('http://localhost:1423/mobile.html')
+  await profileTab.click()
+  await page.getByRole('button', { name: /^Collections/ }).first().click()
+  const up = (id) => page.getByRole('button', { name: `Move List ${id} up` })
+  const down = (id) => page.getByRole('button', { name: `Move List ${id} down` })
+  const shown = async () => (await page.getByRole('button', { name: /^Move List \d+ up$/ }).evaluateAll((all) => all.map((b) => b.getAttribute('aria-label').match(/\d+/)[0])))
+  await down('1000').waitFor()
+  assert.equal(await up('1000').isDisabled(), true)
+  assert.equal(await down('1058').isDisabled(), true)
+  assert.equal(await page.getByRole('button', { name: 'Move Shared list up' }).count(), 0, "someone else's list does not move")
+  const reach = await up('1001').evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    return [[x - 21, y], [x + 21, y], [x, y - 21], [x, y + 21]].every(([a, b]) => document.elementFromPoint(a, b) === el)
+  })
+  assert.ok(reach, '44px to press')
+  await shot(page, 'collections')
+  const start = [...order]
+  let release
+  holdOrder = new Promise((r) => (release = r))
+  await down('1000').click()
+  await down('1000').click()
+  assert.deepEqual((await shown()).slice(0, 3), ['1001', '1002', '1000'], 'shown at once')
+  release()
+  const settled = async (want) => {
+    for (let i = 0; i < 50 && order.join() !== want.join(); i++) await page.waitForTimeout(100)
+    assert.deepEqual(order, want)
+  }
+  await settled(['1001', '1002', '1000', ...start.slice(3)])
+  pass('two quick moves end in the newest order, the collections not shown keep their places')
+  for (const [status, body, words] of [
+    [503, { error: 'Moving collections is not available right now.' }, 'Moving collections is not available right now.'],
+    [404, { error: 'None of those collections are yours.' }, 'None of those collections are yours.'],
+    [405, null, 'kryo.to cannot do this yet. Try again later.'],
+  ]) {
+    refuseOrder = { status, body }
+    const before = await shown()
+    await up('1002').click()
+    await page.getByText(words).waitFor()
+    assert.deepEqual(await shown(), before, `${status} leaves the order alone`)
+  }
+  await shot(page, 'collections-refused')
+  refuseOrder = null
+  await up('1002').click()
+  await settled(['1002', '1001', '1000', ...start.slice(3)])
+  pass('a refused move puts the old order back and says why; the next one saves')
 
   const seen = await page.evaluate(async () => {
     const { seenAt } = await import('/src/mobile/format.ts')

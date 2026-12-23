@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "dc9df95adce9e1ead58943e08faed3e586e2a663",
+  "ref": "0631c7a7320c66a10f7ac01c76566f5b9d6ff27c",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -179,7 +179,7 @@
     "lib/players-text.ts": "acc3df13ebb89fa74581f1b877c3fe1cb199feaee9aca116e237067f04b2f9ee",
     "ui/Face.tsx": "0a49ca588c1f1859dd5678bc56cae03aa1917b38683eda4f2508a82d94579966",
     "ui/Picture.tsx": "0c200de4ff6a7e37dd59d428b910a6620ee96d1ccf342c90803a9c5e31af6bc2",
-    "ui/PictureViewer.tsx": "d02985a69ed84c0d38659976d3c1699b1ca0e24727d6433c9e20f36e10326eca",
+    "ui/PictureViewer.tsx": "296c437bc477df9c99f9d840a2e6a8fe66f57e5f5006d2d743d8bd12fd2ebcdd",
     "lib/pictures.ts": "c42c3f39a569d7f93748fc1025d40a5995fc93d639134da7eacc57209f1deaf7",
     "ui/fit-title.ts": "28d385544cd7b100bdf13b6b64406d03fea57f1bcc1af112c2327bc7baaa8d08",
     "ui/NameProgress.tsx": "e0b6a4322a48284a570bff777349ef4c623300d36ef1ff8b3ada15392235096c",

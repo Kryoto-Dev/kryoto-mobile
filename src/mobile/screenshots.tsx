@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useT } from '@/i18n'
 import { PictureThumb, PictureViewer } from '@/ui/PictureViewer'
 import { shotAt } from '@/lib/pictures'
 import { ADULT_BLUR } from '@/mobile/blur'
@@ -12,6 +13,7 @@ import { Strip } from '@/mobile/parts'
  * viewer the 1920 one over it (lib/pictures.ts `shotAt`).
  */
 export function ScreenshotStrip({ shots, title, nsfw, blur }: { shots: readonly string[]; title: string; nsfw: boolean; blur: boolean }) {
+  const t = useT()
   const [open, setOpen] = useState<number | null>(null)
   if (!shots.length) return null
   return (
@@ -23,7 +25,7 @@ export function ScreenshotStrip({ shots, title, nsfw, blur }: { shots: readonly 
             src={shotAt(s, 'thumb')}
             // The small size is Steam's; if it is missing, the address as given.
             or={s}
-            label={`Open screenshot ${i + 1} of ${shots.length}`}
+            label={t('shots.open', { number: i + 1, count: shots.length })}
             onOpen={() => setOpen(i)}
             blur={blur ? ADULT_BLUR : undefined}
             className="kryo-radius aspect-video h-36 shrink-0 border border-border bg-card"
@@ -33,7 +35,7 @@ export function ScreenshotStrip({ shots, title, nsfw, blur }: { shots: readonly 
       {open !== null ? (
         <PictureViewer
           title={title}
-          pictures={shots.map((s, i) => ({ src: shotAt(s, 'full'), preview: shotAt(s, 'thumb'), alt: `${title}, screenshot ${i + 1}`, adult: nsfw }))}
+          pictures={shots.map((s, i) => ({ src: shotAt(s, 'full'), preview: shotAt(s, 'thumb'), alt: t('shots.alt', { title, number: i + 1 }), adult: nsfw }))}
           index={open}
           onIndex={setOpen}
           onClose={() => setOpen(null)}

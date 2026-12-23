@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "b6534bc72deb8454fdbc4be2241429268f6e2812",
+  "ref": "b6bdb0ffb3fff16d23d5064fe86298bce09f1f04",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -117,7 +117,7 @@
     "friends/GroupDialogs.tsx": "67ca1388c5c8f077849e54a1bd136fad3f7097d8e948d53b369b3ddfd6e1c4e6",
     "friends/InvitePicker.tsx": "d872dfbb55b88b6a2704ee779be2e9e11c25d9dcb187013766566fa5062f1630",
     "friends/ReportDialog.tsx": "8df66cbe4d17ecf4c202273bc7e6d37ccb529c5346ace8b17d85b3524e63ded1",
-    "friends/RoomPane.tsx": "a0fbdf623cf0298d398e70d59a87f279474c95148637ed8a401461619184324c",
+    "friends/RoomPane.tsx": "f8d4f5137df555ccdd9f0798fd3f473c9850ca306c9a3112126b70239fb0143b",
     "hooks/useAccount.ts": "e6f06f99f0cdc50b6a51fff91debb089cec18d3efc84795fa3a53289b516ab52",
     "hooks/useFriends.ts": "1b54f3fb064f917b3f208909c814269c748d64a0504f5c4d1914e66d5eb67e5f",
     "hooks/useSocialBadge.ts": "838867fdb4a80c2ce56840a71c22ab9db4162348692b986f1aed8614b4ca5cbc",
@@ -154,7 +154,7 @@
     "ui/Busy.tsx": "27a2bb4de753d7c34fde00daec2da7e92c523add5174a7d5d4739b7ea8950fcc",
     "ui/Matrix.tsx": "c2867388156f20da3e53da92dfe204489a426d6acdba6fe2305f3182eadbc018",
     "ui/dialog-focus.ts": "95e0865deea05343afa067dc881fd4715622d7f2f71c96ac2569116f9dde440f",
-    "ui/index.tsx": "2aa2cf24882c232ba16720e3d3c5da7dcb546ccf28112e928837ae129095e7b4",
+    "ui/index.tsx": "92585e444d2c6f9f0a2483455783dac5e804b149279e49bf25e8c4f143396a8b",
     "ui/ascii/KryoMark.tsx": "04343ab00ae755b6e8660950edf24af2f489498fd9ffb99636f8382a7f0e2c26",
     "ui/ascii/cells.ts": "7d339363b62183e8b229bd8ea90f8e4104fadd21c6bb1bf4c7ef032913504cd3",
     "web/backend.ts": "260f2db4f240651ea4cbff988560df6556f535721bfd0f7a1bd8eed50119aa36",

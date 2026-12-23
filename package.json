@@ -10,6 +10,7 @@
     "test:pairing": "node scripts/test-pairing.mjs",
     "test:routing": "node scripts/test-notification-routing.mjs",
     "test:settings": "node scripts/test-settings.mjs",
+    "test:pictures": "node scripts/test-pictures.mjs",
     "test:android": "node scripts/test-android.mjs",
     "test:desktop-android": "node scripts/test-desktop-android.mjs",
     "check:shared": "node scripts/shared.mjs check",

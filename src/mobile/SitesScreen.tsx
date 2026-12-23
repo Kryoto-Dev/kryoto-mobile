@@ -5,7 +5,7 @@ import { useT } from '@/i18n'
 import { acct } from '@/mobile/account/api'
 import { API, openExternal } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
-import { Block, Note, TopInset } from '@/mobile/parts'
+import { Block, Note, PageHeader } from '@/mobile/parts'
 import { FLUXER_APP, MAX_PINNED, SUGGESTED, openSite, pinSite, setChatProvider, siteAddress, siteName, unpinSite, useSitesState } from '@/mobile/sites'
 
 /**
@@ -15,7 +15,7 @@ import { FLUXER_APP, MAX_PINNED, SUGGESTED, openSite, pinSite, setChatProvider, 
  */
 export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
   const t = useT()
-  const { token, signedIn } = useApp()
+  const { token, signedIn, back } = useApp()
   const { pinned, chatProvider } = useSitesState()
   const [typed, setTyped] = useState('')
   const [bad, setBad] = useState(false)
@@ -39,8 +39,9 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
   }
   const have = new Set(pinned.map((s) => s.url.replace(/\/$/, '')))
   return (
-    <div className="grid gap-4 p-4">
-      {fluxerChat ? null : <TopInset />}
+    <div>
+      {fluxerChat ? null : <PageHeader title={t('shell.sites.title')} onBack={back} />}
+      <div className="grid gap-4 p-4">
       {fluxerChat ? (
         <Block>
           <div className="flex items-center gap-2">
@@ -132,6 +133,7 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
           </div>
         ) : null}
       </Block>
+      </div>
     </div>
   )
 }

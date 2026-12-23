@@ -249,6 +249,89 @@ try {
   assert.match(seen[3], / on 2 Oct|Oct 2$/)
   assert.match(seen[4], /2025/)
   pass(`the offline line names the day after a day has passed (${seen.join(' | ')})`)
+
+  // The New design, dark, on a small phone: the chosen words and icons can be read on what is under them.
+  const small = await browser.newPage({ viewport: { width: 360, height: 640 } })
+  await small.addInitScript(() => {
+    localStorage.setItem('kryoto.mobile.token', 'test-token')
+    localStorage.setItem('kryo:notice:design-shelf', '1')
+    localStorage.setItem('kryoto.mobile.link', JSON.stringify({ lan: { host: '192.168.1.5:47821', token: 't', installId: 'lan-1', name: 'Test PC' } }))
+  })
+  const long = 'Wrath of the Mammoth Kingdoms WWWWWWWWWWWWWWWW: Definitive Edition'
+  const row = (id, status) => ({ id, slug: id, title: long, status, received: 20, total: 100, speed: 1, extracted: 0, extractTotal: null, error: status === 'failed' ? 'The disk is full.' : null, queueOrder: 0, addedAt: 0, cover: null })
+  await small.route('http://192.168.1.5:47821/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify({ protocol: 1, installId: 'lan-1', name: 'Test PC', version: '0.6.0', os: 'windows', games: [], running: [], downloads: [{ ...row('d1', 'downloading'), received: 95 }, row('d2', 'paused'), row(SLUG, 'failed')] }) }))
+  await small.route('https://kryo.to/**', (route) => {
+    const p = new URL(route.request().url()).pathname
+    const json = (data) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
+    if (p === '/api/auth/me') return json({ user: me })
+    if (p === `/api/games/${SLUG}`) return json({ game: { slug: SLUG, title: 'Test Game', genres: [], version: '1.0', created_at: '2026-11-01T00:00:00Z' }, related: [], art: {} })
+    return json({})
+  })
+  await small.goto('http://localhost:1423/mobile.html')
+  const smallNav = small.getByRole('navigation', { name: 'Main' })
+  await smallNav.getByRole('button', { name: /^Library/ }).click()
+  await small.getByRole('button', { name: /^Downloads/ }).first().click()
+  await small.getByRole('button', { name: 'Resume' }).waitFor()
+  await small.waitForTimeout(1500) // the name's letters settle
+  const wide = await small.evaluate(() => [...document.querySelectorAll('.m-download')].map((e) => e.getBoundingClientRect().right).filter((r) => r > innerWidth))
+  assert.deepEqual(wide, [], 'a long name does not push the downloads off the screen')
+  pass('long names fit the downloads at 360 px')
+  await small.evaluate((slug) => window.dispatchEvent(new CustomEvent('mobile-open-game', { detail: slug, cancelable: true })), SLUG)
+  await small.getByRole('button', { name: 'Download failed on Test PC' }).waitFor()
+  pass('a failed download says so on its game page')
+  await small.goBack()
+  await smallNav.getByRole('button', { name: /^Profile/ }).click()
+  await small.getByRole('button', { name: /^Kryos and perks/ }).first().click()
+  await small.getByRole('radio', { name: 'Crypto' }).waitFor()
+  await small.locator('.kx-ink--seg[data-ready]').first().waitFor({ state: 'attached' })
+  const ratio = await small.getByRole('radio', { name: 'Crypto' }).evaluate((el) => {
+    const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+    const light = (color) => {
+      pen.clearRect(0, 0, 1, 1)
+      pen.fillStyle = color
+      pen.fillRect(0, 0, 1, 1)
+      const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const ink = el.parentElement.querySelector('.kx-ink--seg')
+    const after = getComputedStyle(ink, '::after')
+    const [a, b] = [light(getComputedStyle(el).color), light(after.content === 'none' ? getComputedStyle(ink).backgroundColor : after.backgroundColor)]
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  })
+  assert.ok(ratio > 4.5, `the chosen "Crypto" can be read (${ratio.toFixed(1)}:1)`)
+  pass('the chosen donation method can be read in the New design, dark')
+  await small.locator('.k-dropdown').first().click()
+  await small.getByRole('listbox').waitFor()
+  await small.goBack()
+  await small.getByRole('listbox').waitFor({ state: 'detached' })
+  assert.equal(await small.getByRole('radio', { name: 'Crypto' }).count(), 1, 'Back closed the list, not the claim form')
+  await small.goBack()
+  await small.getByRole('radio', { name: 'Crypto' }).waitFor({ state: 'detached' })
+  pass('Back closes an open list first, then the page')
+
+  // Kryoto Mobile Preview: Report works signed out, over the sign-in, and Back closes it alone.
+  const signedOut = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await signedOut.route(/\/src\/lib\/endpoint\.ts/, async (route) => {
+    const res = await route.fetch()
+    await route.fulfill({ response: res, body: (await res.text()).replace(/export const IS_PREVIEW_BUILD = [^\n]+/, 'export const IS_PREVIEW_BUILD = true;').replace('https://preview.kryo.to', 'https://kryo.to') })
+  })
+  await signedOut.route('https://kryo.to/**', (route) => {
+    const start = new URL(route.request().url()).pathname === '/api/auth/device'
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(start ? { device_code: 'dc', user_code: 'KRYO-1234', verification_uri: 'https://kryo.to/device', verification_uri_complete: 'https://kryo.to/device', interval: 5, expires_in: 900 } : {}) })
+  })
+  await signedOut.goto('http://localhost:1423/mobile.html')
+  await signedOut.getByRole('button', { name: 'Got it' }).click({ timeout: 20_000 })
+  await signedOut.getByRole('button', { name: /^Sign in/ }).click()
+  await signedOut.getByText('Waiting for approval').waitFor()
+  await signedOut.getByRole('button', { name: /^Report a bug/ }).click()
+  const send = signedOut.getByRole('button', { name: 'Send the report' })
+  await send.waitFor({ timeout: 30_000 })
+  await send.scrollIntoViewIfNeeded()
+  assert.ok(await send.evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) }), 'the form covers the sign-in it was opened over')
+  await signedOut.evaluate(() => history.back())
+  await send.waitFor({ state: 'detached' })
+  assert.equal(await signedOut.getByText('Waiting for approval').count(), 1, 'the sign-in is still there')
+  pass('Preview: Report opens over the sign-in and Back closes only the report')
 } finally {
   await browser.close()
 }

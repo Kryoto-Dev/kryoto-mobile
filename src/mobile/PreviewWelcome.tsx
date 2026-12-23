@@ -5,7 +5,7 @@ import { RichText } from '@/rich/RichText'
 import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { API, openExternal } from '@/mobile/auth'
 import { request } from '@/mobile/net'
-import { Note } from '@/mobile/parts'
+import { Note, useBackCloses } from '@/mobile/parts'
 
 /**
  * Kryoto Mobile Preview says what it is (owner, 2026-12-04), as Kryoto Desktop
@@ -95,6 +95,7 @@ export function PreviewPill({ onOpen }: { onOpen: () => void }) {
 
 /** What the Preview is and how to help, as a full-screen sheet. */
 export function PreviewSheet({ round, onClose }: { round: PreviewRound | null; onClose: () => void }) {
+  useBackCloses(true, onClose)
   const reward = typeof round?.rewardKryos === 'number' && round.rewardKryos > 0 ? round.rewardKryos : null
   const words = round?.body?.trim() || null
   const ends = roundEnds(round?.endsAt)

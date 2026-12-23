@@ -3,7 +3,7 @@ import { Check, Copy, Library as LibraryIcon, MessageSquare, Store as StoreIcon,
 import { SplashScene } from '@/boot/SplashScene'
 import { KryoMark } from '@/ui/ascii/KryoMark'
 import { ACTION_FAILED_EVENT, AsciiBar, Button, Caption, IconButton } from '@/ui'
-import { dialogCount, watchDialogs } from '@/ui/dialog-focus'
+import { dialogCount, floatCount, watchDialogs } from '@/ui/dialog-focus'
 import { cn } from '@/lib/utils'
 import { OPEN_GAME_PAGE_EVENT } from '@/lib/window'
 import { ApprovePage } from '@/mobile/Approve'
@@ -102,9 +102,10 @@ export function App() {
   const [closeConversation, setCloseConversation] = useState<(() => void) | null>(null)
   const onConversation = useCallback((close: (() => void) | null) => setCloseConversation(() => close), [])
   useBackCloses(!!closeConversation, () => closeConversation?.())
-  // A dialog (chat's settings, Add a friend) goes the way Escape takes it; with none of this, Back left the app.
-  const [dialogs, setDialogs] = useState(dialogCount)
-  useEffect(() => watchDialogs(() => setDialogs(dialogCount())), [])
+  // A dialog (chat's settings, Add a friend), an open list or the emoji picker goes the way Escape takes it; with none of this, Back left the app.
+  const openOver = () => dialogCount() + floatCount()
+  const [dialogs, setDialogs] = useState(openOver)
+  useEffect(() => watchDialogs(() => setDialogs(openOver())), [])
   useBackCloses(dialogs > 0, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })), dialogs)
   const [chatUnread, setChatUnread] = useState(0)
   const social = socialOn(me)
@@ -300,11 +301,12 @@ export function App() {
   const signingRef = useRef(false)
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
-      if (signingRef.current) {
+      const state: unknown = e.state
+      // A sheet over the sign-in (the Preview's report) going leaves the sign-in's own entry on top: it stays.
+      if (signingRef.current && !(state && typeof state === 'object' && 'ksignin' in state)) {
         signingRef.current = false
         setSigningIn(false)
       }
-      const state: unknown = e.state
       const d = state && typeof state === 'object' && 'kdepth' in state && typeof state.kdepth === 'number' ? state.kdepth : 0
       depth.current = d
       setStack((cur) => cur.slice(0, d))
@@ -316,7 +318,7 @@ export function App() {
   const openSignIn = useCallback(() => {
     if (signingRef.current) return
     signingRef.current = true
-    history.pushState({ kdepth: depth.current }, '')
+    history.pushState({ kdepth: depth.current, ksignin: true }, '')
     setSigningIn(true)
   }, [])
   /** Takes the sign-in's history entry back off; the pop closes it. */

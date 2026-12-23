@@ -367,7 +367,7 @@ export function SheetRow({ active, danger, onClick, children }: { active?: boole
       type="button"
       onClick={onClick}
       data-active={active || undefined}
-      className={cn('m-sheet-row kryo-pill flex h-11 items-center justify-between px-4 text-xs uppercase tracking-wider', active ? 'bg-primary text-primary-foreground' : danger ? 'text-destructive' : 'text-foreground')}
+      className={cn('m-sheet-row kryo-pill flex min-h-11 items-center justify-between gap-3 px-4 py-1.5 text-left text-xs uppercase tracking-wider', active ? 'bg-primary text-primary-foreground' : danger ? 'text-destructive' : 'text-foreground')}
     >
       {children}
     </button>

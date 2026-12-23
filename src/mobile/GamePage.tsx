@@ -166,7 +166,10 @@ export function GamePage({ slug }: { slug: string }) {
   // What the linked PC already has: the game installed (Play), or its download on the way.
   const onPc = link.snapshot?.games.find((x) => x.slug === slug) ?? null
   const running = !!onPc && !!link.snapshot?.running.includes(onPc.id)
-  const coming = openCount((link.snapshot?.downloads ?? []).filter((d) => d.slug === slug)) > 0
+  const arrivals = (link.snapshot?.downloads ?? []).filter((d) => d.slug === slug && openCount([d]) > 0)
+  const coming = arrivals.length > 0
+  // One that stopped says so: "Downloading" over a failed or paused one reads as if it still runs.
+  const stopped = coming && arrivals.every((d) => d.status === 'failed' || d.status === 'paused') ? (arrivals.some((d) => d.status === 'paused') ? 'Download paused' : 'Download failed') : null
   const openDownloads = () => window.dispatchEvent(new CustomEvent('mobile-notification-open', { detail: 'downloads' }))
   const { addedBy, reviewedBy } = detail?.credits ?? {}
   const controller = g?.features?.find((f) => /controller/i.test(f))
@@ -237,8 +240,8 @@ export function GamePage({ slug }: { slug: string }) {
                   </>
                 ) : coming ? (
                   <Button variant="primary" size="lg" className="tracking-wider" onClick={openDownloads}>
-                    <Download className="size-4 m-working" />
-                    Downloading on {pcName || 'your PC'}
+                    <Download className={cn('size-4', !stopped && 'm-working')} />
+                    {stopped ?? 'Downloading'} on {pcName || 'your PC'}
                   </Button>
                 ) : (
                   <Button variant="primary" size="lg" className="tracking-wider" disabled={sending} onClick={() => void send()}>

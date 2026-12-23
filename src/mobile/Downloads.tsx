@@ -69,7 +69,7 @@ function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, 
   const moving = !offline && WORKING.has(d.status)
   const thaw = underway && fraction !== null ? fraction : undefined
   return (
-    <li className="m-download kryo-radius grid gap-2.5 border border-border bg-card p-3">
+    <li className="m-download kryo-radius grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5 border border-border bg-card p-3">
       <div className="flex gap-3">
         {d.cover !== undefined ? (
           shelf ? (
@@ -82,7 +82,7 @@ function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, 
         ) : null}
         <div className="grid min-w-0 grow content-start gap-0.5">
           {shelf && thaw !== undefined ? (
-            <NameProgress name={d.title} progress={thaw} moving={moving} maxChars={28} className="text-sm font-semibold text-foreground" />
+            <NameProgress name={d.title} progress={thaw} moving={moving} maxChars={26} className="overflow-hidden text-sm font-semibold text-foreground" />
           ) : (
             <span className="truncate text-xs font-bold text-foreground">{d.title}</span>
           )}
@@ -182,7 +182,7 @@ export function Downloads() {
             <Caption className="font-bold text-foreground/80">In progress ({open.length})</Caption>
             {speed ? <Caption>{formatBytes(speed)}/s</Caption> : null}
           </div>
-          <ul className="grid gap-2">{rows(open)}</ul>
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">{rows(open)}</ul>
         </section>
       ) : null}
       {done.length ? (
@@ -194,7 +194,7 @@ export function Downloads() {
               {clearing ? 'Clearing...' : 'Clear all'}
             </Button>
           </div>
-          <ul className="grid gap-2">{rows(done)}</ul>
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">{rows(done)}</ul>
         </section>
       ) : null}
       <Sheet open={!!asking} onClose={() => setAsking(null)} title={asking ? `Cancel ${asking.title}?` : 'Cancel'}>

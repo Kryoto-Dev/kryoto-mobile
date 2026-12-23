@@ -308,7 +308,8 @@ function RequestForm({
           setTitle(q)
           autoTitle.current = q
         }
-        setNotOnSteam(q)
+        // One already on Kryoto needs no Steam page: "No Steam game found" beside "already on kryo.to" says both.
+        setNotOnSteam(data.listed ? null : q)
       }
       // The catalog answer first: it changes what this form is for.
       if (data.listed) {
@@ -421,20 +422,20 @@ function RequestForm({
         <section className="kryo-radius flex items-start gap-3 border border-primary/40 bg-primary/5 p-4">
           <RotateCcw className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
           <div className="grid min-w-0 flex-1 gap-1">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-primary">update request</p>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-primary">Update request</p>
             <p className="text-sm font-bold text-foreground [overflow-wrap:anywhere]">{target.title}</p>
             <p className="text-xs text-muted-foreground">
               On the site now: <span className="kryo-ascii-art text-foreground">{target.version || 'no version recorded'}</span>
               {' · '}
               <button type="button" className={linkCls} onClick={() => openGame(target.slug)}>
-                open the listing
+                Open the listing
               </button>
             </p>
             {prefill?.evidence ? <p className="text-xs text-muted-foreground">Filled in from the listing and Steam's build record - check it, add anything you know, and send.</p> : null}
             {prefill?.notice ? <p className="text-xs text-warning">{prefill.notice}</p> : null}
           </div>
           <button type="button" onClick={leaveUpdateMode} className={cn(quietCls, 'shrink-0')}>
-            cancel
+            Cancel
           </button>
         </section>
       ) : null}
@@ -500,7 +501,7 @@ function RequestForm({
                 </p>
               </div>
               <button type="button" onClick={() => setResolved(null)} className={cn(quietCls, 'shrink-0')}>
-                clear
+                Clear
               </button>
             </div>
           ) : null}
@@ -551,10 +552,10 @@ function RequestForm({
                 <span className="font-bold text-foreground">{listedHint.title}</span> <span className="text-muted-foreground">is already on kryo.to.</span>
               </p>
               <button type="button" className={linkCls} onClick={() => openGame(listedHint.slug)}>
-                open it
+                Open it
               </button>
               <button type="button" className={quietCls} onClick={() => setInCatalog(listedHint)}>
-                ask for an update
+                Ask for an update
               </button>
             </Hint>
           ) : null}
@@ -566,7 +567,7 @@ function RequestForm({
                 <span className="text-muted-foreground">? It is already on kryo.to.</span>
               </p>
               <button type="button" className={linkCls} onClick={() => openGame(closeHint.slug)}>
-                open it
+                Open it
               </button>
               <button
                 type="button"
@@ -576,7 +577,7 @@ function RequestForm({
                   setNotThis(true)
                 }}
               >
-                it's a different game
+                It's a different game
               </button>
             </Hint>
           ) : null}
@@ -744,7 +745,7 @@ function InCatalogSheet({ game, onClose, onUpdate, onOpen }: { game: Listing | n
         <div className="grid gap-2">
           <Button variant="primary" onClick={() => onUpdate(shown)}>
             <RotateCcw className="size-3" />
-            request an update
+            Request an update
           </Button>
           <Button
             onClick={() => {
@@ -754,7 +755,7 @@ function InCatalogSheet({ game, onClose, onUpdate, onOpen }: { game: Listing | n
             }}
           >
             <LibraryIcon className="size-3" />
-            open the game
+            Open the game
           </Button>
         </div>
       </div>
@@ -885,7 +886,7 @@ function DeclinedSheet({
           <DeclinedGame decline={decline} />
           <Decision decline={decline} />
           <Button className="justify-self-start" onClick={onClose}>
-            back to your requests
+            Back to your requests
           </Button>
         </div>
       </Sheet>
@@ -898,7 +899,7 @@ function DeclinedSheet({
   const counter = short ? `${length}/${prompt.minChars}` : 'enough to send'
   const choices = (sendLabel: string, onSend: () => void, disabled: boolean) => (
     <div className="flex flex-wrap gap-2">
-      <Button onClick={onClose}>don't request</Button>
+      <Button onClick={onClose}>Don't request</Button>
       <Button variant="primary" busy={busy} disabled={disabled} onClick={onSend}>
         {sendLabel}
       </Button>
@@ -1077,18 +1078,18 @@ function RequestRow({ token, request: r, picked, onChange }: { token: string; re
                 }
               >
                 <X className="size-3" />
-                take my priority off this
+                Take my priority off this
               </Button>
             ) : null}
             {r.canWithdraw ? (
               <Button size="sm" variant="ghost" onClick={() => setLeaving(true)}>
-                withdraw
+                Withdraw
               </Button>
             ) : null}
           </div>
         ) : r.state === 'delivered' && game ? (
           <Button size="sm" variant="primary" className="justify-self-start" onClick={openGame}>
-            open the game
+            Open the game
             <ArrowRight className="size-3" />
           </Button>
         ) : null}
@@ -1409,7 +1410,7 @@ function BoardEntry({ entry, token, onChange }: { entry: PublicRequest; token: s
         {!open ? (
           game ? (
             <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => push({ kind: 'game', slug: game })}>
-              open the game
+              Open the game
               <ArrowRight className="size-3" />
             </Button>
           ) : null

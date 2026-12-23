@@ -171,7 +171,7 @@ export function NotificationsTab() {
             <div key={channel} className={cn('kryo-radius border p-3', ok ? 'border-border' : 'border-dashed border-border/60')}>
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-foreground">
                 {CHANNEL_LABEL[channel]}
-                {!ok ? <span className="font-normal text-muted-foreground/60">unavailable</span> : null}
+                {!ok ? <span className="font-normal text-muted-foreground">unavailable</span> : null}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                 {why}

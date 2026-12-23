@@ -72,7 +72,7 @@ function SearchResults({ q, onClear }: { q: string; onClear: () => void }) {
   if (!results.length && design === 'shelf')
     return (
       <div className="grid gap-6">
-        <Notice icon={<Search />} title={`Nothing matched "${q}".`} body="Nobody has asked for it yet. Ask on the request board and it can climb.">
+        <Notice icon={<Search />} title={`Nothing matched "${q}".`} body="Ask for it and it is looked into.">
           <Button variant="primary" onClick={() => push({ kind: 'requests', q: q.slice(0, 200) })}>
             <Signpost className="size-4" aria-hidden />
             Ask for it

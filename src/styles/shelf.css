@@ -72,6 +72,19 @@
   outline: var(--shelf-focus-width) solid var(--ring);
   outline-offset: var(--shelf-focus-offset);
 }
+/* A dialog takes the keyboard when it opens, but it is not a control (Desktop's shelf.css has the same three). */
+:root[data-design='shelf'] [role='dialog'][tabindex='-1']:focus-visible {
+  outline: none;
+}
+/* A borderless field inside a pill or box (Add a friend, the friends and emoji
+   search): the box carries the ring, and the text area inside draws none. */
+:root[data-design='shelf'] :is(input, textarea, [contenteditable='true']).outline-none.bg-transparent:focus-visible {
+  outline: none;
+}
+:root[data-design='shelf'] :has(> :is(input, textarea, [contenteditable='true']).outline-none.bg-transparent:focus-visible) {
+  outline: var(--shelf-focus-width) solid var(--ring);
+  outline-offset: var(--shelf-focus-offset);
+}
 
 /* ── No glass ───────────────────────────────────────────── */
 
@@ -86,13 +99,13 @@
 /* No frost anywhere (owner, 2026-12-22): what used to blur what is under it is
    drawn opaque instead. A sheet over the whole screen (inset-0) stays
    see-through, without the blur. */
-:root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-background/']:not(.inset-0, [class*='hover:bg-']:hover) {
+:is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-background/']:not(.inset-0, [class*='hover:bg-']:hover) {
   background-color: var(--background);
 }
-:root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-card/']:not(.inset-0, [class*='hover:bg-']:hover) {
+:is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-card/']:not(.inset-0, [class*='hover:bg-']:hover) {
   background-color: var(--card);
 }
-:root[data-design='shelf'] :is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-popover/']:not(.inset-0) {
+:is(.backdrop-blur, .backdrop-blur-xs, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl)[class*='bg-popover/']:not(.inset-0) {
   background-color: var(--popover);
 }
 
@@ -172,12 +185,12 @@
   background: var(--muted);
   border-color: var(--muted);
 }
-:root[data-design='shelf'] .k-iconbtn {
+:root[data-design='shelf'] .k-iconbtn:not(.bg-primary) {
   border-color: transparent;
   color: var(--foreground);
   transition: background-color var(--shelf-dur-fast) ease, transform var(--shelf-dur-fast) var(--shelf-ease-spring);
 }
-:root[data-design='shelf'] .k-iconbtn:active:not(:disabled) {
+:root[data-design='shelf'] .k-iconbtn:not(.bg-primary):active:not(:disabled) {
   background: var(--secondary);
 }
 :root[data-design='shelf'] .k-iconbtn:disabled {
@@ -464,6 +477,18 @@
   color: var(--foreground);
   font-weight: 600;
   box-shadow: var(--shelf-shadow-1), inset 0 0 0 1px var(--border);
+}
+/* The light of a segment: the choice's own surface, sliding (Desktop's shelf.css has the same). */
+:root[data-design='shelf'] .kx-ink--seg {
+  --kx-ink-color: var(--border-control);
+  --kx-ink-round: var(--shelf-radius-pill);
+}
+:root[data-design='shelf'] .kx-ink--seg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--card);
+  clip-path: inset(calc(var(--kx-ink-t) + 1px) calc(100% - var(--kx-ink-r) + 1px) calc(var(--kx-ink-b) + 1px) calc(var(--kx-ink-l) + 1px) round var(--shelf-radius-pill));
 }
 :root[data-design='shelf'] .k-command {
   border-radius: var(--shelf-radius);

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, Globe, Link2, Lock, Pencil, Plus, Trash2, X } from '@/ui/pixel-icons'
 import { Button, IconButton, Modal } from '@/ui'
+import { arrange, orderSaver, ownIds, step } from '@/lib/collection-order'
 import { cn } from '@/lib/utils'
 import { API, openExternal } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
@@ -30,6 +31,9 @@ type Details = { id: string; name: string; description: string; visibility: Visi
 const size = (bytes: number) => (bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1024 ** 2))} MB`)
 const path = (id: string) => `${API}/api/account/collections/${encodeURIComponent(id)}`
 
+/** The last save of the collections' own order: a screen opened meanwhile reads the list after it, not the old order. */
+let ordering: Promise<unknown> = Promise.resolve()
+
 /** The account's collections and the ones it follows (kryo.to `/api/account/collections/sync`). */
 function useCollections() {
   const { token, fail } = useApp()
@@ -38,7 +42,8 @@ function useCollections() {
   const load = () => {
     if (!token) return
     setError(null)
-    request<{ collections?: Collection[] }>(`${API}/api/account/collections/sync`, { token })
+    void ordering
+      .then(() => request<{ collections?: Collection[] }>(`${API}/api/account/collections/sync`, { token }))
       .then((r) => setList(r.json.collections ?? []))
       .catch((e: unknown) => setError(fail(e)))
   }
@@ -46,19 +51,58 @@ function useCollections() {
   return { list, error, reload: load, setList }
 }
 
-function Row({ collection, onOpen }: { collection: Collection; onOpen: () => void }) {
+/**
+ * Move one of the account's own collections a place up or down. Shown at once;
+ * the server's own sentence and the old order come back if it says no.
+ */
+function useMove(list: Collection[] | null, setList: (change: (l: Collection[] | null) => Collection[] | null) => void) {
+  const { token, fail, toast } = useApp()
+  const save = useRef<ReturnType<typeof orderSaver>>(null)
+  return (id: string, by: -1 | 1) => {
+    const now = ownIds(list ?? [])
+    const next = step(now, id, by)
+    if (!next) return
+    const url = `${API}/api/account/collections`
+    save.current ??= orderSaver({
+      read: async () => (await request(url, { token })).json,
+      write: (ids) => request(url, { method: 'PATCH', token, body: { ids } }),
+      show: (ids) => setList((l) => l && arrange(l, ids)),
+    })
+    // A toast, not a line in the list: the row can be far down.
+    const saved = save.current(now, next).catch((e: unknown) => toast(fail(e)))
+    ordering = Promise.all([ordering, saved])
+  }
+}
+
+/** Up and down on a row, 32px drawn and 44px to press in either design (the edge starts inside the 1px border); the two never overlap. */
+const MOVE = "relative before:absolute before:-inset-[7px]! before:content-['']"
+
+/** A collection; with `moves`, one of your own that can stand higher or lower. */
+function Row({ collection, onOpen, moves }: { collection: Collection; onOpen: () => void; moves?: { up?: () => void; down?: () => void } }) {
   const cover = collection.games.find((g) => g.cover)
   return (
-    <button type="button" onClick={onOpen} className="kryo-radius flex w-full items-center gap-3 border border-border bg-card p-2 text-left">
-      <Poster src={cover?.cover ?? null} title={collection.name} nsfw={cover?.nsfw} className="w-12 shrink-0" small />
-      <span className="grid min-w-0 grow">
-        <span className="truncate text-sm font-bold text-foreground">{collection.name}</span>
-        <span className="text-[11px] text-muted-foreground">
-          {collection.games.length} game{collection.games.length === 1 ? '' : 's'}
-          {collection.role === 'collaborator' ? ', shared with you' : ''}
+    <div className="kryo-radius flex items-center gap-3 border border-border bg-card pr-3">
+      <button type="button" onClick={onOpen} className="flex min-w-0 grow items-center gap-3 p-2 text-left">
+        <Poster src={cover?.cover ?? null} title={collection.name} nsfw={cover?.nsfw} className="w-12 shrink-0" small />
+        <span className="grid min-w-0 grow">
+          <span className="truncate text-sm font-bold text-foreground">{collection.name}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {collection.games.length} game{collection.games.length === 1 ? '' : 's'}
+            {collection.role === 'collaborator' ? ', shared with you' : ''}
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+      {moves ? (
+        <span className="flex shrink-0 gap-3">
+          <IconButton label={`Move ${collection.name} up`} disabled={!moves.up} onClick={moves.up} className={MOVE}>
+            <ArrowUp className="size-3.5" />
+          </IconButton>
+          <IconButton label={`Move ${collection.name} down`} disabled={!moves.down} onClick={moves.down} className={MOVE}>
+            <ArrowDown className="size-3.5" />
+          </IconButton>
+        </span>
+      ) : null}
+    </div>
   )
 }
 
@@ -159,7 +203,8 @@ function CollectionForm({ details, canHide = true, onClose, onSaved }: { details
 /** Everything the account keeps and follows, and a new one; Discover opens on kryo.to. */
 export function CollectionsPage() {
   const { back, push, signedIn, signIn } = useApp()
-  const { list, error, reload } = useCollections()
+  const { list, error, reload, setList } = useCollections()
+  const move = useMove(list, setList)
   const [creating, setCreating] = useState(false)
   if (!signedIn) {
     return (
@@ -177,6 +222,12 @@ export function CollectionsPage() {
   }
   const mine = list?.filter((c) => c.role === 'owner' || c.role === 'collaborator') ?? []
   const following = list?.filter((c) => c.role === 'following') ?? []
+  const own = ownIds(mine)
+  const moves = (c: Collection) => {
+    const at = own.indexOf(c.id)
+    if (at < 0 || own.length < 2) return undefined
+    return { up: at > 0 ? () => move(c.id, -1) : undefined, down: at < own.length - 1 ? () => move(c.id, 1) : undefined }
+  }
   return (
     <>
       <PageHeader
@@ -202,7 +253,7 @@ export function CollectionsPage() {
         {mine.length ? (
           <Block title="Your collections">
             {mine.map((c) => (
-              <Row key={c.id} collection={c} onOpen={() => push({ kind: 'collection', id: c.id })} />
+              <Row key={c.id} collection={c} moves={moves(c)} onOpen={() => push({ kind: 'collection', id: c.id })} />
             ))}
           </Block>
         ) : null}

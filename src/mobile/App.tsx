@@ -3,7 +3,7 @@ import { Check, Copy, Library as LibraryIcon, MessageSquare, Store as StoreIcon,
 import { SplashScene } from '@/boot/SplashScene'
 import { KryoMark } from '@/ui/ascii/KryoMark'
 import { ACTION_FAILED_EVENT, AsciiBar, Button, Caption, IconButton } from '@/ui'
-import { dialogCount, watchDialogs } from '@/ui/dialog-focus'
+import { dialogCount, floatCount, watchDialogs } from '@/ui/dialog-focus'
 import { cn } from '@/lib/utils'
 import { OPEN_GAME_PAGE_EVENT } from '@/lib/window'
 import { ApprovePage } from '@/mobile/Approve'
@@ -101,9 +101,10 @@ export function App() {
   const [closeConversation, setCloseConversation] = useState<(() => void) | null>(null)
   const onConversation = useCallback((close: (() => void) | null) => setCloseConversation(() => close), [])
   useBackCloses(!!closeConversation, () => closeConversation?.())
-  // A dialog (chat's settings, Add a friend) goes the way Escape takes it; with none of this, Back left the app.
-  const [dialogs, setDialogs] = useState(dialogCount)
-  useEffect(() => watchDialogs(() => setDialogs(dialogCount())), [])
+  // A dialog (chat's settings, Add a friend), an open list or the emoji picker goes the way Escape takes it; with none of this, Back left the app.
+  const openOver = () => dialogCount() + floatCount()
+  const [dialogs, setDialogs] = useState(openOver)
+  useEffect(() => watchDialogs(() => setDialogs(openOver())), [])
   useBackCloses(dialogs > 0, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })), dialogs)
   const [chatUnread, setChatUnread] = useState(0)
   const social = socialOn(me)

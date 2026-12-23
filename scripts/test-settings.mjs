@@ -299,6 +299,14 @@ try {
   })
   assert.ok(ratio > 4.5, `the chosen "Crypto" can be read (${ratio.toFixed(1)}:1)`)
   pass('the chosen donation method can be read in the New design, dark')
+  await small.locator('.k-dropdown').first().click()
+  await small.getByRole('listbox').waitFor()
+  await small.goBack()
+  await small.getByRole('listbox').waitFor({ state: 'detached' })
+  assert.equal(await small.getByRole('radio', { name: 'Crypto' }).count(), 1, 'Back closed the list, not the claim form')
+  await small.goBack()
+  await small.getByRole('radio', { name: 'Crypto' }).waitFor({ state: 'detached' })
+  pass('Back closes an open list first, then the page')
 
   // Kryoto Mobile Preview: Report works signed out, over the sign-in, and Back closes it alone.
   const signedOut = await browser.newPage({ viewport: { width: 390, height: 844 } })

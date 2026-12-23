@@ -269,7 +269,7 @@ export function GamePage({ slug }: { slug: string }) {
               </Button>
             </Block>
 
-            <ScreenshotStrip shots={detail.screenshots} title={g.title} blur={!!g.nsfw && blurAdult} />
+            <ScreenshotStrip shots={detail.screenshots} title={g.title} nsfw={!!g.nsfw} blur={!!g.nsfw && blurAdult} />
 
             <Description game={g} />
             <Reviews game={g} />

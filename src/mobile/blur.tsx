@@ -33,6 +33,9 @@ export function adultBlur(on: boolean): { 'data-blur'?: 'adult'; style?: CSSProp
   return { 'data-blur': 'adult', style: { filter: `blur(${ADULT.blur}px)`, transform: `scale(${ADULT.scale})` } }
 }
 
+/** The same, as the classes the shared pictures take (ui/Picture.tsx `blur`). */
+export const ADULT_BLUR = 'blur-[16px] scale-[1.12]'
+
 const ADULT_REVEAL = 0.12
 
 /**

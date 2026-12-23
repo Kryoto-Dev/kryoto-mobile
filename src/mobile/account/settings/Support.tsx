@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, Check as CheckIcon, Heart, ImageOff, Trophy, Upload, X } from '@/ui/pixel-icons'
-import { Pic } from '@/mobile/parts'
+import { PictureThumb, PictureViewer } from '@/ui/PictureViewer'
 import { Busy, Button, Caption, Check, Dropdown, IconButton, Segmented } from '@/ui'
 import { API, type Me } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
@@ -242,6 +242,7 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
   const [txKey, setTxKey] = useState('')
   const [amountText, setAmountText] = useState('')
   const [proofUrl, setProofUrl] = useState('')
+  const [proofOpen, setProofOpen] = useState(false)
   const [pasteLink, setPasteLink] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState('')
@@ -358,7 +359,8 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
           <TextField value={proofUrl} onChange={setProofUrl} placeholder="https://..." type="url" inputMode="url" label="Link to your proof" />
         ) : proofUrl ? (
           <div className="kryo-radius flex items-center gap-3 border border-border bg-card p-2">
-            <Pic src={proofUrl} alt="Your proof" cells={false} className="kryo-radius size-12 shrink-0 border border-border" imgClassName="kryo-radius size-12 border border-border object-cover" fallback={<ImageOff className="size-4" aria-label="Did not load" />} />
+            <PictureThumb src={proofUrl} label="Open your proof" onOpen={() => setProofOpen(true)} cells={false} retry={false} className="kryo-radius size-12 shrink-0 border border-border" fallback={<ImageOff className="size-4" aria-label="Did not load" />} />
+            {proofOpen ? <PictureViewer pictures={[{ src: proofUrl, preview: proofUrl, alt: 'Your proof' }]} index={0} onClose={() => setProofOpen(false)} /> : null}
             <span className="min-w-0 grow truncate text-xs text-foreground">Screenshot attached</span>
             <IconButton label="Remove the screenshot" onClick={clearProof}>
               <X aria-hidden className="size-4" />

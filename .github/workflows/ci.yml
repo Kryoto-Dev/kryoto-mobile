@@ -46,6 +46,7 @@ jobs:
           pnpm test:pairing
           pnpm test:routing
           pnpm test:settings
+          pnpm test:pictures
 
   behind-desktop:
     name: Shared files vs Desktop main (warning only)

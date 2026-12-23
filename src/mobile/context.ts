@@ -32,6 +32,8 @@ export type Page =
   | { kind: 'editProfile' }
   /** Request a game and Your requests. `q`: what a search did not find; `update`: the listing to ask an update for; `pick`: a request to point out. */
   | { kind: 'requests'; q?: string; update?: string; pick?: string }
+  /** Pinned sites and the chat provider (SitesScreen.tsx). */
+  | { kind: 'sites' }
 
 export interface AppContext {
   token: string | null

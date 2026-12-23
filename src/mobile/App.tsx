@@ -43,6 +43,8 @@ import { NotificationsPage, UpdatePrompt } from '@/mobile/Notifications'
 // Friends and chat (the encrypted engine, its screens, calls) load the first
 // time they are used: a guest, or an account without them, never parses them.
 const loadChat = () => import('@/mobile/Chat')
+import { SitesScreen } from '@/mobile/SitesScreen'
+import { FLUXER_APP, openSite, useSitesState, useSitesSync } from '@/mobile/sites'
 const ChatsTab = lazy(() => loadChat().then((m) => ({ default: m.ChatsTab })))
 const ChatRuntime = lazy(() => loadChat().then((m) => ({ default: m.ChatRuntime })))
 const endChat = () => void loadChat().then((m) => m.endChat())
@@ -104,6 +106,13 @@ export function App() {
   useBackCloses(dialogs > 0, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })), dialogs)
   const [chatUnread, setChatUnread] = useState(0)
   const social = socialOn(me)
+  // Pinned sites and Fluxer as the chat follow the account (src/mobile/sites.ts).
+  useSitesSync(token)
+  const fluxerChat = useSitesState().chatProvider === 'fluxer'
+  // A notification about a Kryoto message, or Message on a player, is a
+  // conversation only Kryoto's own chat has: that one opens, whichever is chosen.
+  const [kryotoChat, setKryotoChat] = useState(false)
+  const showFluxer = fluxerChat && !(kryotoChat && social)
   // Kryoto in the account's language (src/mobile/i18n.tsx): English until its `languages` flag is on.
   const i18n = useLanguage(token, me)
   // The emoji picker's "Frequently used" row follows the account (src/rich/emoji-usage.ts).
@@ -118,7 +127,7 @@ export function App() {
         : null,
     )
   }, [usageAccount, token])
-  const TABS = useMemo(() => ALL_TABS.filter((t) => t.id !== 'chats' || social), [social])
+  const TABS = useMemo(() => ALL_TABS.filter((t) => t.id !== 'chats' || social || fluxerChat), [social, fluxerChat])
   // Once Chats has been opened here it starts with the app, so messages count and calls ring.
   const [chatOpened, setChatOpened] = useState(store.chatHere)
   const depth = useRef(0)
@@ -332,6 +341,7 @@ export function App() {
         if (depth.current > 0) history.go(-depth.current)
         depth.current = 0
         setChatOpened(true)
+        setKryotoChat(true)
         setTab('chats')
         setStack([])
       } else if (target === 'notifications') push({ kind: 'notifications' })
@@ -349,6 +359,7 @@ export function App() {
       depth.current = 0
       setStack([])
       setChatOpened(true)
+      setKryotoChat(true)
       setTab('chats')
       setChatWith({ username, at: Date.now() })
     }
@@ -372,7 +383,11 @@ export function App() {
     depth.current = 0
     setStack([])
     setTab(next)
-    if (next === 'chats') setChatOpened(true)
+    if (next !== 'chats') return
+    setKryotoChat(false)
+    // One tap to Fluxer; its page stays under it for the way back.
+    if (fluxerChat) openSite(FLUXER_APP)
+    else setChatOpened(true)
   }
   openSettingRef.current = (where: MobileSetting) => {
     const place = SETTING_PLACE[where]
@@ -441,7 +456,7 @@ export function App() {
   const page = stack[stack.length - 1]
   // What waits behind each tab: messages, downloads running on the PC, unread notifications.
   const badges: Partial<Record<Tab, number>> = {
-    chats: chatUnread,
+    chats: fluxerChat ? 0 : chatUnread,
     library: openCount(link.snapshot?.downloads ?? []),
     profile: unread,
   }
@@ -479,7 +494,11 @@ export function App() {
                     tab === t.id ? 'kryo-slide' : 'hidden',
                   )}
                 >
-                  {chatOpened ? (
+                  {showFluxer ? (
+                    <div className="min-h-0 grow overflow-y-auto overscroll-contain">
+                      <SitesScreen fluxerChat />
+                    </div>
+                  ) : chatOpened ? (
                     <Suspense fallback={null}>
                       <ChatsTab onConversation={onConversation} chatWith={chatWith} />
                     </Suspense>
@@ -497,7 +516,7 @@ export function App() {
             )}
             {social && chatOpened ? (
               <Suspense fallback={null}>
-                <ChatRuntime showing={tab === 'chats' && !page} onUnread={setChatUnread} />
+                <ChatRuntime showing={tab === 'chats' && !page && !showFluxer} onUnread={setChatUnread} />
               </Suspense>
             ) : null}
             {page ? (
@@ -520,6 +539,8 @@ export function App() {
                   <EditProfile />
                 ) : page.kind === 'requests' ? (
                   <RequestsPage q={page.q} update={page.update} pick={page.pick} />
+                ) : page.kind === 'sites' ? (
+                  <SitesScreen />
                 ) : (
                   <ConnectPage sending={!!page.send} />
                 )}

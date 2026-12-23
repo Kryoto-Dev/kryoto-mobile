@@ -45,6 +45,11 @@ class ChatPushArgs {
 }
 
 @InvokeArg
+class SiteArgs {
+    var url: String = ""
+}
+
+@InvokeArg
 class SaveArgs {
     var name: String = "file"
     var mime: String = ""
@@ -158,6 +163,41 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
     /** Half a file is worse than none. */
     private fun discard(uri: Uri) {
         try { DocumentsContract.deleteDocument(activity.contentResolver, uri) } catch (_: Exception) { }
+    }
+
+    /**
+     * A pinned site (or Fluxer as the chat) in the phone's browser as a Custom
+     * Tab: over Kryoto, with the browser's own sign-ins, and back to Kryoto
+     * with Back. Kryoto gives the page nothing and reads nothing from it.
+     * Without a browser that does Custom Tabs it opens as a plain link.
+     */
+    @Command
+    fun openSite(invoke: Invoke) {
+        val url = invoke.parseArgs(SiteArgs::class.java).url
+        val uri = Uri.parse(url)
+        if (uri.scheme != "https" && uri.scheme != "http") return invoke.reject("Only web addresses open here.")
+        val view = Intent(Intent.ACTION_VIEW, uri)
+        val tabs = activity.packageManager.queryIntentServices(Intent("android.support.customtabs.action.CustomTabsService"), 0)
+            .map { it.serviceInfo.packageName }
+        val browser = activity.packageManager.resolveActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")), PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
+        val pick = if (browser != null && tabs.contains(browser)) browser else tabs.firstOrNull()
+        if (pick != null) {
+            view.setPackage(pick)
+            // The Custom Tabs protocol by its extras (no androidx.browser needed):
+            // a session-less tab in Kryoto's colours, with its title shown.
+            // Intent has no putExtra for a binder: the session goes in through a Bundle.
+            view.putExtras(android.os.Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) })
+            view.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", 0xFF0A0A0A.toInt())
+            view.putExtra("android.support.customtabs.extra.TITLE_VISIBILITY", 1)
+            view.putExtra("androidx.browser.customtabs.extra.COLOR_SCHEME", 2)
+        }
+        try {
+            activity.startActivity(view)
+            invoke.resolve()
+        } catch (_: Exception) {
+            invoke.reject("No browser to open it in.")
+        }
     }
 
     @Command

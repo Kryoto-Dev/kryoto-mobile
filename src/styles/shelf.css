@@ -433,8 +433,10 @@
   border: 1.5px solid var(--border-control);
   border-radius: min(var(--shelf-radius-sm), 6px) !important;
   background: var(--card);
+  color: transparent;
 }
-:root[data-design='shelf'] .k-check[aria-checked='true'] .k-check__box {
+:root[data-design='shelf'] :is([aria-checked='true'], [aria-checked='mixed']) .k-check__box,
+:root[data-design='shelf'] .k-check__box:is([data-checked], .bg-primary) {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--primary-foreground);

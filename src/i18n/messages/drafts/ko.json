@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "다시 연결 중",
   "friends.status.online": "온라인",
   "friends.status.playing": "{title} 플레이 중",
+  "game.card.reviewsCount": "{count, plural, other {리뷰 #개}}",
   "game.menu.addToCollection": "컬렉션에 추가",
   "game.menu.addToLibrary": "라이브러리에 추가",
   "game.menu.builds": "빌드",

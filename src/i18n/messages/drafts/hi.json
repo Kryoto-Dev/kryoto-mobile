@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "फिर से कनेक्ट हो रहा है",
   "friends.status.online": "ऑनलाइन",
   "friends.status.playing": "{title} खेल रहे हैं",
+  "game.card.reviewsCount": "{count, plural, one {# समीक्षा} other {# समीक्षाएँ}}",
   "game.menu.addToCollection": "कलेक्शन में जोड़ें",
   "game.menu.addToLibrary": "लाइब्रेरी में जोड़ें",
   "game.menu.builds": "बिल्ड",

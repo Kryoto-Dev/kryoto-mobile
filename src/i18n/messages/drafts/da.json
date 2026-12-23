@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Genopretter forbindelse",
   "friends.status.online": "Online",
   "friends.status.playing": "Spiller {title}",
+  "game.card.reviewsCount": "{count, plural, one {# anmeldelse} other {# anmeldelser}}",
   "game.menu.addToCollection": "Føj til samling",
   "game.menu.addToLibrary": "Føj til bibliotek",
   "game.menu.builds": "Builds",

@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Se reconectează",
   "friends.status.online": "Online",
   "friends.status.playing": "Joacă {title}",
+  "game.card.reviewsCount": "{count, plural, one {# recenzie} few {# recenzii} other {# de recenzii}}",
   "game.menu.addToCollection": "Adaugă la colecție",
   "game.menu.addToLibrary": "Adaugă în bibliotecă",
   "game.menu.builds": "Versiuni",

@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "جارٍ إعادة الاتصال",
   "friends.status.online": "متصل",
   "friends.status.playing": "يلعب {title}",
+  "game.card.reviewsCount": "{count, plural, zero {# مراجعات} one {مراجعة واحدة} two {مراجعتان} few {# مراجعات} many {# مراجعة} other {# مراجعة}}",
   "game.menu.addToCollection": "إضافة إلى مجموعة",
   "game.menu.addToLibrary": "إضافة إلى المكتبة",
   "game.menu.builds": "الإصدارات",

@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Återansluter",
   "friends.status.online": "Online",
   "friends.status.playing": "Spelar {title}",
+  "game.card.reviewsCount": "{count, plural, one {# recension} other {# recensioner}}",
   "game.menu.addToCollection": "Lägg till i samling",
   "game.menu.addToLibrary": "Lägg till i bibliotek",
   "game.menu.builds": "Bygge",

@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Menghubungkan ulang",
   "friends.status.online": "Online",
   "friends.status.playing": "Bermain {title}",
+  "game.card.reviewsCount": "{count, plural, other {# ulasan}}",
   "game.menu.addToCollection": "Tambahkan ke koleksi",
   "game.menu.addToLibrary": "Tambahkan ke pustaka",
   "game.menu.builds": "Build",

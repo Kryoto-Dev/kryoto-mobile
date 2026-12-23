@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Yeniden bağlanıyor",
   "friends.status.online": "Çevrimiçi",
   "friends.status.playing": "{title} oynuyor",
+  "game.card.reviewsCount": "{count, plural, one {# inceleme} other {# inceleme}}",
   "game.menu.addToCollection": "Koleksiyona ekle",
   "game.menu.addToLibrary": "Kitaplığa ekle",
   "game.menu.builds": "Derlemeler",

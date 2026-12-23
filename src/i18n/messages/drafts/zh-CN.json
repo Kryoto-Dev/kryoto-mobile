@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "正在重新连接",
   "friends.status.online": "在线",
   "friends.status.playing": "正在玩 {title}",
+  "game.card.reviewsCount": "{count, plural, other {# 条评价}}",
   "game.menu.addToCollection": "添加到合集",
   "game.menu.addToLibrary": "添加到游戏库",
   "game.menu.builds": "版本",

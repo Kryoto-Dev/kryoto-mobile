@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "מתחבר מחדש",
   "friends.status.online": "מחובר",
   "friends.status.playing": "משחק ב-{title}",
+  "game.card.reviewsCount": "{count, plural, one {ביקורת אחת} two {# ביקורות} other {# ביקורות}}",
   "game.menu.addToCollection": "הוספה לאוסף",
   "game.menu.addToLibrary": "הוספה לספרייה",
   "game.menu.builds": "גרסאות בנייה",

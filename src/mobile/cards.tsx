@@ -5,6 +5,8 @@ import { Poster } from '@/mobile/parts'
 import { GenreIcon } from '@/mobile/genre-icons'
 import { VerifiedShield } from '@/mobile/pixel-badges'
 import { Triangle } from '@/ui/pixel-icons'
+import { compactCount } from '@/library/Art'
+import { useI18n } from '@/mobile/i18n'
 import { hasProgress, nameRevealOf, PHASE_LABEL, revealOf, useLoadingWord, type UploadSlot } from '@/mobile/upload'
 
 const DAY = 86_400_000
@@ -31,6 +33,7 @@ const badge = 'm-cover-badge kryo-pill pointer-events-none absolute bottom-2 lef
 export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: () => void }) {
   const fresh = freshness(game.created_at_ms, game.built_at_ms)
   const liked = game.rating >= 70
+  const { t } = useI18n()
   return (
     <button type="button" onClick={onOpen} className="m-gamecard kryo-radius flex w-full flex-col overflow-hidden border border-border bg-card text-left">
       <div className="m-gamecard__art relative border-b border-border">
@@ -69,9 +72,17 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
             ) : null}
             {game.download_size ? <span>{game.download_size}</span> : null}
             {game.rating > 0 ? (
+              // How many reviews the rating rests on follows it, short and muted
+              // ("96% · 1.2K"), as on kryo.to's cards; the whole number is read aloud.
               <span className="flex items-center gap-1 text-foreground">
                 <Triangle aria-hidden className={liked ? 'size-3 fill-current' : 'size-3 rotate-180'} />
                 {game.rating}%<span className="sr-only">{liked ? ' positive' : ' mixed'}</span>
+                {game.reviews ? (
+                  <>
+                    <span aria-hidden className="text-muted-foreground">· {compactCount(game.reviews)}</span>
+                    <span className="sr-only">, {t('game.card.reviewsCount', { count: game.reviews })}</span>
+                  </>
+                ) : null}
               </span>
             ) : null}
           </div>

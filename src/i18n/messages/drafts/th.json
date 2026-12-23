@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "กำลังเชื่อมต่อใหม่",
   "friends.status.online": "ออนไลน์",
   "friends.status.playing": "กำลังเล่น {title}",
+  "game.card.reviewsCount": "{count, plural, other {# รีวิว}}",
   "game.menu.addToCollection": "เพิ่มลงในคอลเลกชัน",
   "game.menu.addToLibrary": "เพิ่มลงในคลัง",
   "game.menu.builds": "บิลด์",

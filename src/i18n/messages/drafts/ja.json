@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "再接続中",
   "friends.status.online": "オンライン",
   "friends.status.playing": "{title}をプレイ中",
+  "game.card.reviewsCount": "{count, plural, other {#件のレビュー}}",
   "game.menu.addToCollection": "コレクションに追加",
   "game.menu.addToLibrary": "ライブラリに追加",
   "game.menu.builds": "ビルド",

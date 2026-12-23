@@ -20,6 +20,8 @@ export type CatalogCard = {
   tags: string[]
   /** 0-100, the share of positive reviews. */
   rating: number
+  /** How many reviews `rating` rests on; absent when kryo.to never read them. */
+  reviews?: number
   year: number
   download_size?: string | null
   created_at_ms?: number
@@ -95,12 +97,30 @@ export function useCatalog(): CatalogState {
   )
 }
 
-/** The desktop's own ordering, so a tie never shuffles. */
+/**
+ * The rating weighed by how many reviews it rests on, kryo.to's
+ * lib/rating-score.ts (SteamDB's formula): by the bare share, games at 100% on
+ * two reviews led every best-rated list, A-Z (Astral Archive first). An
+ * unread count counts as 500 reviews. Unrated is 0.
+ */
+export function ratingScore(rating: number, reviews: number | undefined): number {
+  if (!(rating > 0)) return 0
+  const n = reviews == null ? 500 : Math.max(0, reviews)
+  const share = Math.min(rating, 100) / 100
+  return 100 * (share - (share - 0.5) * 2 ** -Math.log10(n + 1))
+}
+
+/** kryo.to's own ordering (lib/game-sort.ts), so a tie never shuffles. */
 export function compareBy(sort: Sort) {
   return (a: CatalogCard, b: CatalogCard): number => {
     switch (sort) {
       case 'rating':
-        return b.rating - a.rating || b.year - a.year || a.title.localeCompare(b.title)
+        return (
+          ratingScore(b.rating, b.reviews) - ratingScore(a.rating, a.reviews) ||
+          b.rating - a.rating ||
+          b.year - a.year ||
+          a.title.localeCompare(b.title)
+        )
       case 'az':
         return a.title.localeCompare(b.title)
       case 'released': {

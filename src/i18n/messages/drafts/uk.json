@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Перепідключення",
   "friends.status.online": "У мережі",
   "friends.status.playing": "Грає в {title}",
+  "game.card.reviewsCount": "{count, plural, one {# відгук} few {# відгуки} many {# відгуків} other {# відгуку}}",
   "game.menu.addToCollection": "Додати до добірки",
   "game.menu.addToLibrary": "Додати до бібліотеки",
   "game.menu.builds": "Збірки",

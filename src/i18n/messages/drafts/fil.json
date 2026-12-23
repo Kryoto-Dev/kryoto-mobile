@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Muling kumokonekta",
   "friends.status.online": "Online",
   "friends.status.playing": "Naglalaro ng {title}",
+  "game.card.reviewsCount": "{count, plural, one {# review} other {# review}}",
   "game.menu.addToCollection": "Idagdag sa koleksyon",
   "game.menu.addToLibrary": "Idagdag sa library",
   "game.menu.builds": "Mga Build",

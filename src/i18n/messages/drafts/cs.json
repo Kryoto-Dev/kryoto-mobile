@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Znovu se připojuji",
   "friends.status.online": "Online",
   "friends.status.playing": "Hraje {title}",
+  "game.card.reviewsCount": "{count, plural, one {# recenze} few {# recenze} other {# recenzí}}",
   "game.menu.addToCollection": "Přidat do kolekce",
   "game.menu.addToLibrary": "Přidat do knihovny",
   "game.menu.builds": "Sestavení",

@@ -667,6 +667,7 @@
   "friends.self.reconnecting": "Yhdistetään uudelleen",
   "friends.status.online": "Paikalla",
   "friends.status.playing": "Pelaa: {title}",
+  "game.card.reviewsCount": "{count, plural, one {# arvio} other {# arviota}}",
   "game.menu.addToCollection": "Lisää kokoelmaan",
   "game.menu.addToLibrary": "Lisää kirjastoon",
   "game.menu.builds": "Koonnit",

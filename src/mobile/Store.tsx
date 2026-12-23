@@ -4,7 +4,7 @@ import { Button, Caption, inputCls } from '@/ui'
 import { cn } from '@/lib/utils'
 import { useDesign } from '@/lib/design'
 import { search, type Suggestion } from '@/mobile/catalog'
-import { loadCatalog, useCatalog } from '@/mobile/catalog-store'
+import { compareBy, loadCatalog, useCatalog } from '@/mobile/catalog-store'
 import { Browse } from '@/mobile/Browse'
 import { useHideAdult, withoutAdult } from '@/mobile/adult'
 import { useApp } from '@/mobile/context'
@@ -127,7 +127,7 @@ function TopRated({ count = 4 }: { count?: number }) {
     () =>
       withoutAdult(catalog.cards, hideAdult)
         .filter((g) => g.rating > 0)
-        .sort((a, b) => b.rating - a.rating || a.title.localeCompare(b.title))
+        .sort(compareBy('rating'))
         .slice(0, count),
     [catalog.cards, hideAdult, count],
   )

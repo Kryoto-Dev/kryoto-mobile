@@ -227,7 +227,7 @@ export function Players({ slug }: { slug: string }) {
           ) : composing ? (
             <div className="kryo-radius grid gap-2 border border-border p-3">
               <Caption>Note (optional)</Caption>
-              <RichTextarea value={note} onValueChange={setNote} maxLength={NOTE_MAX} rows={2} placeholder="Need two more for a run tonight" aria-label="Note" />
+              <RichTextarea value={note} onValueChange={setNote} maxLength={NOTE_MAX} rows={2} placeholder="Need two more for a run tonight" aria-label="Note" className="kryo-radius block w-full resize-none border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-foreground" />
               <Check checked={showFluxer} onChange={setShowFluxer} label="Show my Fluxer name, when my Fluxer is linked to kryo.to" />
               <Note>{LOOKING_CONSENT} It comes down by itself after two hours.</Note>
               <div className="flex gap-2">
@@ -297,7 +297,7 @@ function ReportPost({ id, onClose }: { id: string | null; onClose: () => void })
       <div className="grid gap-3 px-1 pb-2">
         <Note>It goes to Kryoto staff as a support ticket. Whoever posted it is not told.</Note>
         <Dropdown value={reason} onChange={setReason} options={[...REPORT_REASONS]} label="Reason" />
-        <RichTextarea value={note} onValueChange={setNote} maxLength={500} rows={2} placeholder="Anything staff should know (optional)" aria-label="Note for staff" />
+        <RichTextarea value={note} onValueChange={setNote} maxLength={500} rows={2} placeholder="Anything staff should know (optional)" aria-label="Note for staff" className="kryo-radius block w-full resize-none border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-foreground" />
         <Button variant="danger" busy={busy} onClick={() => void send()}>
           Send report
         </Button>

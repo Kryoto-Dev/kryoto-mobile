@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "c5bb6d334fae970fd25ba6c6a7edf5fc51cd22f0",
+  "ref": "93a68a4ebfd12f090d901d20b3dac5225d237411",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -114,7 +114,7 @@
     "friends/ChatSettings.tsx": "fafc062d9e37e5efcb45e85ba10078478e2174e2caf3be96299b444e268dd459",
     "friends/ChatSetup.tsx": "9124d7c5a7b7c726606f1d443c61aee5bf622fb511deadc24f0ef6643808e902",
     "friends/FriendsPage.tsx": "6e99b1686e9a92cf5c061a1dd898549c5e156bff4d03691d316be53149c0e4ad",
-    "friends/GroupDialogs.tsx": "df8e46dade35cb9e0305cc33fe3a23c7e7419b586f8c58b38fd4f393072fc0a7",
+    "friends/GroupDialogs.tsx": "67ca1388c5c8f077849e54a1bd136fad3f7097d8e948d53b369b3ddfd6e1c4e6",
     "friends/InvitePicker.tsx": "69d29aa2c312c26808dd7d92dffdd3bc5c89723bc62fb6935748525bbb7b9197",
     "friends/ReportDialog.tsx": "8df66cbe4d17ecf4c202273bc7e6d37ccb529c5346ace8b17d85b3524e63ded1",
     "friends/RoomPane.tsx": "a0fbdf623cf0298d398e70d59a87f279474c95148637ed8a401461619184324c",

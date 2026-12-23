@@ -299,11 +299,12 @@ export function App() {
   const signingRef = useRef(false)
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
-      if (signingRef.current) {
+      const state: unknown = e.state
+      // A sheet over the sign-in (the Preview's report) going leaves the sign-in's own entry on top: it stays.
+      if (signingRef.current && !(state && typeof state === 'object' && 'ksignin' in state)) {
         signingRef.current = false
         setSigningIn(false)
       }
-      const state: unknown = e.state
       const d = state && typeof state === 'object' && 'kdepth' in state && typeof state.kdepth === 'number' ? state.kdepth : 0
       depth.current = d
       setStack((cur) => cur.slice(0, d))
@@ -315,7 +316,7 @@ export function App() {
   const openSignIn = useCallback(() => {
     if (signingRef.current) return
     signingRef.current = true
-    history.pushState({ kdepth: depth.current }, '')
+    history.pushState({ kdepth: depth.current, ksignin: true }, '')
     setSigningIn(true)
   }, [])
   /** Takes the sign-in's history entry back off; the pop closes it. */

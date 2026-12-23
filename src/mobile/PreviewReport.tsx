@@ -7,7 +7,7 @@ import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { cn } from '@/lib/utils'
 import { API } from '@/mobile/auth'
 import { putUpload, request } from '@/mobile/net'
-import { Block, Note } from '@/mobile/parts'
+import { Block, Note, useBackCloses } from '@/mobile/parts'
 import { PictureThumb, PictureViewer } from '@/ui/PictureViewer'
 
 /**
@@ -190,6 +190,8 @@ export function PreviewReportButton({ token, page, username }: { token: string |
 
 function Sheet({ token, page, username, shot, dropShot, onClose }: { token: string | null; page: string; username: string | null; shot: Blob | null; dropShot: () => void; onClose: () => void }) {
   const signedOut = !token
+  // Back closes the form (or its picture first), not the page under it: what was typed about that page went with it.
+  useBackCloses(true, onClose)
   const [contact, setContact] = useState('')
   const [queuedSent, setQueuedSent] = useState<boolean | null>(null)
   const [kind, setKind] = useState<Kind>('bug')
@@ -230,8 +232,9 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
     }
   }
 
+  // Fixed, not absolute: over Welcome and the sign-in it is drawn inside an empty box, and "all of it" was nothing.
   return (
-    <div data-screenshot-skip className="kryo-fade absolute inset-0 z-[70] overflow-y-auto overscroll-contain bg-background pb-[calc(var(--sab)+1.5rem)] pt-[var(--sat)]">
+    <div data-screenshot-skip className="kryo-fade fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-background pb-[calc(var(--sab)+1.5rem)] pt-[var(--sat)]">
       <header className="flex h-14 items-center gap-3 px-4">
         <div role="tablist" className="kryo-pill flex grow-0 items-center gap-1 border border-border p-0.5">
           {(signedOut ? (['bug', 'idea'] as const) : (['bug', 'idea', 'yours'] as const)).map((k) => (

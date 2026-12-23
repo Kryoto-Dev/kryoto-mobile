@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { byTitle } from '@/lib/format'
 import { API } from '@/mobile/auth'
 import { refusal } from '@/mobile/catalog'
 
@@ -119,19 +120,19 @@ export function compareBy(sort: Sort) {
           ratingScore(b.rating, b.reviews) - ratingScore(a.rating, a.reviews) ||
           b.rating - a.rating ||
           b.year - a.year ||
-          a.title.localeCompare(b.title)
+          byTitle(a, b)
         )
       case 'az':
-        return a.title.localeCompare(b.title)
+        return byTitle(a, b)
       case 'released': {
         const ya = a.year || -Infinity
         const yb = b.year || -Infinity
-        return yb - ya || a.title.localeCompare(b.title)
+        return yb - ya || byTitle(a, b)
       }
       case 'new': {
         // Added or given a new build, whichever is later.
         const latest = (g: CatalogCard) => Math.max(g.created_at_ms ?? 0, g.built_at_ms ?? 0)
-        return latest(b) - latest(a) || a.title.localeCompare(b.title)
+        return latest(b) - latest(a) || byTitle(a, b)
       }
     }
   }

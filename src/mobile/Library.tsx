@@ -4,7 +4,7 @@ import { ArrowDownUp, ArrowLeft, ChevronRight, CircleHelp, Download, EyeOff, Gam
 import { Button, Caption, Stat, Tag, inputCls } from '@/ui'
 import { cn } from '@/lib/utils'
 import { isTauri } from '@/lib/bridge'
-import { formatLastPlayed, formatPlaytime } from '@/lib/format'
+import { byTitle, formatLastPlayed, formatPlaytime } from '@/lib/format'
 import { formatBytes } from '@/lib/downloads'
 import { downloadSizes, game as loadGame } from '@/mobile/catalog'
 import { useApp } from '@/mobile/context'
@@ -35,16 +35,16 @@ function sorted(games: PhoneGame[], mode: SortMode, sizes: Map<string, number>):
   const list = [...games]
   switch (mode) {
     case 'alpha':
-      return list.sort((a, b) => a.title.localeCompare(b.title))
+      return list.sort(byTitle)
     case 'recent':
-      return list.sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0) || a.title.localeCompare(b.title))
+      return list.sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0) || byTitle(a, b))
     case 'playtime':
-      return list.sort((a, b) => b.playtimeSeconds - a.playtimeSeconds || a.title.localeCompare(b.title))
+      return list.sort((a, b) => b.playtimeSeconds - a.playtimeSeconds || byTitle(a, b))
     case 'added':
-      return list.sort((a, b) => b.addedAt - a.addedAt || a.title.localeCompare(b.title))
+      return list.sort((a, b) => b.addedAt - a.addedAt || byTitle(a, b))
     case 'size':
       // kryo.to's download size: a game it does not list has none and goes last.
-      return list.sort((a, b) => size(b) - size(a) || a.title.localeCompare(b.title))
+      return list.sort((a, b) => size(b) - size(a) || byTitle(a, b))
   }
 }
 

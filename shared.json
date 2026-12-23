@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "bb0b73382cad6c7bd898b0eba7b255d4ab17bb6e",
+  "ref": "b6534bc72deb8454fdbc4be2241429268f6e2812",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -115,7 +115,7 @@
     "friends/ChatSetup.tsx": "9124d7c5a7b7c726606f1d443c61aee5bf622fb511deadc24f0ef6643808e902",
     "friends/FriendsPage.tsx": "6e99b1686e9a92cf5c061a1dd898549c5e156bff4d03691d316be53149c0e4ad",
     "friends/GroupDialogs.tsx": "67ca1388c5c8f077849e54a1bd136fad3f7097d8e948d53b369b3ddfd6e1c4e6",
-    "friends/InvitePicker.tsx": "69d29aa2c312c26808dd7d92dffdd3bc5c89723bc62fb6935748525bbb7b9197",
+    "friends/InvitePicker.tsx": "d872dfbb55b88b6a2704ee779be2e9e11c25d9dcb187013766566fa5062f1630",
     "friends/ReportDialog.tsx": "8df66cbe4d17ecf4c202273bc7e6d37ccb529c5346ace8b17d85b3524e63ded1",
     "friends/RoomPane.tsx": "a0fbdf623cf0298d398e70d59a87f279474c95148637ed8a401461619184324c",
     "hooks/useAccount.ts": "e6f06f99f0cdc50b6a51fff91debb089cec18d3efc84795fa3a53289b516ab52",
@@ -132,7 +132,7 @@
     "lib/sound-recipes.ts": "e96dde75000a551f82b9d1f9cd9ddac59176a0a91defea826d154d7b1e93c5de",
     "lib/downloads.ts": "793151533b931502320b53eef8ca754dc28ca08395817bf92de89537c73de24e",
     "lib/endpoint.ts": "085c4c57f6bfef0f070626642900ff14aedf5e061180fa9c64ea3999e694a70d",
-    "lib/format.ts": "9626be75e5536740161e8545333344405859336b73745d9268797f73b7a1dba3",
+    "lib/format.ts": "be3cf0f41f48ccd18e7681e73616a26749a83058af5334ff230b4831de89f776",
     "lib/game-artwork.ts": "b52d895bafd09e0ff58b78dd84f45ad63af7f4c8170ee7ca9e80b097c0838087",
     "lib/game-updates.ts": "5e0f0512ef0e02fccd765b596ebc904ce8acb51621ea2d5f3cb15cc441f20a8f",
     "lib/overlay-notices.ts": "8433228d398791a60c9e937a1fb33f970cee46b2e497291befd3feb8dedd3c3a",

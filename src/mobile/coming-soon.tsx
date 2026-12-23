@@ -75,6 +75,7 @@ export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: Com
         <RevealArt
           cover={slot.cover}
           reveal={d.reveal}
+          nsfw={slot.nsfw}
           label={slot.cover ? 'The cover, still coming into focus' : 'No art yet'}
           title={<TitleBar title={slot.title} hidden={slot.titleHidden} reveal={d.nameReveal} wrap />}
           className="aspect-[460/215] w-full border-b border-border"

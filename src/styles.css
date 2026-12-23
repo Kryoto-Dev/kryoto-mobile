@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource/geist-mono/400.css';
 @import '@fontsource/geist-mono/700.css';
+@import './styles/motion.css';
 
 /* `dark:` follows the class on <html>, as on kryo.to (site components
    colour themselves with it). The shell follows the selected colour scheme. */
@@ -209,6 +210,34 @@ html[data-motion='reduced'] .kryo-deep-link-target { animation: none; box-shadow
 /* Kryoto Mobile: a tab or page arriving slides a little in from --kryo-slide, fading up. */
 @keyframes kryo-slide { from { opacity: 0; transform: translateX(var(--kryo-slide, 24px)); } to { opacity: 1; transform: none; } }
 .kryo-slide { animation: kryo-slide var(--kryo-dur-slow) var(--kryo-ease-out) both; }
+/* What the parts shared with Desktop move with (its src/styles.css); the shared
+   vocabulary is styles/motion.css. */
+/* A dialog (ui/index.tsx Modal): the app behind it dims, and the panel grows
+   from the press that opened it. */
+.k-scrim { animation: kryo-backdrop-in 200ms ease-out backwards; }
+.k-dialog { animation: kryo-modal-panel-in 340ms var(--kx-out) backwards; }
+/* On its way out (ui/leave.ts): a copy of what was there, and only it moves. */
+[data-leaving] { pointer-events: none; }
+[data-leaving] * { animation: none !important; transition: none !important; }
+.k-scrim[data-leaving] { animation: kryo-backdrop-out 200ms ease-in forwards; }
+[data-leaving] > .k-dialog { animation: kryo-modal-panel-out 180ms var(--kx-in) forwards !important; }
+.kryo-dropdown-in[data-leaving] { animation: kryo-dropdown-out var(--kx-ms-leave) var(--kx-in) forwards; }
+.kryo-dropdown-up-in[data-leaving] { animation: kryo-dropdown-up-out var(--kx-ms-leave) var(--kx-in) forwards; }
+.kryo-pop[data-leaving] { animation: kryo-modal-panel-out 180ms var(--kx-in) forwards; }
+.kryo-toast[data-leaving] { animation: kryo-toast-leave 200ms var(--kx-in) forwards; }
+/* The sliding light in the shared rows (ui/SlideInk.tsx). The chosen one's own
+   fill is there until the light has been measured. */
+.kx-ink--seg, .kx-ink--rail, .kx-ink--nav { --kx-ink-color: var(--primary); --kx-ink-round: var(--kryo-radius-pill); }
+.kx-ink[data-ready] ~ .k-seg__opt[aria-checked='true'],
+.kx-ink[data-ready] ~ .k-rail__item[aria-current],
+.kx-ink[data-ready] ~ * > .k-rail__item[aria-current]:is([aria-current='true'], [aria-current='page']) { background-color: transparent !important; box-shadow: none !important; }
+/* A checkbox's mark is drawn, left to right. */
+@keyframes kryo-check-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -10% 0 0); } }
+.k-check[aria-checked='true'] .k-check__box > * { animation: kryo-check-draw 200ms var(--kx-out) backwards; }
+/* Progress on the New design (ui/index.tsx AsciiBar). It is told a new figure
+   four times a second and runs from one to the next at an even pace. */
+.k-bar__track { height: 0.5em; min-height: 6px; background: color-mix(in oklch, currentColor 14%, transparent); }
+.k-bar__track > .kx-fill:not(.kx-fill--run) { transition: transform 320ms linear; }
 /* Art that is still on its way: a slow sweep, not a stand-in picture. */
 @keyframes kryo-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .kryo-shimmer {
@@ -217,78 +246,6 @@ html[data-motion='reduced'] .kryo-deep-link-target { animation: none; box-shadow
   animation: kryo-shimmer 1.4s ease-in-out infinite;
 }
 .kryo-toast { animation: kryo-toast 260ms var(--kryo-ease-out) both; }
-
-/* ---------------------------------------------------------------------------
-   The 3x3 matrix (ui/Matrix.tsx, kryo.to's verbatim).
-
-   Kryoto's tiny teletext alphabet for system state: working, arriving,
-   checking, waiting, done, failed, gone. Nine dots, four levels of ink, and
-   a handful of motions that all move in hard steps - a matrix switches, it
-   never glides. The component sets each dot's still-frame ink as `--o` and,
-   when the state moves, its animation inline; everything those animations
-   need is here.
-
-   The unlit level is a trace, not nothing, so the grid stays legible at rest
-   and the glyph keeps its footprint whatever it says.
---------------------------------------------------------------------------- */
-.kryo-matrix {
-  display: inline-grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 14%;
-  vertical-align: middle;
-}
-.kryo-matrix > i {
-  border-radius: var(--kryo-m-r, 20%);
-  background: currentColor;
-  opacity: var(--o, 0.14);
-}
-
-
-/* orbit: a head and a two-step tail, one ring cell per 110ms. */
-@keyframes kryo-m-orbit {
-  0% { opacity: 1; }
-  12.5% { opacity: 0.55; }
-  25% { opacity: 0.3; }
-  37.5%, 100% { opacity: 0.14; }
-}
-/* sync: the same, twice round at once - two heads, opposite each other. */
-@keyframes kryo-m-orbit2 {
-  0%, 50% { opacity: 1; }
-  12.5%, 62.5% { opacity: 0.55; }
-  25%, 75% { opacity: 0.3; }
-  37.5%, 87.5%, 100% { opacity: 0.14; }
-}
-/* fill / signal / tick: four beats - nothing, one, two, all - and again. A
-   cell lights on its stage's beat and holds until the round ends. */
-@keyframes kryo-m-stage-1 { 0% { opacity: 0.14; } 25%, 100% { opacity: 1; } }
-@keyframes kryo-m-stage-2 { 0% { opacity: 0.14; } 50%, 100% { opacity: 1; } }
-@keyframes kryo-m-stage-3 { 0% { opacity: 0.14; } 75%, 100% { opacity: 1; } }
-/* scan: a lit column crossing left to right, its last position fading. */
-@keyframes kryo-m-scan {
-  0% { opacity: 1; }
-  33.333% { opacity: 0.3; }
-  66.666%, 100% { opacity: 0.14; }
-}
-/* blink: on, off. The checker runs it on alternate cells, out of phase. */
-@keyframes kryo-m-blink {
-  0% { opacity: 1; }
-  50%, 100% { opacity: 0.14; }
-}
-/* resolve: a shape's dots appear one at a time in stroke order, then hold. */
-@keyframes kryo-m-resolve {
-  from { opacity: 0.14; }
-  to { opacity: var(--o); }
-}
-
-/* Still frames. Every state's `--o` is chosen to say the same thing without
-   moving, so stopping the animation is the whole job. Both the system
-   setting and the site's own, because the site's global reduced-motion rule
-   would otherwise run each cycle once and leave the dots on its last frame. */
-@media (prefers-reduced-motion: reduce) {
-  .kryo-matrix > i { animation: none !important; }
-}
-html[data-motion='reduced'] .kryo-matrix > i { animation: none !important; }
 
 /* The wink (ui/Busy.tsx): one beat of a K, on a long wait. */
 [data-wink='k'] .kryo-matrix > i {
@@ -794,31 +751,37 @@ html.kryo-pad .kryo-bp-tile:focus {
   pointer-events: none;
 }
 
-/* The pixel badges (kryo.to components/pixel-badges.tsx, copied here). The team gem's glint
-   crosses it one diagonal of cells at a time, then rests; the verified
-   shield's check draws in cell by cell once. Stepped, so it moves in cells
-   like the rest of Kryoto's motion. With reduced motion there is no motion
-   at all and the still picture is the finished one. */
+/* The pixel badges (kryo.to components/pixel-badges.tsx, copied here). A glint
+   crosses the team gem, the verified shield's check draws in once, the seed
+   opens once. With reduced motion the still picture is the finished one. */
 .kryo-px svg {
   overflow: visible;
 }
 .kryo-px-glint {
   opacity: 0;
-  animation: kryo-px-glint 5.5s steps(1, end) infinite;
-  animation-delay: calc(var(--d) * 70ms + 1.4s);
+  animation: kryo-px-glint 6s linear infinite;
+  animation-delay: calc(var(--d) * 45ms + 1.4s);
 }
 @keyframes kryo-px-glint {
-  0% { opacity: 0.85; }
-  2.5% { opacity: 0; }
+  0% { opacity: 0; }
+  2% { opacity: 0.8; }
+  5% { opacity: 0; }
   100% { opacity: 0; }
 }
 .kryo-px-draw {
-  animation: kryo-px-draw 70ms steps(1, end) backwards;
-  animation-delay: calc(var(--i) * 75ms + 200ms);
+  animation: kryo-px-draw 420ms cubic-bezier(0.3, 0, 0.2, 1) 200ms backwards;
 }
 @keyframes kryo-px-draw {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.kryo-px-open {
+  transform-origin: 6px 5px;
+  animation: kryo-px-open 420ms cubic-bezier(0.2, 0.7, 0.3, 1) 200ms backwards;
+}
+@keyframes kryo-px-open {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 /* The staff chip: square with its corner cell cut away, like a sprite's
    frame, over a two-pixel dither of its own colour. Its own shape on

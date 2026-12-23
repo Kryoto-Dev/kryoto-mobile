@@ -18,6 +18,8 @@ export type UploadSlot = {
   phase: UploadPhase
   /** 0..100 within the current phase. */
   percent: number
+  /** Its game is marked adult. */
+  nsfw?: boolean
 }
 
 export const PHASE_LABEL: Record<UploadPhase, string> = {

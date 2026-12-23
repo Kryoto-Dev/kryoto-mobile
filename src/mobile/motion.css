@@ -63,7 +63,7 @@ button.kryo-pill:active { transform: scale(0.94); filter: brightness(1.25); }
 main ul > li:has(> button:active), main ul > li:has(> a:active) { transform: scale(0.97); }
 
 /* ── The tab bar and the sheets ────────────────────────────── */
-/* Drawn solid, as everywhere in Kryoto (no frost: owner, 2026-12-22). */
+/* The tab bar is solid: Kryoto draws no frosted glass (workspace AGENTS.md, 2026-12-22). */
 nav[aria-label='Main'] > div {
   background-color: var(--card);
 }

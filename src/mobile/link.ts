@@ -225,7 +225,8 @@ export function parsePairingUri(text: string): { code: string; hosts: string[]; 
   } catch {
     return null
   }
-  if (url.protocol !== 'kryoto:' || url.hostname !== 'pair') return null
+  // Read from the text: an Android WebView before Chromium 130 leaves hostname empty for kryoto: links.
+  if (!/^kryoto:\/\/pair\/?\?/i.test(url.href)) return null
   const code = url.searchParams.get('c') ?? ''
   const hosts = [...new Set(url.searchParams.getAll('h').filter(isLanHost))].slice(0, 8)
   const id = url.searchParams.get('i') ?? ''

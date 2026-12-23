@@ -54,6 +54,7 @@ import { useBackCloses } from '@/mobile/parts'
 import { flushQueuedReports, PreviewReportButton } from '@/mobile/PreviewReport'
 import { PreviewPill, PreviewSheet, usePreviewRound } from '@/mobile/PreviewWelcome'
 import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
+import { languageInfo } from '@/i18n/languages'
 import { I18nProvider, useLanguage } from '@/mobile/i18n'
 
 type Phase = 'splash' | 'welcome' | 'main'
@@ -557,8 +558,8 @@ export function App() {
               <div className="m-tabbar k-dock kryo-pill pointer-events-auto relative grid w-full max-w-sm gap-1 border border-border bg-card p-1 shadow-2xl shadow-black/15 dark:shadow-black/60" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
                 <span
                   aria-hidden
-                  className="m-tabbar__ink kryo-pill absolute inset-y-1 left-1 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                  style={{ width: `calc((100% - ${0.5 + 0.25 * (TABS.length - 1)}rem) / ${TABS.length})`, transform: `translateX(calc(${TABS.findIndex((t) => t.id === tab)} * (100% + 0.25rem)))` }}
+                  className="m-tabbar__ink kryo-pill absolute inset-y-1 start-1 bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  style={{ width: `calc((100% - ${0.5 + 0.25 * (TABS.length - 1)}rem) / ${TABS.length})`, transform: `translateX(calc(${TABS.findIndex((t) => t.id === tab) * (languageInfo(i18n.language)?.dir === 'rtl' ? -1 : 1)} * (100% + 0.25rem)))` }}
                 />
                 {TABS.map((t) => (
                   <button

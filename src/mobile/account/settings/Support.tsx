@@ -4,7 +4,7 @@ import { Pic } from '@/mobile/parts'
 import { Busy, Button, Caption, Check, Dropdown, IconButton, Segmented } from '@/ui'
 import { API, type Me } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
-import { acct, DISCORD_INVITE_URL } from '@/mobile/account/api'
+import { acct, FLUXER_INVITE_URL } from '@/mobile/account/api'
 import { pickImage, uploadImage } from '@/mobile/account/media'
 import { FieldRow, LinkOut, Panel, RichField, Status, TextField } from '@/mobile/account/forms'
 
@@ -60,7 +60,7 @@ const MAX_PROOF_BYTES = 8 * 1024 * 1024
 /** The note's limit in kryo.to's own claim form (components/donation-claim-form.tsx). */
 const MESSAGE_MAX = 1000
 
-function DonationsPanel({ me }: { me: Me & { discordName?: string | null } }) {
+function DonationsPanel({ me }: { me: Me }) {
   const { token, toast, fail } = useApp()
   const [claims, setClaims] = useState<DonationClaim[]>([])
   const [optOut, setOptOut] = useState(false)
@@ -134,7 +134,7 @@ function DonationsPanel({ me }: { me: Me & { discordName?: string | null } }) {
         }}
       />
 
-      {hasApproved || me.isSupporter ? <DiscordRole linked={me.discordName ?? null} /> : null}
+      {hasApproved || me.isSupporter ? <FluxerRole linked={me.fluxerName ?? null} /> : null}
 
       {hasApproved ? (
         <div className="kryo-radius grid gap-3 border border-border bg-card p-4">
@@ -217,19 +217,19 @@ function ClaimRow({ claim: c }: { claim: DonationClaim }) {
   )
 }
 
-/** components/discord-role-claim.tsx, as rows: Discord has to be linked in the browser. */
-function DiscordRole({ linked }: { linked: string | null }) {
+/** components/discord-role-claim.tsx, as rows: the role is on the Kryoto Fluxer, and Fluxer has to be linked in the browser. */
+function FluxerRole({ linked }: { linked: string | null }) {
   return (
     <div className={`kryo-radius grid gap-3 border p-4 ${linked ? 'border-border bg-card' : 'border-primary/60 bg-primary/5'}`}>
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-foreground">{linked ? 'Discord role' : 'Your supporter role is waiting'}</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-foreground">{linked ? 'Fluxer role' : 'Your supporter role is waiting'}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          {linked ? `Linked to ${linked}. Join the Kryoto Discord and it shows up by itself.` : 'Link your Discord and join the server to get it.'}
+          {linked ? `Linked to ${linked}. Join the Kryoto Fluxer community and it shows up by itself.` : 'Link your Fluxer account and join the community to get it.'}
         </p>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">The role arrives as you join, or within a few minutes if you are already there. It stays as long as your supporter rank does.</p>
       </div>
-      {linked ? null : <LinkOut label="Link Discord" url={`${API}/api/auth/discord?next=${encodeURIComponent('/settings#donations')}`} />}
-      <LinkOut label="Join the server" url={DISCORD_INVITE_URL} />
+      {linked ? null : <LinkOut label="Link Fluxer" url={`${API}/api/auth/fluxer?next=${encodeURIComponent('/settings#donations')}`} />}
+      <LinkOut label="Join the Kryoto Fluxer" url={FLUXER_INVITE_URL} />
     </div>
   )
 }

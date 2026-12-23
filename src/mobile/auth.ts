@@ -62,6 +62,8 @@ export type Me = {
   diePersonalised?: boolean | null
   /** The linked Discord's name, null when none is linked. */
   discordName?: string | null
+  /** The linked Fluxer account's name, null when none is linked. */
+  fluxerName?: string | null
   appearanceTheme?: string | null
   appearancePalette?: string | null
   appearanceTypeface?: string | null

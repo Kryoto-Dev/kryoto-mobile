@@ -46,11 +46,12 @@ export function profileEntitlements(perks: readonly string[] | undefined, tier: 
 
 // ---- lib/profile-customization.ts -----------------------------------------
 
-export type ProfilePlatform = 'steam' | 'discord' | 'github' | 'twitch' | 'youtube' | 'website'
+export type ProfilePlatform = 'steam' | 'fluxer' | 'discord' | 'github' | 'twitch' | 'youtube' | 'website'
 export type ProfileLinkDraft = { platform: ProfilePlatform; url: string; label: string }
 
 export const PLATFORM_INFO: Record<ProfilePlatform, { name: string; placeholder: string }> = {
   steam: { name: 'Steam', placeholder: 'https://steamcommunity.com/id/...' },
+  fluxer: { name: 'Fluxer', placeholder: 'fluxer.gg/invite' },
   discord: { name: 'Discord', placeholder: 'discord.gg/invite or username' },
   github: { name: 'GitHub', placeholder: 'https://github.com/...' },
   twitch: { name: 'Twitch', placeholder: 'https://twitch.tv/...' },

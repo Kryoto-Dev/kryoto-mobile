@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { API } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
 import { LinkRow, Notice } from '@/mobile/parts'
-import { acct, DISCORD_INVITE_URL } from '@/mobile/account/api'
+import { acct, FLUXER_INVITE_URL } from '@/mobile/account/api'
 import { LinkOut, Panel, SaveBar, Status } from '@/mobile/account/forms'
 import {
   CHANNEL_LABEL,
@@ -26,7 +26,7 @@ const CHANNEL_HINT: Record<NotificationChannel, string> = {
   inapp: 'The bell on kryo.to and Notifications in this app.',
   email: 'Security alerts only. Everything else goes to the other channels.',
   push: 'A notification from a browser you allowed on kryo.to, even with the tab closed. This phone has its own: Notifications on this phone.',
-  discord: 'A direct message from the K// Bot.',
+  discord: 'A direct message from the K// Bot on Fluxer.',
 }
 
 type Availability = Record<NotificationChannel, boolean>
@@ -143,7 +143,7 @@ export function NotificationsTab() {
 
       {discordChoice ? (
         <Modal
-          title="Enable Discord DMs"
+          title="Enable Fluxer DMs"
           onClose={() => setDiscordChoice(null)}
           footer={
             <>
@@ -156,17 +156,17 @@ export function NotificationsTab() {
             </>
           }
         >
-          <p className="text-xs leading-relaxed text-muted-foreground">Join the Kryoto server so our bot can message you, then allow direct messages from server members.</p>
-          <p className="text-xs leading-relaxed text-foreground">Use the same Discord account you linked to Kryoto.</p>
-          {!available.discord ? <LinkOut label="Link your Discord account first" url={`${API}/api/auth/discord?next=/settings`} /> : null}
-          <LinkOut label="Join the Kryoto server" url={DISCORD_INVITE_URL} />
+          <p className="text-xs leading-relaxed text-muted-foreground">Join the Kryoto Fluxer community so our bot can message you, then allow direct messages from community members.</p>
+          <p className="text-xs leading-relaxed text-foreground">Use the same Fluxer account you linked to Kryoto.</p>
+          {!available.discord ? <LinkOut label="Link your Fluxer account first" url={`${API}/api/auth/fluxer?next=/settings`} /> : null}
+          <LinkOut label="Join the Kryoto Fluxer" url={FLUXER_INVITE_URL} />
         </Modal>
       ) : null}
 
       <div className="grid gap-2">
         {NOTIFICATION_CHANNELS.map((channel) => {
           const ok = available[channel]
-          const why = channel === 'email' && !emailVerified ? 'Verify your email address first.' : channel === 'discord' && !ok ? 'No Discord account linked.' : !ok ? 'Not configured on this server.' : CHANNEL_HINT[channel]
+          const why = channel === 'email' && !emailVerified ? 'Verify your email address first.' : channel === 'discord' && !ok ? 'No Fluxer account linked.' : !ok ? 'Not configured on this server.' : CHANNEL_HINT[channel]
           return (
             <div key={channel} className={cn('kryo-radius border p-3', ok ? 'border-border' : 'border-dashed border-border/60')}>
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-foreground">
@@ -175,13 +175,13 @@ export function NotificationsTab() {
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                 {why}
-                {channel === 'discord' ? ' Join the Kryoto server and allow direct messages from server members.' : ''}
+                {channel === 'discord' ? ' Join the Kryoto Fluxer and allow direct messages from community members.' : ''}
               </p>
             </div>
           )
         })}
-        <LinkOut label="Join the Kryoto Discord server" url={DISCORD_INVITE_URL} />
-        {!available.discord ? <LinkOut label="Link your Discord account" url={`${API}/api/auth/discord?next=/settings`} /> : null}
+        <LinkOut label="Join the Kryoto Fluxer" url={FLUXER_INVITE_URL} />
+        {!available.discord ? <LinkOut label="Link your Fluxer account" url={`${API}/api/auth/fluxer?next=/settings`} /> : null}
       </div>
 
       {NOTIFICATION_GROUPS.filter((group) => group !== 'Staff' || staff).map((group) => {

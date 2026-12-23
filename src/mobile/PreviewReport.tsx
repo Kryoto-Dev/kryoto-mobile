@@ -339,7 +339,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
                   maxLength={120}
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
-                  placeholder="Your kryo.to or Discord name"
+                  placeholder="Your kryo.to or Fluxer name"
                   className="kryo-pill h-10 w-full border border-border bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
                 />
               </div>

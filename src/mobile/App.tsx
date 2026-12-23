@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, Copy, Library as LibraryIcon, MessageSquare, Store as StoreIcon, User, X } from '@/ui/pixel-icons'
 import { SplashScene } from '@/boot/SplashScene'
+import { KryoMark } from '@/ui/ascii/KryoMark'
 import { ACTION_FAILED_EVENT, AsciiBar, Button, Caption, IconButton } from '@/ui'
 import { dialogCount, watchDialogs } from '@/ui/dialog-focus'
 import { cn } from '@/lib/utils'
@@ -450,7 +451,7 @@ export function App() {
     <AppContextProvider.Provider value={context}>
       <main className="relative h-full overflow-hidden bg-background text-foreground">
         {phase !== 'main' ? (
-          // One element for the opening and Welcome, so the K// the opening
+          // One element for the opening and Welcome, so the logo the opening
           // settles on stays exactly where it is while the buttons come in.
           <Intro
             welcome={phase === 'welcome'}
@@ -600,7 +601,7 @@ export function App() {
 
 /**
  * The opening, then either the loading bar (a session or guest to go back to)
- * or Welcome's two buttons. The canvas is never swapped out, so the K// it
+ * or Welcome's two buttons. The canvas is never swapped out, so the logo it
  * settles on does not move when the buttons arrive; they come in under it.
  */
 function Intro({
@@ -647,12 +648,10 @@ function Intro({
       ) : null}
       {lit ? (
         <p
-          className="kryo-in pointer-events-none absolute inset-x-0 bottom-[calc(var(--sab)+1.25rem)] flex items-baseline justify-center gap-2 text-center text-[10px] uppercase tracking-[0.3em] text-muted-foreground"
+          className="kryo-in pointer-events-none absolute inset-x-0 bottom-[calc(var(--sab)+1.25rem)] flex items-center justify-center gap-2.5 text-center text-[10px] uppercase tracking-[0.3em] text-muted-foreground"
           style={{ animationDelay: '120ms' }}
         >
-          <span aria-hidden className="kryo-ascii-art font-bold tracking-tight opacity-60">
-            K//
-          </span>
+          <KryoMark className="h-3.5" />
           Kryoto Mobile {__APP_VERSION__}
         </p>
       ) : null}

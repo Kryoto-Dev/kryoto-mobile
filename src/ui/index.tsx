@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { containDialog } from './dialog-focus'
 import { Check as CheckIcon, ChevronDown, Copy, X } from '@/ui/pixel-icons'
@@ -298,11 +298,25 @@ export function Panes<T extends string>({
   )
 }
 
+const GroupHeadings = createContext(false)
+/** Around a page of ChoiceGroups and SwitchLists: its Sections take the same small heading as theirs. */
+export const WithGroupHeadings = ({ children }: { children: ReactNode }) => <GroupHeadings.Provider value>{children}</GroupHeadings.Provider>
+
 /** A titled group of settings. Its id is its address in Settings (lib/settings-links.ts): "Desktop pet" is `setting-desktop-pet`. */
-export function Section({ title, children, hint, anchor }: { title: string; children: ReactNode; hint?: ReactNode; anchor?: string }) {
+export function Section({ title, children, hint, anchor }: {
+  title: string
+  children: ReactNode
+  hint?: ReactNode
+  anchor?: string
+}) {
+  const small = useContext(GroupHeadings)
   return (
     <section id={anchorId(anchor ?? anchorOf(title))} className="k-section grid gap-2.5">
-      <Caption className="k-section__title font-bold text-foreground/80">{title}</Caption>
+      {small ? (
+        <span className="k-choices__label k-eyebrow text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{title}</span>
+      ) : (
+        <Caption className="k-section__title font-bold text-foreground/80">{title}</Caption>
+      )}
       {hint ? <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
       {children}
     </section>
@@ -508,7 +522,7 @@ export function useDismiss(open: boolean, ref: React.RefObject<HTMLElement | nul
  * A trigger with a drop-down menu under it.
  *
  * With `native` (a menu id), in the app and while the Store is on screen, the
- * menu opens over it (`lib/popup.ts`: in the Store's page or the menu view);
+ * menu opens over it, drawn by the menu view (`lib/popup.ts`);
  * `nativeOpen` does the opening for anything richer than a list. Otherwise,
  * and in the browser preview, it is the page menu below, drawn in the shell's
  * own page from the same markup: `panel` for anything richer than a list.

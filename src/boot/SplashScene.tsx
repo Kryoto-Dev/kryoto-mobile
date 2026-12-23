@@ -43,7 +43,8 @@ const HEIGHT_SHARE = 0.42
  * the icon ends, for whatever goes under it, and how big the scene is drawn
  * (1 in the start box). `settled` draws the finished word at once (Kryoto
  * Mobile's Welcome after a sign-out). `brisk` leaves out the presses in the
- * middle, 0.8 s.
+ * middle, 0.8 s. `raised` moves the logo up in the start box, to leave the
+ * lower half to a question.
  */
 export function SplashScene({
   onRevealed,
@@ -52,6 +53,7 @@ export function SplashScene({
   onMark,
   settled = false,
   brisk = false,
+  raised = false,
   fps,
 }: {
   onRevealed: () => void
@@ -60,6 +62,7 @@ export function SplashScene({
   onMark?: (bottom: number, cell: number) => void
   settled?: boolean
   brisk?: boolean
+  raised?: boolean
   /**
    * For a scene left running a long time (Big Picture's screensaver): it plays
    * round and round with a long hold on the word, at most this many frames a
@@ -188,5 +191,13 @@ export function SplashScene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fit, settled, brisk, fps])
 
-  return <canvas ref={canvasRef} role="img" aria-label="kryo.to" className={cn('pointer-events-none absolute inset-0 size-full text-foreground', className)} />
+  // Raised by whole pixels at 100, 125 and 150%, in steps like the logo's own moves.
+  return (
+    <canvas
+      ref={canvasRef}
+      role="img"
+      aria-label="kryo.to"
+      className={cn('pointer-events-none absolute inset-0 size-full text-foreground transition-transform duration-[400ms] ease-[steps(12,end)]', raised && '-translate-y-15', className)}
+    />
+  )
 }

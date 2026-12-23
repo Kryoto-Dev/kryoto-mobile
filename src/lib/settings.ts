@@ -1,3 +1,4 @@
+import { oneAtATime } from '@/lib/one-at-a-time'
 import { useEffect, useState } from 'react'
 import { call, on } from '@/lib/bridge'
 import { ACTION_FAILED_EVENT } from '@/lib/action-failed'
@@ -74,6 +75,10 @@ export type Settings = {
   autoShortcut?: boolean
   /** The companion panel over a running game (companion.rs, Suggestion #134); off unless turned on. */
   companion?: boolean
+  /** Experimental, with the overlay: Kryoto's own notices over the game in front (lib/overlay-notices.ts). */
+  overlayNotices?: import('@/lib/overlay-notices').OverlayNoticeSettings
+  /** Accounts (ids) whose notes all go to the account too (lib/notes-sync.ts `syncsAll`). None by default: each note is asked about. */
+  notesSync?: string[]
   /** Buttons press in under the pointer. */
   pressEffect: boolean
   /** Add play time to the kryo.to account. */
@@ -82,6 +87,12 @@ export type Settings = {
   connections: number
   /** MB/s cap; 0 is none. */
   speedLimitMb: number
+  /** Download only from `downloadFrom` to `downloadTo`, minutes past midnight (src-tauri download_rules.rs). */
+  downloadHours: boolean
+  downloadFrom: number
+  downloadTo: number
+  /** What downloads do while a game runs. */
+  whilePlaying: 'slow' | 'pause' | 'full'
   /** Speeds shown in Mbps instead of MB/s (suggestion #105). */
   speedInBits?: boolean
   /** Where downloads come from first: mirror hosts and `kryoto` (our copy), best first. Empty is kryo.to's order (suggestion #110, lib/download-order.ts). */
@@ -161,7 +172,7 @@ export type Settings = {
   vrStartSteamvr: boolean
   /** The Store's address bar refuses ad servers on other sites (adblock.rs). kryo.to is never filtered. */
   blockAds: boolean
-  /** Get newer Kryoto builds of installed games without asking (game_update.rs). Off by default. */
+  /** What a newly installed game starts with: updates by itself, or asks (the default). */
   autoUpdateGames: boolean
   /** Where an update copies the files it replaces first, so it can be undone. Empty: no copies. */
   updateBackupDir: string
@@ -472,6 +483,39 @@ export function applyLook(s: Pick<Settings, 'palette' | 'radius' | 'font'> & Par
   else delete html.dataset.season
   if (s.font === 'mono') html.dataset.font = 'mono'
   else delete html.dataset.font
+  if (!keep) return
+  // For the windows nobody tells the look (the notices over a game, src/notices).
+  try {
+    const look: AppliedLook = { dark, palette: html.dataset.palette, radius: html.dataset.radius, season: html.dataset.season ?? null, font: html.dataset.font ?? null, motion: html.dataset.motion ?? null }
+    localStorage.setItem(APPLIED_LOOK, JSON.stringify(look))
+  } catch {
+    /* storage blocked: those windows draw the default look */
+  }
+}
+
+/** The look the main window last drew, as `applyLook` keeps it. */
+export const APPLIED_LOOK = 'kryo-look-applied'
+export type AppliedLook = { dark: boolean; palette: string; radius: string; season: string | null; font: string | null; motion: string | null }
+
+/** Draw the look the main window last drew (`applyLook`), in a window of its own. */
+export function stampAppliedLook() {
+  let look: AppliedLook | null = null
+  try {
+    look = JSON.parse(localStorage.getItem(APPLIED_LOOK) ?? 'null') as AppliedLook | null
+  } catch {
+    look = null
+  }
+  if (!look) return
+  const html = document.documentElement
+  html.classList.toggle('dark', look.dark)
+  html.style.colorScheme = look.dark && html.dataset.os !== 'linux' ? 'dark' : 'light'
+  html.dataset.palette = look.palette || 'monochrome'
+  html.dataset.radius = look.radius || 'pill'
+  for (const key of ['season', 'font', 'motion'] as const) {
+    const v = look[key]
+    if (v) html.dataset[key] = v
+    else delete html.dataset[key]
+  }
 }
 
 /* One copy of the settings for the whole window, so a save in Settings
@@ -564,8 +608,6 @@ export function useStillBackgrounds(): boolean {
 /** Where saves or achievements are kept: kryo.to, this PC, or your own server. */
 export type KeptIn = 'account' | 'local' | 'patchbay'
 
-let changing: Promise<unknown> = Promise.resolve()
-
 export const settingsApi = {
   recover: async () => {
     const settings = await call<Settings>('settings_recover')
@@ -591,11 +633,10 @@ export const settingsApi = {
    * together both started from the same copy, and the later one undid the
    * earlier, so a notice marked seen came back at the next start.
    */
-  change: (patch: (now: Settings) => Settings) => {
-    const done = changing.then(async () => settingsApi.save(patch(await settingsApi.get())))
-    changing = done.catch(() => undefined)
-    return done
-  },
+  change: oneAtATime<Settings>(
+    (): Promise<Settings> => settingsApi.get(),
+    (next): Promise<Settings> => settingsApi.save(next),
+  ),
   /** Re-read after the native side changed them (Storage writes folders). */
   reload: () => settingsApi.get(),
 }

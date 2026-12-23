@@ -3,6 +3,8 @@ import { call, isTauri, on } from '@/lib/bridge'
 import type { AccountAppearance, CatalogAppearance } from '@/lib/settings'
 
 export type Account = {
+  /** The account's number on kryo.to, which a new username does not change. */
+  id?: string
   username: string
   displayName: string | null
   avatarUrl: string | null
@@ -76,6 +78,8 @@ function remembered(): Account | undefined {
     return undefined
   }
 }
+/** The username this start opens as, or null. */
+export const rememberedUsername = () => remembered()?.username ?? null
 function remember(a: Account | null) {
   try {
     if (a) localStorage.setItem(REMEMBER, JSON.stringify(a))
@@ -97,7 +101,7 @@ export function useAccount(): Account | null | undefined {
       : // The browser preview: `?signedout` opens on the welcome screen.
         location.search.includes('signedout')
         ? null
-        : { username: 'mira', displayName: 'Mira', avatarUrl: null, appearance: null, kryos: null, chat: true, friends: true, groups: true, room: true, voice: true, controller: true, cloudSaves: true, languages: true, looking: true },
+        : { id: '7', username: 'mira', displayName: 'Mira', avatarUrl: null, appearance: null, kryos: null, chat: true, friends: true, groups: true, room: true, voice: true, controller: true, cloudSaves: true, languages: true, looking: true },
   )
   useEffect(() => {
     let stop: (() => void) | undefined

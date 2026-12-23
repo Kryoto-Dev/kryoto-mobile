@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "eed04f587677a037de44e5b87dfd63c4ecb9c1ff",
+  "ref": "fb06501c7f5f7ec766ba344dea1eea91562dcf03",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -121,8 +121,8 @@
     "hooks/useAccount.ts": "e6f06f99f0cdc50b6a51fff91debb089cec18d3efc84795fa3a53289b516ab52",
     "hooks/useFriends.ts": "1b54f3fb064f917b3f208909c814269c748d64a0504f5c4d1914e66d5eb67e5f",
     "hooks/useSocialBadge.ts": "838867fdb4a80c2ce56840a71c22ab9db4162348692b986f1aed8614b4ca5cbc",
-    "hooks/useInbox.ts": "1a31f8351b92c75e7527811a5cb507161a1c5b6d80f8ce583c5bb5b218d8f137",
-    "hooks/useSaved.ts": "337b1bb502dbbe6a0c48ac41488d8bc50c4e6385d25c2bedcabc149a467dc519",
+    "hooks/useInbox.ts": "869b95d3a90b5c701d399d446a73c466ade09a414bc7399ea9ad4399af538efb",
+    "hooks/useSaved.ts": "5b1896b702dad27273372b45845f868bdbe4379ed0fd586d9b090b50a0f52ef3",
     "lib/bridge.ts": "e626aed09e6a807567965c6b79ecda9cd4fe99c9532c03f721d23bec88c1415a",
     "lib/calls.ts": "8ee27cd34fcd8e9982565c23bfa28fec7645f3529c03b70066d25334d1903fd0",
     "lib/chat.ts": "2c8193012f53d310702fbbfaae81657d32d057f26f809522bfd7cd6a3502cd8e",
@@ -170,7 +170,7 @@
     "lib/download-order.ts": "6b4d606840f736ab0f102f8bd9a8380e4b5aacace0af2151551c79905a028916",
     "lib/release-files.ts": "e8885474c1d10897bbbdf2e8a3c761419219671e2975612de968012ff663f56b",
     "lib/online-fix.ts": "4d84d1c6291d98e959af0b51585611cf682c6d069c7c82ee1b34ef1749405929",
-    "lib/screenshots.ts": "2f3f3f2b6880c9075f92d1f9e9bf6a24ebbc704c89c7834ee24c7788ff2e45a5",
+    "lib/screenshots.ts": "f775e3d8a0bac4655137ccd6e855c7c3752c3f29e022033656339840c195d95f",
     "lib/game-languages.ts": "9147fb5cd5fa5244b6de084bbcc65b1ae6f56f0c8be8841b7dc988f399345361",
     "ui/float-place.ts": "7f3b1e4bd3c804a57f66d87cfadd004ae1fdb848d52019629fa78269d008244a",
     "web/friends-poll.ts": "8f437a1d5886700768130dd2e2e75dc53c414cb1e93906430b982ba4a53c02c5",

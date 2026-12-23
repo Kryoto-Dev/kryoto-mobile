@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "0482e1af4301081a449a63eb3527a8622385c3f0",
+  "ref": "5a884e8313409fbf831d83bc5ae722e4fa751443",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -50,7 +50,6 @@
     "ui/index.tsx",
     "ui/ascii/KryoMark.tsx",
     "ui/ascii/cells.ts",
-    "ui/ascii/mark.ts",
     "web/backend.ts",
     "web/engine.ts",
     "web/send-rules.ts",
@@ -92,11 +91,15 @@
     "ui/leave.ts",
     "ui/SlideInk.tsx",
     "lib/picture-reveal.ts",
-    "styles/motion.css"
+    "styles/motion.css",
+    "ui/logo/LogoMotion.tsx",
+    "ui/logo/engine.mjs",
+    "ui/logo/scenes.d.mts",
+    "ui/logo/scenes.mjs"
   ],
   "hashes": {
     "env.d.ts": "32949946d8f0d36d3ebf563ceb53ac873326dbb5cea961da871a0802cceeced2",
-    "boot/SplashScene.tsx": "607c0a94a8487df1026719cb8941308c9b73a598a031dbf41c89895384199d57",
+    "boot/SplashScene.tsx": "c58156d2e9f2d204ae4d52607f53745b8369099f2dbbe3c1c7eb0438b55157f0",
     "friends/AddFriendDialog.tsx": "12d339afe8ade1a216ab2c46781c33c899773d8fcdd35afcbb7bb08116c832d9",
     "friends/CallOverlay.tsx": "2b5ae2fa3822aa92190b0b7004befff6f9533d62c23f2bb65119acb9e2aff8e0",
     "friends/ChatPane.tsx": "f8d48bc3c070cd6460a7c9159b0f6510f1eb6a8629bbe2e2503cc017c8f49045",
@@ -140,9 +143,8 @@
     "ui/Matrix.tsx": "c2867388156f20da3e53da92dfe204489a426d6acdba6fe2305f3182eadbc018",
     "ui/dialog-focus.ts": "98e61acfc21dccce06f64ef821afb5c1155aafcbb245f54380980932b526e49c",
     "ui/index.tsx": "c23bf160dadfa8d8593adf3e8f741e6bd46cfc66c59abc4e873c64a4ec6be4fa",
-    "ui/ascii/KryoMark.tsx": "e313f90d0cccd12b578090b28e639e2a69f2f63e226b08e6a1afa44439473f05",
-    "ui/ascii/cells.ts": "2c5fb27c8d415069008424e7d73138304549ee5e8ef8d64c25ef232cd5dc7313",
-    "ui/ascii/mark.ts": "04fee16f1bc5fc8e86ee416b3666e400dd3e9b769c935f57044613cfadb4fdde",
+    "ui/ascii/KryoMark.tsx": "04343ab00ae755b6e8660950edf24af2f489498fd9ffb99636f8382a7f0e2c26",
+    "ui/ascii/cells.ts": "7d339363b62183e8b229bd8ea90f8e4104fadd21c6bb1bf4c7ef032913504cd3",
     "web/backend.ts": "260f2db4f240651ea4cbff988560df6556f535721bfd0f7a1bd8eed50119aa36",
     "web/engine.ts": "e550a0358735fe07974b52732a82b5ac7661d169da9a287ff24640cdcdf1336e",
     "web/send-rules.ts": "74a8951db7ab15a696dbbc67e1af292ce114a56e249414eb1de4a00306774e0e",
@@ -184,6 +186,10 @@
     "ui/leave.ts": "30f0657826e748cd4a2444ac3b38bf42ef8a89f97048d70cb3586b5593260e92",
     "ui/SlideInk.tsx": "0256f9d75138d8605f0346ec5ad92200fd076f5b237fd84f28af3ba5bac7276a",
     "lib/picture-reveal.ts": "b9e3cb28554473faa47a2775f777d11f228f47ee76189e446ad2fd8c79b1d825",
-    "styles/motion.css": "b5841c1ac4f7d324b3c502d1e02cde4807f3764410532bfc613d50782ab90e06"
+    "styles/motion.css": "b5841c1ac4f7d324b3c502d1e02cde4807f3764410532bfc613d50782ab90e06",
+    "ui/logo/LogoMotion.tsx": "50a88113d089d7ed666df967414eac31ebd33a6e5f0a1ba16fcf9f8652d1f7a3",
+    "ui/logo/engine.mjs": "53e2018fa5f0b5dfc5cbce6d5560a5df844c756b0cb24c47f763a909558c9ec8",
+    "ui/logo/scenes.d.mts": "ffcece5ee3a97be7272ad9ee734d743ce8bd4d6c8957b173ad746262f23db11c",
+    "ui/logo/scenes.mjs": "ddbf120ffa592ca557c6249247e4442f0c826a0417d82528d29d90eb6af57f03"
   }
 }

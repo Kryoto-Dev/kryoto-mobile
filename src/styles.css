@@ -121,7 +121,7 @@
   --destructive-foreground: oklch(0.99 0 0);
   --warning: oklch(0.76 0.14 78);
   --success: oklch(0.72 0.15 152);
-  --info: oklch(0.74 0.13 240);
+  --info: var(--foreground);
   --border: oklch(0.28 0 0);
   --input: oklch(0.26 0 0);
   --ring: oklch(0.7 0 0);
@@ -186,6 +186,9 @@
 
 @utility kryo-radius { border-radius: var(--kryo-radius); }
 @utility kryo-pill { border-radius: var(--kryo-radius-pill); }
+/* Half of one row of choices (Segmented): a pill while they fit on one, and
+   round corners they sit inside when they take two. */
+@utility kryo-choices { border-radius: min(var(--kryo-radius-pill), 19px); }
 @utility kryo-square { border-radius: 0; }
 
 /* Motion, from the site's vocabulary. */
@@ -517,6 +520,11 @@ html.kryo-pad .kryo-bp-tile:focus {
   z-index: 1;
 }
 
+/* The call card (friends/CallOverlay.tsx) sits over the tabs, wherever the phone's own bar puts them. */
+:root {
+  --call-bottom: calc(var(--sab, 0px) + 6rem);
+}
+
 /* Light scheme and palettes, shared with kryo.to. OLED uses monochrome in light. */
 :root {
   color-scheme: light;
@@ -664,7 +672,6 @@ html.kryo-pad .kryo-bp-tile:focus {
   --sidebar-foreground: oklch(0.22 0.07 350);
   --sidebar-border: oklch(0.83 0.045 350);
 }
-:root:not(.dark) { --info: oklch(0.55 0.14 240); }
 
 /* Calendar accents layer over the saved palette; removing data-season restores it. */
 :root:not(.dark)[data-season='halloween'] {

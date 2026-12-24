@@ -19,6 +19,7 @@ import {
   type Me,
   type RemoteConsent,
 } from '@/mobile/auth'
+import { Boundary } from '@/mobile/Boundary'
 import { App as AppContextProvider, MOBILE_CHAT_WITH, type AppContext, type Page, type ToastOptions } from '@/mobile/context'
 import { CollectionPage, CollectionsPage } from '@/mobile/Collections'
 import { revealSetting, SETTING_PLACE, type MobileSetting } from '@/mobile/settings-links'
@@ -500,12 +501,16 @@ export function App() {
                 >
                   {showFluxer ? (
                     <div className="min-h-0 grow overflow-y-auto overscroll-contain">
-                      <SitesScreen fluxerChat />
+                      <Boundary>
+                        <SitesScreen fluxerChat />
+                      </Boundary>
                     </div>
                   ) : chatOpened ? (
-                    <Suspense fallback={null}>
-                      <ChatsTab onConversation={onConversation} chatWith={chatWith} />
-                    </Suspense>
+                    <Boundary>
+                      <Suspense fallback={null}>
+                        <ChatsTab onConversation={onConversation} chatWith={chatWith} />
+                      </Suspense>
+                    </Boundary>
                   ) : null}
                 </div>
               ) : (
@@ -514,17 +519,20 @@ export function App() {
                   style={{ '--kryo-slide': `${slide}px` } as CSSProperties}
                   className={cn('absolute inset-0 z-0 overflow-y-auto overscroll-contain pb-28', tab === t.id ? 'kryo-slide' : 'hidden')}
                 >
-                  {t.id === 'store' ? <Store /> : t.id === 'library' ? <Library downloadsRequest={downloadsRequest} /> : <Profile />}
+                  <Boundary>{t.id === 'store' ? <Store /> : t.id === 'library' ? <Library downloadsRequest={downloadsRequest} /> : <Profile />}</Boundary>
                 </div>
               ),
             )}
             {social && chatOpened ? (
-              <Suspense fallback={null}>
-                <ChatRuntime showing={tab === 'chats' && !page && !showFluxer} onUnread={setChatUnread} />
-              </Suspense>
+              <Boundary quiet>
+                <Suspense fallback={null}>
+                  <ChatRuntime showing={tab === 'chats' && !page && !showFluxer} onUnread={setChatUnread} />
+                </Suspense>
+              </Boundary>
             ) : null}
             {page ? (
               <div key={stack.length} style={{ '--kryo-slide': '40px' } as CSSProperties} className="kryo-slide absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-background pb-28">
+                <Boundary onBack={back}>
                 {page.kind === 'game' ? (
                   <GamePage slug={page.slug} />
                 ) : page.kind === 'lib' ? (
@@ -548,6 +556,7 @@ export function App() {
                 ) : (
                   <ConnectPage sending={!!page.send} />
                 )}
+                </Boundary>
               </div>
             ) : null}
             {/* The status bar's strip is solid, so nothing scrolls into view above a sticky header; the gesture bar's strip fades. */}

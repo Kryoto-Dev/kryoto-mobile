@@ -46,7 +46,7 @@ const TYPEFACES = [
 ] as const
 const RADII = [
   { value: 'sharp', label: 'mobile.look.sharp', hint: 'mobile.look.squareCorners' },
-  { value: 'soft', label: 'mobile.look.soft', hint: 'Slightly rounded corners.' },
+  { value: 'soft', label: 'mobile.look.soft', hint: 'mobile.look.slightlyRoundedCorners' },
   { value: 'rounded', label: 'mobile.look.rounded', hint: 'mobile.look.roundedCorners' },
   { value: 'round', label: 'mobile.look.round', hint: 'mobile.look.rounderCornersAndPillShaped' },
   { value: 'pill', label: 'mobile.look.pill', hint: 'mobile.look.theRoundestCornersAndButtons' },

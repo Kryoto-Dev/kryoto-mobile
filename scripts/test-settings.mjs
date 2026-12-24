@@ -152,6 +152,16 @@ try {
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Upload avatar' }).click()
   await (await chooser).setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG })
+  // Nothing lies over the cropper's buttons: the tabs once did, and a tap on Use opened Profile.
+  const cropper = page.getByRole('dialog', { name: 'Edit avatar' })
+  for (const name of ['Cancel', 'Use']) assert.ok(await cropper.getByRole('button', { name, exact: true }).evaluate((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }), `${name} can be pressed`)
+  // The phone's Back is Cancel: the page behind and its changes stay.
+  await page.goBack()
+  await cropper.waitFor({ state: 'detached' })
+  assert.equal(await name.inputValue(), 'Perk Tester')
+  const again = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Upload avatar' }).click()
+  await (await again).setFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG })
   await page.getByRole('button', { name: 'Use', exact: true }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByText('Profile saved.').waitFor({ timeout: 10_000 })

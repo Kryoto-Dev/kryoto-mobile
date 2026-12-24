@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Busy as Cells, Button, Caption } from '@/ui'
 import { cn } from '@/lib/utils'
 import { useDesign } from '@/lib/design'
+import { useBackCloses } from '@/mobile/parts'
 import { AVATAR_OUTPUT_SIZE, BANNER_ASPECT, BANNER_OUTPUT_HEIGHT, BANNER_OUTPUT_WIDTH, CROP_QUALITY } from './profile-options'
 
 export type CropShape = 'circle' | 'banner'
@@ -13,8 +15,11 @@ const MAX_ZOOM = 4
 /**
  * Frame a picture inside a fixed-shape mask: drag to move, slide to zoom, "Use"
  * writes exactly what the mask shows (WebP; PNG where the browser cannot).
+ * Drawn on the body: inside its page it stayed under the tabs, which hid Use and Cancel.
  */
 export function Cropper({ file, shape, title, onCancel, onApply }: { file: File; shape: CropShape; title: string; onCancel: () => void; onApply: (blob: Blob, previewUrl: string) => void }) {
+  // The phone's Back is Cancel, and the page behind keeps what was changed.
+  useBackCloses(true, onCancel)
   const stage = useRef<HTMLDivElement | null>(null)
   const drag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const [src, setSrc] = useState<string | null>(null)
@@ -99,7 +104,7 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
     canvas.toBlob((blob) => (blob ? finish(blob) : canvas.toBlob(finish, 'image/png')), 'image/webp', CROP_QUALITY)
   }
 
-  return (
+  return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] flex flex-col bg-background pb-[var(--sab)] pt-[var(--sat)]">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <p className="text-sm font-bold text-foreground">{title}</p>
@@ -170,6 +175,7 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

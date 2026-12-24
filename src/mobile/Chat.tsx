@@ -123,6 +123,7 @@ export function ChatRuntime({ showing, onUnread }: { showing: boolean; onUnread:
     return f ? friendName(f) : 'Someone'
   }
   const avatarOf = (id: string) => person(id)?.avatarUrl ?? null
+  const usernameOf = (id: string) => person(id)?.username ?? null
   const names = useRef(nameOf)
   names.current = nameOf
   const here = useRef(showing)
@@ -140,5 +141,5 @@ export function ChatRuntime({ showing, onUnread }: { showing: boolean; onUnread:
   }, [toast])
   useEffect(() => startActiveBeacon(() => document.visibilityState === 'visible'), [])
 
-  return me?.features?.voice ? <CallOverlay nameOf={nameOf} avatarOf={avatarOf} /> : null
+  return me?.features?.voice ? <CallOverlay nameOf={nameOf} avatarOf={avatarOf} usernameOf={usernameOf} /> : null
 }

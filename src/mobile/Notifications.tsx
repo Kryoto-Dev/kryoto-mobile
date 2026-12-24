@@ -16,7 +16,8 @@ type Update = { available: boolean; version: string }
 export function UpdatePrompt() {
   const [update, setUpdate] = useState<Update | null>(null)
   const [busy, setBusy] = useState(false)
-  const { toast, fail } = useApp()
+  const [error, setError] = useState<string | null>(null)
+  const { fail } = useApp()
   useEffect(() => {
     // Kryoto Mobile Preview asks for newer Preview builds (MobileUpdater.kt reads the `preview` pre-release), and soon.
     if (!isTauri()) return
@@ -38,10 +39,13 @@ export function UpdatePrompt() {
   return <aside role="status" className="kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+6rem)] z-50 grid gap-2 border border-primary bg-card p-4 shadow-xl">
     <p className="text-xs font-bold">Kryoto Mobile {update.version} is ready</p>
     <Note>Download and install it here. Android will ask you to confirm.</Note>
+    {/* Here and not in a toast, which would lie over the button to try again. */}
+    {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
     <div className="flex gap-2">
       <Button variant="primary" disabled={busy} onClick={() => {
         setBusy(true)
-        void mobileAction('installUpdate').catch((e: unknown) => toast(fail(e))).finally(() => setBusy(false))
+        setError(null)
+        void mobileAction('installUpdate').catch((e: unknown) => setError(fail(e))).finally(() => setBusy(false))
       }}><Download className="size-3" />{busy ? 'Preparing update...' : 'Install update'}</Button>
       <Button disabled={busy} onClick={() => { store.setUpdateLater(update.version); setUpdate(null) }}>Later</Button>
     </div>

@@ -517,6 +517,11 @@ html.kryo-pad .kryo-bp-tile:focus {
   z-index: 1;
 }
 
+/* The call card (friends/CallOverlay.tsx) sits over the tabs, wherever the phone's own bar puts them. */
+:root {
+  --call-bottom: calc(var(--sab, 0px) + 6rem);
+}
+
 /* Light scheme and palettes, shared with kryo.to. OLED uses monochrome in light. */
 :root {
   color-scheme: light;

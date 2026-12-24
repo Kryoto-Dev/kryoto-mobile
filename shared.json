@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "b6bdb0ffb3fff16d23d5064fe86298bce09f1f04",
+  "ref": "25dde096efdcfc345f9d8fda7f3daaadd2e2ba27",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -108,7 +108,7 @@
     "env.d.ts": "32949946d8f0d36d3ebf563ceb53ac873326dbb5cea961da871a0802cceeced2",
     "boot/SplashScene.tsx": "e29fde6725f9a21813d0a1bc98130420a21ab0183b88ad4f85f5cc92f0bc0b19",
     "friends/AddFriendDialog.tsx": "12d339afe8ade1a216ab2c46781c33c899773d8fcdd35afcbb7bb08116c832d9",
-    "friends/CallOverlay.tsx": "2b5ae2fa3822aa92190b0b7004befff6f9533d62c23f2bb65119acb9e2aff8e0",
+    "friends/CallOverlay.tsx": "a2d6722444b773fce4b108c1cbae06d9f738fd68467c62547a4107b202a9fd49",
     "friends/ChatPane.tsx": "074024375145f577c809b7488499e6bb0095ce1841f5fe6bbd4826e1ff1f7670",
     "friends/ChatSecurity.tsx": "6f6056af37c961a19e5128f2dc7a0ef468bd9ee99e7144972202013eeac57c38",
     "friends/ChatSettings.tsx": "fafc062d9e37e5efcb45e85ba10078478e2174e2caf3be96299b444e268dd459",

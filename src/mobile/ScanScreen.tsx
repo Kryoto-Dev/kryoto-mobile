@@ -1,6 +1,7 @@
 import { X } from '@/ui/pixel-icons'
 import { Button, Caption } from '@/ui'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n'
 
 /** `found`: a code was read; `cancelled`: the player backed out. Null while scanning. */
 export type ScanEnd = 'found' | 'cancelled' | null
@@ -14,6 +15,7 @@ export type ScanEnd = 'found' | 'cancelled' | null
  * scans, and closes back to one (motion.css, `m-frame-*`).
  */
 export function ScanScreen({ title, hint, steps, ending, onCancel }: { title: string; hint: string; steps: string[]; ending: ScanEnd; onCancel: () => void }) {
+  const t = useT()
   const closing = ending !== null
   return (
     <div className={cn('fixed inset-0 z-[600] overflow-hidden text-foreground', closing && 'm-scan-away')}>
@@ -21,11 +23,11 @@ export function ScanScreen({ title, hint, steps, ending, onCancel }: { title: st
         <header className={cn('relative z-10 flex items-center justify-between gap-3', closing ? 'm-scan-out-up' : 'm-scan-in-up')}>
           <div className="grid gap-0.5">
             <span className="text-xs font-bold uppercase tracking-[0.25em] text-foreground">{title}</span>
-            <Caption>K// Scan</Caption>
+            <Caption>{t('mobile.scan.kScan')}</Caption>
           </div>
           <button
             type="button"
-            aria-label="Cancel scan"
+            aria-label={t('mobile.scan.cancelScan')}
             onClick={onCancel}
             className="kryo-pill kryo-press grid size-9 place-items-center border border-border bg-card text-muted-foreground"
           >
@@ -47,7 +49,7 @@ export function ScanScreen({ title, hint, steps, ending, onCancel }: { title: st
         <div className={cn('relative z-10 grid gap-3', closing ? 'm-scan-out-down' : 'm-scan-in-down')}>
           <p className="flex items-center justify-center gap-2 text-center text-[11px] font-bold uppercase tracking-[0.2em] text-foreground">
             <span aria-hidden className={cn('size-1.5 rounded-full bg-success', !closing && 'm-live')} />
-            {ending === 'found' ? 'Got it' : ending === 'cancelled' ? 'Closing' : 'Looking for a code'}
+            {ending === 'found' ? t('bigpicture.setup.gotIt') : ending === 'cancelled' ? t('mobile.scan.closing') : t('mobile.scan.lookingForACode')}
           </p>
           <section className="kryo-radius grid gap-2.5 border border-border bg-card p-4">
             <p className="text-xs leading-relaxed text-foreground">{hint}</p>
@@ -60,7 +62,7 @@ export function ScanScreen({ title, hint, steps, ending, onCancel }: { title: st
               ))}
             </ol>
           </section>
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={onCancel}>{t('common.cancel')}</Button>
         </div>
       </div>
     </div>

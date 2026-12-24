@@ -23,6 +23,7 @@ import type { PhoneGame } from '@/mobile/types'
 import { mobileAction } from '@/mobile/platform'
 import { useI18n, useT } from '@/i18n'
 import { languageInfo } from '@/i18n/languages'
+import { wordsOf } from '@/mobile/said'
 
 /** Message keys. */
 const SORT_LABEL: Record<SortMode, string> = {
@@ -400,7 +401,7 @@ export function Connect({ onDone }: { onDone?: () => void }) {
       toast(t('mobile.library.pairedWithName', { name: lan.name }))
       onDone?.()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(wordsOf(t, e))
     } finally {
       setPairing(false)
     }
@@ -422,7 +423,7 @@ export function Connect({ onDone }: { onDone?: () => void }) {
       toast(t('mobile.library.connectedToName', { name: next.lan?.name ?? next.relay?.name }))
       onDone?.()
     } catch (e) {
-      if (!(e instanceof ScanCancelled)) setError(e instanceof Error ? e.message : String(e))
+      if (!(e instanceof ScanCancelled)) setError(wordsOf(t, e))
     } finally {
       setPairing(false)
     }

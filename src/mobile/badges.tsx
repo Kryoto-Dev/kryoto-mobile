@@ -31,6 +31,7 @@ import {
 } from '@/ui/pixel-icons'
 import { cn } from '../lib/utils'
 import { TeamGem } from './pixel-badges'
+import { useT } from '@/i18n'
 
 /**
  * The badges beside a name, drawn exactly as kryo.to draws them.
@@ -128,6 +129,7 @@ function toneClass(tone: string): string {
 
 /** One badge, as kryo.to's `BadgeChip` draws it. */
 export function BadgeChip({ view, onOpen }: { view: BadgeView; onOpen?: (href: string) => void }) {
+  const t = useT()
   const Icon = view.icon ? ICON[view.icon] : null
   // A staff role is Kryoto's own badge: the team gem, in a pixel-cut chip (as on kryo.to).
   const chip = view.kind === 'staff' ? (
@@ -161,7 +163,7 @@ export function BadgeChip({ view, onOpen }: { view: BadgeView; onOpen?: (href: s
     <button
       type="button"
       onClick={() => onOpen(view.href!)}
-      aria-label={`${view.title}. More about it`}
+      aria-label={t('mobile.badge.titleMoreAboutIt', { title: view.title })}
       className="kryo-pill inline-flex outline-none transition-opacity active:opacity-80 focus-visible:ring-2 focus-visible:ring-primary"
     >
       {chip}

@@ -3,6 +3,7 @@ import { Button, Caption } from '@/ui'
 import { useApp } from '@/mobile/context'
 import { Note } from '@/mobile/parts'
 import { useT } from '@/i18n'
+import { wordsOf } from '@/mobile/said'
 
 /**
  * Remote, away from home (kryo.to lib/remote-consent.ts): off until the account
@@ -32,7 +33,7 @@ export function RemoteConsentCard({ compact = false }: { compact?: boolean }) {
         setting: compact ? undefined : 'remote',
       })
     } catch (e) {
-      toast(e instanceof Error ? e.message : t('mobile.remote.couldNotSaveThat'))
+      toast(e instanceof Error ? wordsOf(t, e) : t('mobile.remote.couldNotSaveThat'))
     } finally {
       setSaving(false)
     }

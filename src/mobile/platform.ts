@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import type { Translator } from '@/i18n/core'
 import { isTauri } from '@/lib/bridge'
 import { store, type Links } from '@/mobile/storage'
 import type { PhoneSnapshot } from '@/mobile/types'
@@ -38,7 +39,7 @@ export async function mobileStatus(): Promise<MobileStatus> {
 }
 
 /** Native configuration is cleared on sign-out; delivery survives a suspended WebView. */
-export function useMobileNotifications(token: string | null, links: Links, snapshot: PhoneSnapshot | null, toast: (text: string) => void) {
+export function useMobileNotifications(token: string | null, links: Links, snapshot: PhoneSnapshot | null, toast: (text: string) => void, say: RefObject<Translator['t']>) {
   const [prefs, setPrefs] = useState(notificationPrefs)
   useEffect(() => {
     const changed = () => setPrefs(notificationPrefs())
@@ -48,8 +49,8 @@ export function useMobileNotifications(token: string | null, links: Links, snaps
   const config = JSON.stringify({ api: API, token, ...links, prefs })
   useEffect(() => {
     if (!isTauri()) return
-    void mobileAction('configure', { config }).catch(() => toast('Could not save Android notification settings. Try again in Settings, Notifications on this phone.'))
-  }, [config, toast])
+    void mobileAction('configure', { config }).catch(() => toast(say.current('mobile.settings.androidNotSaved')))
+  }, [config, toast, say])
   useEffect(() => {
     if (!isTauri() || !token || !Object.values(prefs).some(Boolean)) return
     const poll = () => { if (document.visibilityState === 'visible') void mobileAction('poll').catch(() => {}) }

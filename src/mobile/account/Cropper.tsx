@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { useDesign } from '@/lib/design'
 import { useBackCloses } from '@/mobile/parts'
 import { AVATAR_OUTPUT_SIZE, BANNER_ASPECT, BANNER_OUTPUT_HEIGHT, BANNER_OUTPUT_WIDTH, CROP_QUALITY } from './profile-options'
+import { useT } from '@/i18n'
 
 export type CropShape = 'circle' | 'banner'
 
@@ -18,6 +19,7 @@ const MAX_ZOOM = 4
  * Drawn on the body: inside its page it stayed under the tabs, which hid Use and Cancel.
  */
 export function Cropper({ file, shape, title, onCancel, onApply }: { file: File; shape: CropShape; title: string; onCancel: () => void; onApply: (blob: Blob, previewUrl: string) => void }) {
+  const t = useT()
   // The phone's Back is Cancel, and the page behind keeps what was changed.
   useBackCloses(true, onCancel)
   const stage = useRef<HTMLDivElement | null>(null)
@@ -108,7 +110,7 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[80] flex flex-col bg-background pb-[var(--sab)] pt-[var(--sat)]">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <p className="text-sm font-bold text-foreground">{title}</p>
-        <Caption>Drag to move</Caption>
+        <Caption>{t('mobile.edit.dragToMove')}</Caption>
       </div>
       <div
         ref={stage}
@@ -147,13 +149,13 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
         {!image ? (
           <p className="absolute inset-0 grid place-content-center justify-items-center gap-2 px-6 text-center text-xs text-muted-foreground">
             {shelf && !failed ? <Cells className="size-4" /> : null}
-            {failed ? 'This picture could not be opened. Pick a PNG, JPEG, WebP, GIF or AVIF.' : 'Opening the picture...'}
+            {failed ? t('mobile.edit.thisPictureCouldNotBe') : t('mobile.edit.openingThePicture')}
           </p>
         ) : null}
       </div>
       <div className="grid gap-3 border-t border-border px-4 py-3">
         <label className="flex items-center gap-3">
-          <Caption>Zoom</Caption>
+          <Caption>{t('mobile.edit.zoom')}</Caption>
           <input
             type="range"
             min={1}
@@ -161,17 +163,17 @@ export function Cropper({ file, shape, title, onCancel, onApply }: { file: File;
             step={0.01}
             value={zoom}
             disabled={!image}
-            aria-label="Zoom"
+            aria-label={t('mobile.edit.zoom')}
             onChange={(e) => setZoom(Number(e.target.value))}
             className="min-w-0 flex-1 accent-primary"
           />
         </label>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onCancel} disabled={busy}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" onClick={apply} disabled={!image || busy}>
-            {busy ? 'Working...' : 'Use'}
+            {busy ? t('chat.setup.working') : t('mobile.edit.use')}
           </Button>
         </div>
       </div>

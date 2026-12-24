@@ -1,3 +1,5 @@
+import { type Translator, intlLocale } from '@/i18n/core'
+
 /*
  * What the profile editor needs from kryo.to, copied rather than imported: the
  * site's own modules are server code and cannot be bundled into the app. Each
@@ -11,9 +13,6 @@
  *   components/ui/image-crop-modal.tsx   output quality, webp
  *   lib/supporter-perks.ts         which file types can move (see media.ts)
  */
-
-/** The country's English name, as the site shows it. */
-const countryName = (code: string) => new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code
 
 // ---- lib/donation-tiers.ts -------------------------------------------------
 
@@ -70,26 +69,28 @@ export const MAX_PROFILE_LINKS = 4
 export const LINK_LABEL_LIMIT = 30
 export const MAX_CUSTOM_STATUS_LENGTH = 60
 
+/** `name` is a message key. */
 export const PROFILE_ACCENT_PRESETS = [
-  { id: 'cyan', name: 'Cyan', hex: '#00f0ff' },
-  { id: 'violet', name: 'Violet', hex: '#a855f7' },
-  { id: 'emerald', name: 'Emerald', hex: '#22c55e' },
-  { id: 'amber', name: 'Amber', hex: '#f59e0b' },
-  { id: 'crimson', name: 'Crimson', hex: '#ef4444' },
-  { id: 'glacier', name: 'Ice', hex: '#38bdf8' },
-  { id: 'pink', name: 'Pink', hex: '#ec4899' },
-  { id: 'gold', name: 'Gold', hex: '#eab308' },
+  { id: 'cyan', name: 'mobile.edit.accentName.cyan', hex: '#00f0ff' },
+  { id: 'violet', name: 'mobile.edit.accentName.violet', hex: '#a855f7' },
+  { id: 'emerald', name: 'mobile.edit.accentName.emerald', hex: '#22c55e' },
+  { id: 'amber', name: 'mobile.edit.accentName.amber', hex: '#f59e0b' },
+  { id: 'crimson', name: 'mobile.edit.accentName.crimson', hex: '#ef4444' },
+  { id: 'glacier', name: 'mobile.edit.accentName.glacier', hex: '#38bdf8' },
+  { id: 'pink', name: 'mobile.edit.accentName.pink', hex: '#ec4899' },
+  { id: 'gold', name: 'mobile.edit.accentName.gold', hex: '#eab308' },
 ]
 
 export type AvatarFrameId = 'none' | 'pixel-crt' | 'cyber-circuit' | 'neon-pulse' | 'glitch-matrix' | 'star-orbit'
 
+/** Message keys. */
 export const AVATAR_FRAMES: { id: AvatarFrameId; name: string; description: string }[] = [
-  { id: 'none', name: 'None', description: 'No frame' },
-  { id: 'pixel-crt', name: 'Pixel', description: 'Pixel border with a moving scanline' },
-  { id: 'cyber-circuit', name: 'Circuit', description: 'Circuit border with a moving light' },
-  { id: 'neon-pulse', name: 'Pulse', description: 'Glowing border with expanding rings' },
-  { id: 'glitch-matrix', name: 'Glitch', description: 'Crosshair border that briefly breaks apart' },
-  { id: 'star-orbit', name: 'Orbit', description: 'Pixel stars circle your avatar' },
+  { id: 'none', name: 'mobile.edit.frameName.none', description: 'mobile.edit.frameDescription.none' },
+  { id: 'pixel-crt', name: 'mobile.edit.frameName.pixelCrt', description: 'mobile.edit.frameDescription.pixelCrt' },
+  { id: 'cyber-circuit', name: 'mobile.edit.frameName.cyberCircuit', description: 'mobile.edit.frameDescription.cyberCircuit' },
+  { id: 'neon-pulse', name: 'mobile.edit.frameName.neonPulse', description: 'mobile.edit.frameDescription.neonPulse' },
+  { id: 'glitch-matrix', name: 'mobile.edit.frameName.glitchMatrix', description: 'mobile.edit.frameDescription.glitchMatrix' },
+  { id: 'star-orbit', name: 'mobile.edit.frameName.starOrbit', description: 'mobile.edit.frameDescription.starOrbit' },
 ]
 
 export function frameIdOf(value: string | null | undefined): AvatarFrameId {
@@ -139,10 +140,12 @@ export type LocationDraft = { country: string; state: string; city: string }
 export const EMPTY_LOCATION: LocationDraft = { country: '', state: '', city: '' }
 
 /** "Do not show a location", then every country by its English name. */
-export function countryOptions(): { value: string; label: string }[] {
+/** The countries by their names in the reader's language, in its own order. */
+export function countryOptions({ t, language }: Pick<Translator, 't' | 'language'>): { value: string; label: string }[] {
+  const names = new Intl.DisplayNames([intlLocale(language), 'en'], { type: 'region' })
   return [
-    { value: '', label: 'Do not show a location' },
-    ...COUNTRY_CODES.map((value) => ({ value, label: countryName(value) })).sort((a, b) => a.label.localeCompare(b.label)),
+    { value: '', label: t('mobile.edit.noLocation') },
+    ...COUNTRY_CODES.map((value) => ({ value, label: names.of(value) ?? value })).sort((a, b) => a.label.localeCompare(b.label, intlLocale(language))),
   ]
 }
 
@@ -222,4 +225,5 @@ export const BANNER_OUTPUT_HEIGHT = 500
 export const AVATAR_OUTPUT_SIZE = 512
 /** The crop is written as WebP at this quality (PNG when the browser cannot). */
 export const CROP_QUALITY = 0.92
-export const ANIMATED_STILL_NOTICE = 'Animated avatars and banners are a supporter perk - this will be saved as a still frame.'
+/** A message key. */
+export const ANIMATED_STILL_NOTICE = 'mobile.edit.animatedPerk'

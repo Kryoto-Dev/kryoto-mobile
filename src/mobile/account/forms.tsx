@@ -7,6 +7,7 @@ import { mentionPeople } from '@/mobile/catalog'
 import { useApp } from '@/mobile/context'
 import { LinkRow } from '@/mobile/parts'
 import { EmojiButton, RichTextarea } from '@/rich/RichEditor'
+import { useT } from '@/i18n'
 
 /** A labelled control with an optional hint and a character counter. */
 export function FieldRow({ label, hint, counter, children }: { label: string; hint?: ReactNode; counter?: string; children: ReactNode }) {
@@ -98,7 +99,7 @@ export function ToggleRow({ label, hint, checked, onChange, disabled }: { label:
   return (
     <div className="grid gap-1">
       <Check checked={checked} onChange={onChange} label={label} disabled={disabled} />
-      {hint ? <p className="pl-[1.625rem] text-[11px] leading-relaxed text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="ps-[1.625rem] text-[11px] leading-relaxed text-muted-foreground">{hint}</p> : null}
     </div>
   )
 }
@@ -127,17 +128,18 @@ export function SaveBar({ dirty, busy, onSave, onReset, status }: { dirty: boole
 }
 
 function SaveBarBox({ dirty, busy, onSave, onReset, status }: { dirty: boolean; busy: boolean; onSave: () => void; onReset?: () => void; status?: { msg: string; ok?: boolean } | null }) {
+  const t = useT()
   return (
     <>
       <div data-save-bar className="m-savebar kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+5rem)] z-30 grid gap-2 border border-border bg-card p-3 shadow-2xl shadow-black/60">
         <Status msg={status?.msg} ok={status?.ok} />
         <div className="flex gap-2">
           <Button variant="primary" disabled={!dirty || busy} onClick={onSave}>
-            {busy ? 'Saving...' : 'Save'}
+            {busy ? t('mobile.remote.saving') : t('chat.file.save')}
           </Button>
           {onReset ? (
             <Button variant="ghost" disabled={!dirty || busy} onClick={onReset}>
-              Reset
+              {t('settings.sounds.reset')}
             </Button>
           ) : null}
         </div>

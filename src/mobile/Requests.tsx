@@ -10,8 +10,6 @@ import { ApiError } from '@/mobile/net'
 import { Block, Busy, Chip, Note, Notice, PageHeader, Poster, Sheet, Strip } from '@/mobile/parts'
 import {
   BOARD_TABS,
-  REJECT_REASON,
-  REJECT_REASON_BLURB,
   UPDATE_NOTE_MIN,
   declineAge,
   hasLink,
@@ -19,11 +17,15 @@ import {
   knownRequest,
   lookup as askLookup,
   myRequests,
+  midSentence,
   openRequest,
   placeText,
   prioritize,
   promiseLabel,
+  rejectBlurb,
+  rejectReason,
   removePriority,
+  stateWord,
   trials as loadTrials,
   waitToo,
   withdraw,
@@ -45,6 +47,9 @@ import {
   type UpdatePrefill,
 } from '@/mobile/request-api'
 import { RichText } from '@/rich/RichText'
+import { T, useI18n, useT } from '@/i18n'
+import { dateLocale } from '@/mobile/format'
+import { formatNumber, type Translator } from '@/i18n/core'
 
 /**
  * Request a game, Your requests with how close each is, and Requested games:
@@ -58,6 +63,8 @@ import { RichText } from '@/rich/RichText'
  * request for it. `pick`: a request to point out (a coming-soon page's link).
  */
 export function RequestsPage({ q, update, pick }: { q?: string; update?: string; pick?: string }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const { back, signedIn, signIn, token, me, push, fail } = useApp()
   const [mine, setMine] = useState<Mine | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -108,11 +115,11 @@ export function RequestsPage({ q, update, pick }: { q?: string; update?: string;
   if (!signedIn || !token) {
     return (
       <>
-        <PageHeader title="Request a game" onBack={back} />
+        <PageHeader title={t('mobile.requests.title')} onBack={back} />
         <div className="grid gap-6 p-4">
-          <Notice title="Request a game" body="Ask for a game that is not on Kryoto yet. Paste its Steam link, and we tell you when it arrives.">
+          <Notice title={t('mobile.requests.title')} body={t('mobile.requests.introSignedOut')}>
             <Button variant="primary" onClick={signIn}>
-              Sign in to request a game
+              {t('mobile.requests.signInToRequest')}
             </Button>
           </Notice>
           <RequestedGames token={null} />
@@ -123,30 +130,30 @@ export function RequestsPage({ q, update, pick }: { q?: string; update?: string;
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader title={target ? 'Ask for an update' : 'Request a game'} onBack={back} />
+      <PageHeader title={target ? t('mobile.requests.askForUpdate') : t('mobile.requests.title')} onBack={back} />
       <div className="grid gap-6 p-4">
-        {error ? <Notice title="Could not load requests" body={error} retry={() => setAttempt((n) => n + 1)} /> : null}
+        {error ? <Notice title={t('mobile.requests.couldNotLoadRequests')} body={error} retry={() => setAttempt((n) => n + 1)} /> : null}
         {older ? (
-          <Notice title="Requests open on kryo.to" body="This kryo.to does not have requests for the app yet. Its own page does the same.">
+          <Notice title={t('mobile.requests.requestsOpenOnKryoTo')} body={t('mobile.requests.thisKryoToDoesNot')}>
             <Button
               variant="primary"
               onClick={() => void openExternal(`${API}/requests${update ? `?update=${encodeURIComponent(update)}` : q ? `?q=${encodeURIComponent(q.slice(0, 200))}` : ''}`)}
             >
-              Request a game
-              <ExternalLink className="size-3" aria-label="Opens kryo.to" />
+              {t('mobile.requests.title')}
+              <ExternalLink className="size-3" aria-label={t('mobile.game.opensKryoTo')} />
             </Button>
           </Notice>
         ) : null}
         {!mine && !error && !older ? <Busy /> : null}
         {mine ? (
           <>
-            <Note>{target ? `${target.title} is already here. Say which build you want and why, and we tell you when it is up.` : 'Paste a Steam link or search for the game, and we tell you when it arrives.'}</Note>
+            <Note>{target ? t('mobile.requests.updateIntro', { title: target.title }) : t('mobile.requests.intro')}</Note>
             {/* The rule kryo.to holds a request to, said before the form is filled in. */}
             {me && me.email && !me.emailVerifiedAt ? (
               <p role="status" className="kryo-radius border border-primary/60 bg-primary/5 px-4 py-3 text-xs leading-relaxed text-foreground">
-                Verify your email before requesting a game.{' '}
+                {t('mobile.requests.verifyEmail')}{' '}
                 <button type="button" className="font-bold text-primary underline underline-offset-2" onClick={() => push({ kind: 'settings', section: 'account' })}>
-                  Send a new link from Settings
+                  {t('mobile.requests.verifyEmailLink')}
                 </button>
               </p>
             ) : null}
@@ -164,12 +171,12 @@ export function RequestsPage({ q, update, pick }: { q?: string; update?: string;
             />
             <section className="grid gap-3 border-t border-border pt-6" aria-labelledby="your-requests">
               <h2 id="your-requests" className="text-lg font-bold tracking-tight text-foreground">
-                Your requests
+                {t('mobile.requests.yours')}
               </h2>
               {other && !theirs ? (
                 <p role="status" className="kryo-radius border border-border bg-secondary/40 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-                  <span className="font-bold text-foreground">{other.title}</span>: {other.stateLabel}.{other.reason ? ` ${other.reason}` : ''}
-                  {other.waiting ? ' You are waiting for it, and hear when it arrives.' : ''}
+                  <span className="font-bold text-foreground">{other.title}</span>: {stateWord(i18n, other.state, other.stateLabel)}.{other.reason ? ` ${other.reason}` : ''}
+                  {other.waiting ? ` ${t('mobile.requests.youAreWaiting')}` : ''}
                 </p>
               ) : null}
               <MyRequests token={token} requests={mine.requests} picked={picked} onChange={() => void reload().catch(() => {})} />
@@ -213,6 +220,8 @@ function RequestForm({
   /** A request was made (or joined): its slug, to point it out below. */
   onSent: (slug: string) => void
 }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const { toast, fail, push } = useApp()
   const [query, setQuery] = useState(initialQuery)
   const [resolved, setResolved] = useState<SteamGame | null>(
@@ -265,7 +274,7 @@ function RequestForm({
     setInCatalog(null)
     setTitle(game.title)
     setResolved((current) => current ?? (game.steamAppid ? { steamAppid: Number(game.steamAppid), title: game.title, cover: game.cover, year: null } : null))
-    toast('Switched to an update request. Say which build you want.')
+    toast(t('mobile.requests.switchedToUpdate'))
   }
 
   function leaveUpdateMode() {
@@ -318,7 +327,7 @@ function RequestForm({
         return
       }
       setListedHint(null)
-      if (!auto && data.game) toast(`Found ${data.game.title}.`)
+      if (!auto && data.game) toast(t('mobile.requests.found', { title: data.game.title }))
     } catch (e) {
       if (mine !== seq.current) return
       const said = fail(e)
@@ -347,11 +356,11 @@ function RequestForm({
   }, [query, target])
 
   function submit() {
-    if (!title.trim()) return toast('Give it a title.')
+    if (!title.trim()) return toast(t('mobile.requests.giveTitle'))
     if (!target && !resolved && queryProblem) return toast(queryProblem)
-    if (kind === 'update' && !wantVersion.trim()) return toast('Say which version you are asking for.')
+    if (kind === 'update' && !wantVersion.trim()) return toast(t('mobile.requests.sayVersion'))
     if (noteTooShort) {
-      return toast(noteUntouched ? 'Add to the note what the newer build changes, or how you know it exists.' : `Say what the newer build changes - at least ${UPDATE_NOTE_MIN} characters.`)
+      return toast(noteUntouched ? t('mobile.requests.noteAddChanges') : t('mobile.requests.noteTooShort', { min: UPDATE_NOTE_MIN }))
     }
     // Not tied to a Steam page: asked once, so it is a choice and not a slip.
     if (!target && !resolved && !byNameOk) return setByName(true)
@@ -379,18 +388,18 @@ function RequestForm({
         if (answer.reason === 'in_catalog' && answer.game) return setInCatalog(answer.game)
         if (answer.reason === 'close_match' && answer.close) return setCloseHint(answer.close)
         if (answer.reason === 'previously_declined' && answer.decline && answer.prompt) return setDeclined({ decline: answer.decline, prompt: answer.prompt })
-        return toast(answer.error ?? 'Could not open that request.')
+        return toast(answer.error ?? t('mobile.requests.openFailed'))
       }
-      if (!answer.request) return toast(answer.error ?? 'Could not open that request.')
+      if (!answer.request) return toast(answer.error ?? t('mobile.requests.openFailed'))
       setDeclined(null)
       toast(
         answer.joined
           ? answer.alreadyWaiting
-            ? 'You are already waiting for this one. We will tell you when it arrives.'
-            : 'Already on our list. We will tell you when it arrives.'
+            ? t('mobile.requests.alreadyWaiting')
+            : t('mobile.requests.alreadyOnList')
           : rerequest
-            ? 'Sent. Staff will see it next to their earlier decision.'
-            : 'Requested. We will tell you when it arrives.',
+            ? t('mobile.requests.sentRerequest')
+            : t('mobile.requests.requested'),
       )
       // Done: the form is ready for the next one, and the request is in Your requests below it.
       setQuery('')
@@ -422,20 +431,20 @@ function RequestForm({
         <section className="kryo-radius flex items-start gap-3 border border-primary/40 bg-primary/5 p-4">
           <RotateCcw className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
           <div className="grid min-w-0 flex-1 gap-1">
-            <p className="text-[10px] uppercase tracking-[0.25em] text-primary">Update request</p>
+            <p className="text-[10px] uppercase tracking-[0.25em] text-primary">{t('mobile.requests.updateRequest')}</p>
             <p className="text-sm font-bold text-foreground [overflow-wrap:anywhere]">{target.title}</p>
             <p className="text-xs text-muted-foreground">
-              On the site now: <span className="kryo-ascii-art text-foreground">{target.version || 'no version recorded'}</span>
+              {t('mobile.requests.onSiteNow')} <span className="kryo-ascii-art text-foreground">{target.version || t('mobile.requests.noVersion')}</span>
               {' · '}
               <button type="button" className={linkCls} onClick={() => openGame(target.slug)}>
-                Open the listing
+                {t('mobile.requests.openListing')}
               </button>
             </p>
-            {prefill?.evidence ? <p className="text-xs text-muted-foreground">Filled in from the listing and Steam's build record - check it, add anything you know, and send.</p> : null}
+            {prefill?.evidence ? <p className="text-xs text-muted-foreground">{t('mobile.requests.prefillNote')}</p> : null}
             {prefill?.notice ? <p className="text-xs text-warning">{prefill.notice}</p> : null}
           </div>
           <button type="button" onClick={leaveUpdateMode} className={cn(quietCls, 'shrink-0')}>
-            Cancel
+            {t('common.cancel')}
           </button>
         </section>
       ) : null}
@@ -445,9 +454,9 @@ function RequestForm({
         <section className="grid gap-3">
           <div className="grid gap-1">
             <label htmlFor="request-lookup" className={stepCls}>
-              1 - Find the game
+              {t('mobile.requests.stepFind')}
             </label>
-            <Note>Paste a Steam link or app ID, or type its name.</Note>
+            <Note>{t('mobile.requests.findHint')}</Note>
           </div>
           <div className="flex gap-2">
             <input
@@ -479,7 +488,7 @@ function RequestForm({
             />
             <Button busy={looking} disabled={!query.trim()} onClick={() => void lookup(false)}>
               <Search className="size-3" />
-              Look up
+              {t('mobile.requests.lookUp')}
             </Button>
           </div>
 
@@ -496,29 +505,35 @@ function RequestForm({
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <p className="truncate text-sm font-bold text-foreground">{resolved.title}</p>
                 <p className={quietCls}>
-                  appid {resolved.steamAppid}
+                  {t('mobile.requests.appid', { id: String(resolved.steamAppid) })}
                   {resolved.year ? ` · ${resolved.year}` : ''}
                 </p>
               </div>
               <button type="button" onClick={() => setResolved(null)} className={cn(quietCls, 'shrink-0')}>
-                Clear
+                {t('library.sidebar.clear')}
               </button>
             </div>
           ) : null}
 
           {otherEdition && resolved ? (
             <p role="status" className="text-xs text-muted-foreground">
-              We have{' '}
-              <button type="button" className={linkCls} onClick={() => openGame(otherEdition.slug)}>
-                {otherEdition.title}
-              </button>
-              , a different edition. You can still request this one.
+              <T
+                k="mobile.requests.otherEdition"
+                vars={{ title: otherEdition.title }}
+                tags={{
+                  link: (c) => (
+                    <button type="button" className={linkCls} onClick={() => openGame(otherEdition.slug)}>
+                      {c}
+                    </button>
+                  ),
+                }}
+              />
             </p>
           ) : null}
 
           {resolved?.notSold ? (
             <p role="status" className="text-xs text-muted-foreground">
-              This version is no longer sold on Steam. You can still request it.
+              {t('mobile.requests.notSold')}
             </p>
           ) : null}
 
@@ -526,7 +541,7 @@ function RequestForm({
             <div className="grid gap-1 text-xs text-muted-foreground">
               {others.length > 0 ? (
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span>Not this one?</span>
+                  <span>{t('mobile.requests.notThisOne')}</span>
                   {others.map((o) => (
                     <button
                       key={o.steamAppid}
@@ -542,20 +557,20 @@ function RequestForm({
                   ))}
                 </p>
               ) : null}
-              <p>Looking for an older version Steam no longer sells? Paste its Steam App ID or store link.</p>
+              <p>{t('mobile.requests.olderVersion')}</p>
             </div>
           ) : null}
 
           {listedHint ? (
             <Hint>
               <p className="min-w-0 flex-1 basis-full">
-                <span className="font-bold text-foreground">{listedHint.title}</span> <span className="text-muted-foreground">is already on kryo.to.</span>
+                <T k="mobile.requests.alreadyOnSite" vars={{ title: listedHint.title }} tags={{ b: (c) => <span className="font-bold text-foreground">{c}</span>, m: (c) => <span className="text-muted-foreground">{c}</span> }} />
               </p>
               <button type="button" className={linkCls} onClick={() => openGame(listedHint.slug)}>
-                Open it
+                {t('mobile.requests.openIt')}
               </button>
               <button type="button" className={quietCls} onClick={() => setInCatalog(listedHint)}>
-                Ask for an update
+                {t('mobile.requests.askForUpdate')}
               </button>
             </Hint>
           ) : null}
@@ -563,11 +578,10 @@ function RequestForm({
           {closeHint && !listedHint ? (
             <Hint>
               <p className="min-w-0 flex-1 basis-full">
-                <span className="text-muted-foreground">Did you mean</span> <span className="font-bold text-foreground">{closeHint.title}</span>
-                <span className="text-muted-foreground">? It is already on kryo.to.</span>
+                <T k="mobile.requests.didYouMean" vars={{ title: closeHint.title }} tags={{ b: (c) => <span className="font-bold text-foreground">{c}</span>, m: (c) => <span className="text-muted-foreground">{c}</span> }} />
               </p>
               <button type="button" className={linkCls} onClick={() => openGame(closeHint.slug)}>
-                Open it
+                {t('mobile.requests.openIt')}
               </button>
               <button
                 type="button"
@@ -577,7 +591,7 @@ function RequestForm({
                   setNotThis(true)
                 }}
               >
-                It's a different game
+                {t('mobile.requests.differentGame')}
               </button>
             </Hint>
           ) : null}
@@ -585,7 +599,7 @@ function RequestForm({
           {declinedHint && declinedHint.standing ? (
             <div role="status" className="kryo-radius grid gap-1 border border-border p-3 text-xs">
               <p className="text-foreground">
-                <span className="font-bold">{declinedHint.title}</span> <span className="text-muted-foreground">cannot be requested right now.</span>
+                <T k="mobile.requests.cannotRequestNow" vars={{ title: declinedHint.title }} tags={{ b: (c) => <span className="font-bold">{c}</span>, m: (c) => <span className="text-muted-foreground">{c}</span> }} />
               </p>
               {declinedHint.noRerequestNote ? (
                 <p className="text-muted-foreground">
@@ -596,14 +610,14 @@ function RequestForm({
           ) : declinedHint && !listedHint ? (
             <div role="status" className="kryo-radius grid gap-1 border border-destructive/40 p-3 text-xs">
               <p className="text-foreground">
-                <span className="font-bold">{declinedHint.title}</span>{' '}
-                <span className="text-muted-foreground">
-                  was declined on {declinedHint.declinedAt.slice(0, 10)}
-                  {declinedHint.reason ? ` (${(REJECT_REASON[declinedHint.reason] ?? declinedHint.reason).toLowerCase()})` : ''}.
-                </span>
+                <T
+                  k={declinedHint.reason ? 'mobile.requests.declinedOnBecause' : 'mobile.requests.declinedOn'}
+                  vars={{ title: declinedHint.title, date: declinedHint.declinedAt.slice(0, 10), reason: declinedHint.reason ? midSentence(i18n, rejectReason(i18n, declinedHint.reason)) : '' }}
+                  tags={{ b: (c) => <span className="font-bold">{c}</span>, m: (c) => <span className="text-muted-foreground">{c}</span> }}
+                />
               </p>
               <p className="text-muted-foreground">
-                {declinedHint.noRerequest ? 'Staff closed it for good, so it cannot be requested again.' : 'You can still ask, but you will be asked why it deserves another look.'}
+                {declinedHint.noRerequest ? t('mobile.requests.closedForGood') : t('mobile.requests.canStillAsk')}
               </p>
             </div>
           ) : null}
@@ -612,12 +626,12 @@ function RequestForm({
             <div role="status" className="kryo-radius flex items-start gap-3 border border-warning/50 bg-warning/5 p-3">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
               <div className="grid min-w-0 flex-1 gap-2">
-                <p className="text-xs text-foreground [overflow-wrap:anywhere]">No Steam game found for “{notOnSteam}”.</p>
+                <p className="text-xs text-foreground [overflow-wrap:anywhere]">{t('mobile.requests.noSteamGame', { query: notOnSteam })}</p>
                 <p className="text-xs text-muted-foreground">
-                  Check the spelling or paste the game's Steam link. A request without a Steam page has no cover or details, so it is harder for us to find the right game.
+                  {t('mobile.requests.checkSpelling')}
                 </p>
                 <button type="button" onClick={() => setByNameOk(true)} className="justify-self-start text-left text-[10px] uppercase tracking-[0.2em] text-primary">
-                  not on steam, request it by name
+                  {t('mobile.requests.notOnSteam')}
                 </button>
               </div>
             </div>
@@ -629,7 +643,7 @@ function RequestForm({
       <section className="grid gap-4 border-t border-border pt-6">
         <div className="grid gap-2">
           <label htmlFor="request-title" className={stepCls}>
-            {target ? 1 : 2} - Title
+            {t('mobile.requests.stepTitle', { step: target ? 1 : 2 })}
           </label>
           <input
             id="request-title"
@@ -638,7 +652,7 @@ function RequestForm({
             maxLength={140}
             // In update mode the title is the listing's: editing it would let the request drift from the game it points at.
             readOnly={Boolean(target)}
-            placeholder="What are you asking for?"
+            placeholder={t('mobile.requests.titlePlaceholder')}
             className={cn(inputCls, target && 'text-muted-foreground')}
           />
         </div>
@@ -646,15 +660,15 @@ function RequestForm({
         {target ? (
           <div className="grid gap-2">
             <label htmlFor="request-want" className={stepCls}>
-              2 - Which build do you want <span className="ml-2 text-primary">required</span>
+              {t('mobile.requests.stepWant')} <span className="ms-2 text-primary">{t('mobile.requests.required')}</span>
             </label>
-            <Note>The version you are asking for - a build id, a patch name, a store version.</Note>
+            <Note>{t('mobile.requests.updateHint.want')}</Note>
             <input
               id="request-want"
               value={wantVersion}
               onChange={(e) => setWantVersion(e.target.value)}
               maxLength={80}
-              placeholder="1.6.1130, or b19472113, or 'the March patch'"
+              placeholder={t('mobile.requests.wantPlaceholder')}
               autoCapitalize="off"
               autoCorrect="off"
               className={inputCls}
@@ -664,17 +678,17 @@ function RequestForm({
 
         <div className="grid gap-2">
           <p className={stepCls}>
-            {target ? '3 - What changed' : '3 - Info'} {target ? <span className="ml-2 text-primary">required</span> : <span className="ml-2 font-normal text-muted-foreground">optional</span>}
+            {t(target ? 'mobile.requests.stepChanged' : 'mobile.requests.stepInfo')} {target ? <span className="ms-2 text-primary">{t('mobile.requests.required')}</span> : <span className="ms-2 font-normal text-muted-foreground">{t('mobile.requests.optional')}</span>}
           </p>
           <Note>
             {target
-              ? 'What the newer build changes, or how you know it exists. This is what makes the difference between a request and a wish.'
-              : 'Anything that helps get the right build: the edition, a version, the DLC or language you need. Not a review.'}
+              ? t('mobile.requests.updateHint.note')
+              : t('mobile.requests.infoHint')}
           </Note>
-          <RichField value={note} onChange={setNote} max={2000} rows={4} placeholder={target ? undefined : 'Deluxe Edition with all DLC, version 1.2'} label={target ? 'What changed' : 'Info'} />
+          <RichField value={note} onChange={setNote} max={2000} rows={4} placeholder={target ? undefined : t('mobile.requests.infoPlaceholder')} label={target ? t('mobile.requests.noteLabel') : t('game.page.info')} />
           {target ? (
             <p className={cn('text-right text-[10px] tabular-nums', noteTooShort ? 'text-destructive' : 'text-muted-foreground')}>
-              {noteUntouched ? 'add what changed after the first line' : `${note.trim().length}/${UPDATE_NOTE_MIN}`}
+              {noteUntouched ? t('mobile.requests.addAfterFirstLine') : `${note.trim().length}/${UPDATE_NOTE_MIN}`}
             </p>
           ) : null}
         </div>
@@ -682,16 +696,16 @@ function RequestForm({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-6">
         <Button variant="primary" busy={saving} onClick={submit}>
-          {target ? 'Ask for the update' : 'Request it'}
+          {target ? t('mobile.requests.askForTheUpdate') : t('mobile.requests.requestIt')}
         </Button>
-        {openLimit > 0 ? <Caption>Up to {openLimit} of yours waiting at once</Caption> : null}
+        {openLimit > 0 ? <Caption>{t('mobile.requests.openLimit', { count: openLimit })}</Caption> : null}
       </div>
 
       <InCatalogSheet game={inCatalog} onClose={() => setInCatalog(null)} onUpdate={askForUpdate} onOpen={openGame} />
       <DeclinedSheet state={declined} busy={saving} onClose={() => setDeclined(null)} onSubmit={(declineId, explanation) => void send({ declineId, explanation })} />
-      <Sheet open={byName} onClose={() => setByName(false)} title="This game is not identified">
+      <Sheet open={byName} onClose={() => setByName(false)} title={t('mobile.requests.notIdentifiedTitle')}>
         <Note className="px-1 pb-2">
-          It is not linked to a Steam page, so the request has no cover or details and cannot be matched against other requests for the same game. Request it by name anyway?
+          {t('mobile.requests.notIdentifiedMessage')}
         </Note>
         <div className="flex flex-wrap gap-2 px-1">
           <Button
@@ -702,9 +716,9 @@ function RequestForm({
               void send(null)
             }}
           >
-            Request by name
+            {t('mobile.requests.requestByName')}
           </Button>
-          <Button onClick={() => setByName(false)}>Go back</Button>
+          <Button onClick={() => setByName(false)}>{t('mobile.requests.goBack')}</Button>
         </div>
       </Sheet>
     </div>
@@ -718,6 +732,7 @@ function Hint({ children }: { children: ReactNode }) {
 
 /** Already on Kryoto: read the listing, or ask for it to be updated (the site's duplicate dialog). */
 function InCatalogSheet({ game, onClose, onUpdate, onOpen }: { game: Listing | null; onClose: () => void; onUpdate: (game: Listing) => void; onOpen: (slug: string) => void }) {
+  const { t, language } = useI18n()
   // Kept while the sheet closes, so its words do not blank first.
   const [shown, setShown] = useState(game)
   useEffect(() => {
@@ -725,27 +740,27 @@ function InCatalogSheet({ game, onClose, onUpdate, onOpen }: { game: Listing | n
   }, [game])
   if (!shown) return null
   return (
-    <Sheet open={!!game} onClose={onClose} title="Already on Kryoto">
+    <Sheet open={!!game} onClose={onClose} title={t('mobile.requests.alreadyOnKryotoTitle')}>
       <div className="grid gap-4 px-1">
-        <Note>This one is in the library, so there is nothing to request - unless what you want is a newer build of it.</Note>
+        <Note>{t('mobile.requests.alreadyOnKryotoBody')}</Note>
         <div className="flex gap-3">
           <Poster src={siteUrl(shown.cover)} title={shown.title} className="w-16 shrink-0" small />
           <div className="grid min-w-0 flex-1 content-start gap-2">
             <p className="text-sm font-bold leading-tight text-foreground [overflow-wrap:anywhere]">{shown.title}</p>
             <dl className="grid gap-1 text-[11px]">
-              {shown.version ? <Row label="On the site" value={shown.version} /> : null}
-              {shown.updatedAt ? <Row label="Last updated" value={new Date(shown.updatedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })} /> : null}
-              {shown.steamAppid ? <Row label="App ID" value={shown.steamAppid} /> : null}
+              {shown.version ? <Row label={t('mobile.requests.rowOnSite')} value={shown.version} /> : null}
+              {shown.updatedAt ? <Row label={t('mobile.requests.rowLastUpdated')} value={new Date(shown.updatedAt).toLocaleDateString(dateLocale(language), { dateStyle: 'medium' })} /> : null}
+              {shown.steamAppid ? <Row label={t('mobile.requests.appId')} value={shown.steamAppid} /> : null}
             </dl>
           </div>
         </div>
-        <p className="border-l-2 border-primary/50 pl-3 text-xs leading-relaxed text-muted-foreground">
-          If the build here is out of date, ask for an update instead. It is the only way we find out which listings have gone stale, and you hear when the newer build is up.
+        <p className="border-s-2 border-primary/50 ps-3 text-xs leading-relaxed text-muted-foreground">
+          {t('mobile.requests.ifTheBuildHereIs')}
         </p>
         <div className="grid gap-2">
           <Button variant="primary" onClick={() => onUpdate(shown)}>
             <RotateCcw className="size-3" />
-            Request an update
+            {t('mobile.requests.requestAnUpdate')}
           </Button>
           <Button
             onClick={() => {
@@ -755,7 +770,7 @@ function InCatalogSheet({ game, onClose, onUpdate, onOpen }: { game: Listing | n
             }}
           >
             <LibraryIcon className="size-3" />
-            Open the game
+            {t('mobile.requests.openTheGame')}
           </Button>
         </div>
       </div>
@@ -774,7 +789,8 @@ function Row({ label, value }: { label: string; value: string }) {
 
 /** Who declined it: their profile, or "staff" when they keep their identity private (kryo.to masks it). */
 function DecidedBy({ by }: { by: Decline['decidedBy'] }) {
-  if (!by?.username) return <span>staff</span>
+  const t = useT()
+  if (!by?.username) return <span>{t('mobile.requests.staff')}</span>
   return (
     <ProfileLink username={by.username} className="text-foreground underline-offset-2 hover:underline">
       <TeamName username={by.username}>{by.name}</TeamName>
@@ -784,22 +800,24 @@ function DecidedBy({ by }: { by: Decline['decidedBy'] }) {
 
 /** The decision: reason, note, who and when, and whether it can come back. */
 function Decision({ decline }: { decline: Decline }) {
+  const i18n = useI18n()
+  const { t } = i18n
   if (decline.standing) {
     return (
-      <p className="flex items-start gap-1.5 border-l-2 border-border pl-3 text-xs text-foreground">
+      <p className="flex items-start gap-1.5 border-s-2 border-border ps-3 text-xs text-foreground">
         <Ban className="mt-0.5 size-3 shrink-0 text-muted-foreground" aria-hidden />
         <span>
-          This cannot be requested right now.{decline.noRerequestNote ? <> <RichText text={decline.noRerequestNote} /></> : null}
+          {t('mobile.requests.thisCannotBeRequestedRight')}{decline.noRerequestNote ? <> <RichText text={decline.noRerequestNote} /></> : null}
         </span>
       </p>
     )
   }
-  const note = decline.note?.trim() || (decline.reason ? (REJECT_REASON_BLURB[decline.reason] ?? '') : '')
+  const note = decline.note?.trim() || (decline.reason ? rejectBlurb(i18n, decline.reason) : '')
   return (
-    <div className="grid gap-1 border-l-2 border-destructive/60 pl-3">
+    <div className="grid gap-1 border-s-2 border-destructive/60 ps-3">
       <p className="text-[9px] uppercase tracking-[0.2em] text-destructive">
-        declined · {decline.reason ? (REJECT_REASON[decline.reason] ?? decline.reason) : 'Declined'}
-        {decline.timesDeclined > 1 ? ` · ${decline.timesDeclined} times` : ''}
+        {t('mobile.requests.declinedTag')} · {decline.reason ? rejectReason(i18n, decline.reason) : t('mobile.requests.state.declined')}
+        {decline.timesDeclined > 1 ? ` · ${t('mobile.requests.timesDeclined', { count: decline.timesDeclined })}` : ''}
       </p>
       {note ? (
         <p className="whitespace-pre-line break-words text-xs leading-relaxed text-muted-foreground">
@@ -807,13 +825,13 @@ function Decision({ decline }: { decline: Decline }) {
         </p>
       ) : null}
       <p className="text-[10px] text-muted-foreground">
-        by <DecidedBy by={decline.decidedBy} /> on {decline.declinedAt.slice(0, 10)}
+        <T k="mobile.requests.decidedByOn" vars={{ date: decline.declinedAt.slice(0, 10) }} tags={{ who: () => <DecidedBy by={decline.decidedBy} /> }} />
       </p>
       {decline.noRerequest ? (
         <p className="flex items-start gap-1.5 pt-1 text-[11px] text-foreground">
           <Ban className="mt-0.5 size-3 shrink-0 text-destructive" aria-hidden />
           <span>
-            Closed for good: it cannot be requested again.{decline.noRerequestNote ? <> <RichText text={decline.noRerequestNote} /></> : null}
+            {t('mobile.requests.closedForGoodItCannot')}{decline.noRerequestNote ? <> <RichText text={decline.noRerequestNote} /></> : null}
           </span>
         </p>
       ) : null}
@@ -822,14 +840,16 @@ function Decision({ decline }: { decline: Decline }) {
 }
 
 function DeclinedGame({ decline }: { decline: Decline }) {
+  const i18n = useI18n()
+  const { t } = i18n
   return (
     <div className="flex items-center gap-3">
       {decline.cover ? <Poster src={siteUrl(decline.cover)} title={decline.title} className="w-12 shrink-0" small /> : null}
       <div className="grid min-w-0 flex-1 gap-0.5">
         <p className="truncate text-sm font-bold text-foreground">{decline.title}</p>
         <p className={quietCls}>
-          declined {declineAge(decline.declinedAt)} ago
-          {decline.rerequestCount > 0 ? ` · asked again ${decline.rerequestCount === 1 ? 'once' : `${decline.rerequestCount} times`}` : ''}
+          {t('mobile.requests.declinedWhen', { when: declineAge(i18n, decline.declinedAt) })}
+          {decline.rerequestCount > 0 ? ` · ${t('mobile.requests.askedAgain', { count: decline.rerequestCount })}` : ''}
         </p>
       </div>
       {decline.noRerequest ? <Ban className="size-4 shrink-0 text-destructive" aria-hidden /> : null}
@@ -855,6 +875,8 @@ function DeclinedSheet({
   onClose: () => void
   onSubmit: (declineId: string, explanation: string) => void
 }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const [shown, setShown] = useState(state)
   const [explaining, setExplaining] = useState(false)
   const [text, setText] = useState('')
@@ -874,19 +896,19 @@ function DeclinedSheet({
 
   if (prompt.kind === 'blocked' || prompt.kind === 'cooldown' || prompt.kind === 'limit') {
     return (
-      <Sheet open={open} onClose={onClose} title={prompt.kind === 'blocked' ? 'This cannot be requested again' : prompt.kind === 'cooldown' ? 'Declined recently' : 'Enough for this week'}>
+      <Sheet open={open} onClose={onClose} title={prompt.kind === 'blocked' ? t('mobile.requests.blockedTitle') : prompt.kind === 'cooldown' ? t('mobile.requests.cooldownTitle') : t('mobile.requests.limitTitle')}>
         <div className="grid gap-4 px-1">
           <Note>
             {prompt.kind === 'blocked'
-              ? 'Staff closed this one for good.'
+              ? t('mobile.requests.blockedBody')
               : prompt.kind === 'cooldown'
-                ? `It can be asked for again from ${prompt.until.slice(0, 10)}.`
-                : `You can ask again for ${prompt.perWeek} declined ${prompt.perWeek === 1 ? 'request' : 'requests'} a week. Try again in a few days.`}
+                ? t('mobile.requests.cooldownBody', { date: prompt.until.slice(0, 10) })
+                : t('mobile.requests.limitBody', { count: prompt.perWeek })}
           </Note>
           <DeclinedGame decline={decline} />
           <Decision decline={decline} />
           <Button className="justify-self-start" onClick={onClose}>
-            Back to your requests
+            {t('mobile.requests.backToRequests')}
           </Button>
         </div>
       </Sheet>
@@ -896,10 +918,10 @@ function DeclinedSheet({
   const light = prompt.mode === 'light'
   const length = text.trim().length
   const short = length < prompt.minChars
-  const counter = short ? `${length}/${prompt.minChars}` : 'enough to send'
+  const counter = short ? `${length}/${prompt.minChars}` : t('mobile.requests.enoughToSend')
   const choices = (sendLabel: string, onSend: () => void, disabled: boolean) => (
     <div className="flex flex-wrap gap-2">
-      <Button onClick={onClose}>Don't request</Button>
+      <Button onClick={onClose}>{t('mobile.requests.dontRequest')}</Button>
       <Button variant="primary" busy={busy} disabled={disabled} onClick={onSend}>
         {sendLabel}
       </Button>
@@ -910,12 +932,12 @@ function DeclinedSheet({
   }
 
   if (light) {
-    const reason = decline.reason ? (REJECT_REASON[decline.reason] ?? decline.reason).toLowerCase() : 'no reason given'
+    const reason = decline.reason ? midSentence(i18n, rejectReason(i18n, decline.reason)) : t('mobile.requests.noReasonGiven')
     return (
-      <Sheet open={open} onClose={onClose} title="Is it different now?">
+      <Sheet open={open} onClose={onClose} title={t('mobile.requests.differentNowTitle')}>
         <div className="grid gap-4 px-1">
           <Note>
-            An update for this was declined {declineAge(decline.declinedAt)} ago because {reason}
+            {t('mobile.requests.updateDeclinedWhen', { when: declineAge(i18n, decline.declinedAt), reason })}
             {decline.note ? (
               <>
                 : <RichText text={decline.note} />
@@ -924,30 +946,30 @@ function DeclinedSheet({
               '.'
             )}
           </Note>
-          <FieldRow label="What changed?" counter={counter}>
-            <RichField value={text} onChange={setText} max={500} rows={2} placeholder="A bigger patch is out, 1.4 adds the new chapter" label="What changed?" />
+          <FieldRow label={t('mobile.requests.whatChanged')} counter={counter}>
+            <RichField value={text} onChange={setText} max={500} rows={2} placeholder={t('mobile.requests.whatChangedPlaceholder')} label={t('mobile.requests.whatChanged')} />
           </FieldRow>
           <p className="text-[10px] text-muted-foreground">
-            Declined by <DecidedBy by={decline.decidedBy} /> on {decline.declinedAt.slice(0, 10)}.
+            <T k="mobile.requests.declinedBy" vars={{ date: decline.declinedAt.slice(0, 10) }} tags={{ who: () => <DecidedBy by={decline.decidedBy} /> }} />
           </p>
-          {choices('yes, send it', send, short)}
+          {choices(t('mobile.requests.yesSendIt'), send, short)}
         </div>
       </Sheet>
     )
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Declined before">
+    <Sheet open={open} onClose={onClose} title={t('mobile.requests.declinedBeforeTitle')}>
       <div className="grid gap-4 px-1">
-        <Note>Staff looked at this game and said no. You can still ask again, but say why it deserves another look.</Note>
+        <Note>{t('mobile.requests.declinedBeforeBody')}</Note>
         <DeclinedGame decline={decline} />
         <Decision decline={decline} />
         {explaining ? (
-          <FieldRow label="Why should it be looked at again?" counter={counter} hint="What has changed since, or what the decision missed. Staff see this next to their decision, so a real reason is what gets it reconsidered.">
-            <RichField value={text} onChange={setText} max={4000} rows={6} label="Why should it be looked at again?" />
+          <FieldRow label={t('mobile.requests.whyAgain')} counter={counter} hint={t('mobile.requests.whyAgainHint')}>
+            <RichField value={text} onChange={setText} max={4000} rows={6} label={t('mobile.requests.whyAgain')} />
           </FieldRow>
         ) : null}
-        {explaining ? choices('request anyway', send, short) : choices('request anyway', () => setExplaining(true), false)}
+        {explaining ? choices(t('mobile.requests.requestAnyway'), send, short) : choices(t('mobile.requests.requestAnyway'), () => setExplaining(true), false)}
       </div>
     </Sheet>
   )
@@ -969,12 +991,11 @@ const TONE: Record<RequestState, string> = {
 const DONE: RequestState[] = ['delivered', 'declined']
 
 /** "today", "3 days ago", "2 months ago" (the site's). */
-function asked(iso: string): string {
+function asked(t: Translator['t'], iso: string): string {
   const days = Math.floor((Date.now() - Date.parse(iso)) / 86_400_000)
-  if (!Number.isFinite(days) || days < 1) return 'today'
-  if (days < 60) return `${days} ${days === 1 ? 'day' : 'days'} ago`
-  const months = Math.floor(days / 30)
-  return `${months} ${months === 1 ? 'month' : 'months'} ago`
+  if (!Number.isFinite(days) || days < 1) return t('mobile.requests.agoToday')
+  if (days < 60) return t('mobile.requests.agoDays', { count: days })
+  return t('mobile.requests.agoMonths', { count: Math.floor(days / 30) })
 }
 
 /**
@@ -983,13 +1004,14 @@ function asked(iso: string): string {
  * (a priority or a trial), stop waiting, or open the game once it is here.
  */
 function MyRequests({ token, requests, picked, onChange }: { token: string; requests: MyRequest[]; picked: string | null; onChange: () => void }) {
+  const t = useT()
   const open = requests.filter((r) => !DONE.includes(r.state))
   const done = requests.filter((r) => DONE.includes(r.state))
   if (requests.length === 0) {
     return (
       <Block>
-        <p className="text-sm font-bold text-foreground">Nothing asked for yet</p>
-        <Note>Paste a Steam link above and we will tell you when it arrives.</Note>
+        <p className="text-sm font-bold text-foreground">{t('mobile.requests.emptyTitle')}</p>
+        <Note>{t('mobile.requests.emptyBody')}</Note>
       </Block>
     )
   }
@@ -1005,13 +1027,15 @@ function MyRequests({ token, requests, picked, onChange }: { token: string; requ
   )
   return (
     <div className="grid gap-6">
-      {open.length > 0 ? list(`Waiting (${open.length})`, open) : null}
-      {done.length > 0 ? list(`Done (${done.length})`, done) : null}
+      {open.length > 0 ? list(t('mobile.requests.listWaiting', { count: open.length }), open) : null}
+      {done.length > 0 ? list(t('mobile.requests.listDone', { count: done.length }), done) : null}
     </div>
   )
 }
 
 function RequestRow({ token, request: r, picked, onChange }: { token: string; request: MyRequest; picked: boolean; onChange: () => void }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const { push, toast, fail } = useApp()
   const [leaving, setLeaving] = useState(false)
   const [speeding, setSpeeding] = useState(false)
@@ -1030,24 +1054,24 @@ function RequestRow({ token, request: r, picked, onChange }: { token: string; re
       <div className="grid min-w-0 flex-1 content-start gap-1.5">
         <p className="text-sm [overflow-wrap:anywhere]">
           {game ? (
-            <button type="button" onClick={openGame} className="text-left font-bold text-foreground underline-offset-2 hover:underline focus-visible:underline">
+            <button type="button" onClick={openGame} className="text-start font-bold text-foreground underline-offset-2 hover:underline focus-visible:underline">
               {r.title}
             </button>
           ) : (
-            <span className="font-bold text-foreground">{r.title}</span>
+            <bdi className="font-bold text-foreground">{r.title}</bdi>
           )}
-          {r.kind === 'update' ? <span className={cn(quietCls, 'ml-2')}>update</span> : null}
+          {r.kind === 'update' ? <span className={cn(quietCls, 'ms-2')}>{t('mobile.requests.kind.update')}</span> : null}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cn('kryo-pill inline-flex items-center border px-2 py-px text-[10px] font-bold uppercase tracking-wider', TONE[r.state])}>{r.stateLabel}</span>
+          <span className={cn('kryo-pill inline-flex items-center border px-2 py-px text-[10px] font-bold uppercase tracking-wider', TONE[r.state])}>{stateWord(i18n, r.state, r.stateLabel)}</span>
           {r.priority ? (
             <Tag tone={r.state === 'delivered' ? undefined : 'primary'}>
               {r.priority.sameDay ? <Truck className="size-3" aria-hidden /> : <Zap className="size-3" aria-hidden />}
-              {r.priority.sameDay ? 'Same-day' : r.priority.trial ? 'One-day' : 'Priority'}
+              {r.priority.sameDay ? t('mobile.requests.badgeSameDay') : r.priority.trial ? t('mobile.requests.badgeOneDay') : t('mobile.requests.badgePriority')}
             </Tag>
           ) : null}
-          {r.ahead != null && r.state === 'waiting' ? <span className="text-xs text-foreground">{placeText(r.ahead)}</span> : null}
-          <span className="text-[10px] text-muted-foreground">asked {asked(r.createdAt)}</span>
+          {r.ahead != null && r.state === 'waiting' ? <span className="text-xs text-foreground">{placeText(t, r.ahead)}</span> : null}
+          <span className="text-[10px] text-muted-foreground">{t('mobile.requests.asked', { when: asked(t, r.createdAt) })}</span>
         </div>
         {r.reason ? <p className="text-xs text-muted-foreground">{r.reason}</p> : null}
         {r.staffNote ? (
@@ -1055,13 +1079,13 @@ function RequestRow({ token, request: r, picked, onChange }: { token: string; re
             <RichText text={r.staffNote} />
           </p>
         ) : null}
-        {r.priority && live ? <p className="text-[10px] uppercase tracking-[0.2em] text-primary">{promiseLabel(r.priority.sameDay, r.priority.dueAt)}</p> : null}
+        {r.priority && live ? <p className="text-[10px] uppercase tracking-[0.2em] text-primary">{promiseLabel(i18n, r.priority.sameDay, r.priority.dueAt)}</p> : null}
         {live ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-0.5">
             {priorityOpen ? (
               <Button size="sm" onClick={() => setSpeeding(true)}>
                 <Rocket className="size-3" />
-                Speed it up
+                {t('mobile.requests.speedUp')}
               </Button>
             ) : null}
             {r.priority?.mine ? (
@@ -1071,32 +1095,32 @@ function RequestRow({ token, request: r, picked, onChange }: { token: string; re
                 onClick={() =>
                   removePriority(token, r.slug)
                     .then(() => {
-                      toast('No longer your priority.')
+                      toast(t('mobile.requests.priorityRemoved'))
                       onChange()
                     })
                     .catch((e: unknown) => toast(fail(e)))
                 }
               >
                 <X className="size-3" />
-                Take my priority off this
+                {t('mobile.requests.takePriorityOff')}
               </Button>
             ) : null}
             {r.canWithdraw ? (
               <Button size="sm" variant="ghost" onClick={() => setLeaving(true)}>
-                Withdraw
+                {t('mobile.requests.withdraw')}
               </Button>
             ) : null}
           </div>
         ) : r.state === 'delivered' && game ? (
           <Button size="sm" variant="primary" className="justify-self-start" onClick={openGame}>
-            Open the game
-            <ArrowRight className="size-3" />
+            {t('mobile.requests.openTheGame')}
+            <ArrowRight className="size-3 rtl:-scale-x-100" />
           </Button>
         ) : null}
       </div>
 
-      <Sheet open={leaving} onClose={() => setLeaving(false)} title={`Withdraw ${r.title}?`}>
-        <Note className="px-1 pb-2">We stop waiting for it for you, and you will not hear when it arrives.</Note>
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title={t('mobile.requests.withdrawTitle', { title: r.title })}>
+        <Note className="px-1 pb-2">{t('mobile.requests.withdrawMessage')}</Note>
         <div className="flex flex-wrap gap-2 px-1">
           <Button
             variant="danger"
@@ -1104,15 +1128,15 @@ function RequestRow({ token, request: r, picked, onChange }: { token: string; re
               withdraw(token, r.slug)
                 .then(() => {
                   setLeaving(false)
-                  toast('Withdrawn.')
+                  toast(t('mobile.requests.withdrawn'))
                   onChange()
                 })
                 .catch((e: unknown) => toast(fail(e)))
             }
           >
-            Withdraw
+            {t('mobile.requests.withdraw')}
           </Button>
-          <Button onClick={() => setLeaving(false)}>Keep it</Button>
+          <Button onClick={() => setLeaving(false)}>{t('mobile.requests.keepIt')}</Button>
         </div>
       </Sheet>
       <SpeedUpSheet open={speeding} onClose={() => setSpeeding(false)} token={token} request={r} onChange={onChange} />
@@ -1126,6 +1150,7 @@ function RequestRow({ token, request: r, picked, onChange }: { token: string; re
  * delivery trial for anybody with one left. kryo.to says who may.
  */
 function SpeedUpSheet({ open, onClose, token, request: r, onChange }: { open: boolean; onClose: () => void; token: string; request: MyRequest; onChange: () => void }) {
+  const t = useT()
   const { me, toast, fail } = useApp()
   const [status, setStatus] = useState<Trials | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -1147,39 +1172,39 @@ function SpeedUpSheet({ open, onClose, token, request: r, onChange }: { open: bo
       .then((promise) => {
         onClose()
         onChange()
-        toast(promise?.sameDay ? 'Same-day delivery. The truck is on its way.' : `${trial ? 'One-day delivery.' : 'Priority.'} ${promise?.reason ?? ''}`.trim())
+        toast(promise?.sameDay ? t('mobile.requests.sameDayToast') : `${t(trial ? 'mobile.requests.oneDayToast' : 'mobile.requests.priorityToast')} ${promise?.reason ?? ''}`.trim())
       })
       .catch((e: unknown) => toast(fail(e)))
   return (
-    <Sheet open={open} onClose={onClose} title={`Ways to speed up ${r.title}`}>
+    <Sheet open={open} onClose={onClose} title={t('mobile.requests.speedUpLabel', { title: r.title })}>
       <div className="grid gap-3 px-1">
         {sponsor ? (
           <div className="grid gap-1.5">
             <Button variant="primary" className="justify-self-start" onClick={() => go(false)}>
               <Zap className="size-3" />
-              Make it my priority
+              {t('mobile.requests.makePriority')}
             </Button>
-            <Note>Sponsor perk: to the front of the queue, same-day when realistic. One request at a time.</Note>
+            <Note>{t('mobile.requests.makePriorityHint')}</Note>
           </div>
         ) : null}
         {left > 0 ? (
           <div className="grid gap-1.5">
             <Button variant={sponsor ? 'outline' : 'primary'} className="justify-self-start" onClick={() => go(true)}>
               <Truck className="size-3" />
-              One-day delivery
+              {t('mobile.requests.oneDayDelivery')}
             </Button>
             <Note>
-              A trial: to the front of the queue, delivered within 24 hours. {left} left.
+              {t('mobile.requests.oneDayHint', { hours: 24, left })}
             </Note>
           </div>
         ) : null}
         <Status msg={error} />
         {!sponsor && left <= 0 && !error ? (
-          <Note>{status ? 'Supporters can put a request at the front of the queue: one-day trials come with every rank, and Sponsors can skip the queue.' : 'Checking what you have…'}</Note>
+          <Note>{status ? t('mobile.requests.supportersHint') : t('mobile.requests.checkingTrials')}</Note>
         ) : null}
         <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => void openExternal(`${API}/perks${sponsor ? '' : '#trials'}`)}>
-          {sponsor ? 'your perks' : left > 0 ? 'your trials' : 'see the perks'}
-          <ExternalLink className="size-3" aria-label="Opens kryo.to" />
+          {t(sponsor ? 'mobile.requests.yourPerks' : left > 0 ? 'mobile.requests.yourTrials' : 'mobile.requests.seePerks')}
+          <ExternalLink className="size-3" aria-label={t('mobile.game.opensKryoTo')} />
         </Button>
       </div>
     </Sheet>
@@ -1194,15 +1219,17 @@ const SORTS: Record<BoardTab, BoardSort[]> = {
   held: ['longest', 'most', 'newest'],
   delivered: ['newest', 'most'],
 }
-const TAB_LABEL: Record<BoardTab, string> = { waiting: 'Waiting', working: 'Being worked on', held: 'On hold', delivered: 'Delivered' }
+/** Message keys. */
+const TAB_LABEL: Record<BoardTab, string> = { waiting: 'mobile.requests.board.tabWaiting', working: 'mobile.requests.board.tabWorking', held: 'mobile.requests.board.tabHeld', delivered: 'mobile.requests.board.tabDelivered' }
 const EMPTY_TAB: Record<BoardTab, string> = {
-  waiting: 'Nothing is waiting right now.',
-  working: 'Nothing is being worked on right now.',
-  held: 'Nothing is on hold.',
-  delivered: 'Nothing was delivered in the last 30 days.',
+  waiting: 'mobile.requests.board.empty.waiting',
+  working: 'mobile.requests.board.empty.working',
+  held: 'mobile.requests.board.empty.held',
+  delivered: 'mobile.requests.board.empty.delivered',
 }
+/** A message key. */
 const sortLabel = (sort: BoardSort, tab: BoardTab) =>
-  sort === 'queue' ? 'Next up' : sort === 'longest' ? 'Longest waiting' : sort === 'most' ? 'Most waiting' : tab === 'delivered' ? 'Most recent' : 'Newest'
+  `mobile.requests.board.${sort === 'queue' ? 'nextUp' : sort === 'longest' ? 'sortLongest' : sort === 'most' ? 'sortMost' : tab === 'delivered' ? 'sortRecent' : 'sortNewest'}`
 
 /**
  * Every game people asked for, in the order they are picked up (kryo.to's
@@ -1214,6 +1241,7 @@ const sortLabel = (sort: BoardSort, tab: BoardTab) =>
  * kryo.to say which ones this account waits for.
  */
 function RequestedGames({ token, onChange }: { token: string | null; onChange?: () => void }) {
+  const { t, language } = useI18n()
   const { fail } = useApp()
   const [data, setData] = useState<Board | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -1268,32 +1296,32 @@ function RequestedGames({ token, onChange }: { token: string | null; onChange?: 
   return (
     <section className="grid gap-3 border-t border-border pt-6" aria-labelledby="requested-games">
       <h2 id="requested-games" className="text-lg font-bold tracking-tight text-foreground">
-        Requested games
+        {t('mobile.requests.board.title')}
       </h2>
-      <Note>Every game people asked for, in the order we pick them up. Nobody is named here.</Note>
+      <Note>{t('mobile.requests.board.blurb')}</Note>
       <Strip>
-        {BOARD_TABS.map((t) => (
-          <Chip key={t} active={tab === t} onClick={() => pickTab(t)}>
-            {TAB_LABEL[t]}
-            {data ? <span className="ml-1.5 tabular-nums opacity-70">{data.counts[t].toLocaleString('en')}</span> : null}
+        {BOARD_TABS.map((b) => (
+          <Chip key={b} active={tab === b} onClick={() => pickTab(b)}>
+            {t(TAB_LABEL[b])}
+            {data ? <span className="ms-1.5 tabular-nums opacity-70">{formatNumber(language, data.counts[b])}</span> : null}
           </Chip>
         ))}
       </Strip>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        <Search className="pointer-events-none absolute start-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
         <input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search by title"
-          aria-label="Search requested games"
+          placeholder={t('mobile.requests.board.searchPlaceholder')}
+          aria-label={t('mobile.requests.board.searchLabel')}
           enterKeyHint="search"
           autoCapitalize="off"
           autoCorrect="off"
-          className={cn(inputCls, 'h-10 pl-9 pr-11')}
+          className={cn(inputCls, 'h-10 ps-9 pe-11')}
         />
         {q ? (
-          <button type="button" aria-label="Clear search" onClick={() => setQ('')} className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground">
+          <button type="button" aria-label={t('shell.search.clear')} onClick={() => setQ('')} className="absolute end-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground">
             <X className="size-3.5" aria-hidden />
           </button>
         ) : null}
@@ -1302,24 +1330,24 @@ function RequestedGames({ token, onChange }: { token: string | null; onChange?: 
         <Strip>
           {SORTS[tab].map((s) => (
             <Chip key={s} active={sort === s} onClick={() => void load({ tab, sort: s, q: typed, page: 1 })}>
-              {sortLabel(s, tab)}
+              {t(sortLabel(s, tab))}
             </Chip>
           ))}
         </Strip>
       ) : null}
-      {error ? <Notice title="Could not load the list" body={error} retry={() => void load({ tab, sort, q: typed, page: 1 })} /> : null}
+      {error ? <Notice title={t('mobile.requests.couldNotLoadTheList')} body={error} retry={() => void load({ tab, sort, q: typed, page: 1 })} /> : null}
       {!data && !error ? <Busy /> : null}
       {data ? (
         <>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
             {loading ? <Cells className="size-3" /> : null}
-            Showing {data.requests.length.toLocaleString('en')} of {data.total.toLocaleString('en')}
+            {t('mobile.requests.board.showing', { shown: data.requests.length, total: data.total })}
           </p>
           {data.requests.length === 0 && !loading ? (
             <Notice
               icon={<Search />}
-              title={typed ? `No requested game matches "${typed}".` : EMPTY_TAB[tab]}
-              body={typed ? 'Not on the list yet? Ask for it above.' : 'Ask for a game above and it shows up here.'}
+              title={typed ? t('mobile.requests.board.emptySearch', { q: typed }) : t(EMPTY_TAB[tab])}
+              body={typed ? t('mobile.requests.board.emptySearchHint') : t('mobile.requests.board.emptyHint')}
             />
           ) : (
             <ul className={cn('grid gap-2', loading && 'opacity-60')}>
@@ -1331,7 +1359,7 @@ function RequestedGames({ token, onChange }: { token: string | null; onChange?: 
           {left > 0 ? (
             <Button className="justify-self-center" disabled={more} onClick={() => void load({ tab, sort, q: typed, page: data.page + 1 }, true)}>
               {more ? <Cells className="size-3" /> : <ChevronDown className="size-3" aria-hidden />}
-              Show {Math.min(24, left)} more
+              {t('mobile.requests.showMore', { count: Math.min(24, left) })}
             </Button>
           ) : null}
         </>
@@ -1342,6 +1370,8 @@ function RequestedGames({ token, onChange }: { token: string | null; onChange?: 
 
 /** One game on the public list: never who asked or waits, only how many. */
 function BoardEntry({ entry, token, onChange }: { entry: PublicRequest; token: string | null; onChange?: () => void }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const { push, toast, fail, signIn } = useApp()
   const [youWait, setYouWait] = useState(!!entry.youWait)
   const [waiting, setWaiting] = useState(entry.waiting)
@@ -1360,7 +1390,7 @@ function BoardEntry({ entry, token, onChange }: { entry: PublicRequest; token: s
       const { already } = await waitToo(token, entry.slug)
       setYouWait(true)
       if (!already) setWaiting((n) => n + 1)
-      toast("Added. We'll tell you when it arrives.")
+      toast(t('mobile.requests.board.joined'))
       onChange?.()
     } catch (e) {
       toast(fail(e))
@@ -1375,7 +1405,7 @@ function BoardEntry({ entry, token, onChange }: { entry: PublicRequest; token: s
       await withdraw(token, entry.slug)
       setYouWait(false)
       setWaiting((n) => Math.max(1, n - 1))
-      toast('You are no longer waiting for it.')
+      toast(t('mobile.requests.board.left'))
       onChange?.()
     } catch (e) {
       toast(fail(e))
@@ -1390,45 +1420,45 @@ function BoardEntry({ entry, token, onChange }: { entry: PublicRequest; token: s
       <div className="grid min-w-0 flex-1 content-start gap-1.5">
         <p className="text-sm [overflow-wrap:anywhere]">
           {game ? (
-            <button type="button" onClick={() => push({ kind: 'game', slug: game })} className="text-left font-bold text-foreground underline-offset-2 hover:underline focus-visible:underline">
+            <button type="button" onClick={() => push({ kind: 'game', slug: game })} className="text-start font-bold text-foreground underline-offset-2 hover:underline focus-visible:underline">
               {entry.title}
             </button>
           ) : (
-            <span className="font-bold text-foreground">{entry.title}</span>
+            <bdi className="font-bold text-foreground">{entry.title}</bdi>
           )}
-          {entry.year ? <span className="ml-2 text-xs tabular-nums text-muted-foreground">{entry.year}</span> : null}
+          {entry.year ? <span className="ms-2 text-xs tabular-nums text-muted-foreground"><bdi>{entry.year}</bdi></span> : null}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cn('kryo-pill inline-flex items-center border px-2 py-px text-[10px] font-bold uppercase tracking-wider', TONE[entry.state])}>{entry.stateLabel}</span>
-          {entry.ahead != null ? <span className="text-xs text-foreground">{placeText(entry.ahead)}</span> : null}
+          <span className={cn('kryo-pill inline-flex items-center border px-2 py-px text-[10px] font-bold uppercase tracking-wider', TONE[entry.state])}>{stateWord(i18n, entry.state, entry.stateLabel)}</span>
+          {entry.ahead != null ? <span className="text-xs text-foreground">{placeText(t, entry.ahead)}</span> : null}
         </div>
         {entry.reason ? <p className="text-xs text-muted-foreground">{entry.reason}</p> : null}
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-          <span className="tabular-nums">{waiting.toLocaleString('en')} waiting</span>
-          <span>{entry.deliveredAt ? `delivered ${asked(entry.deliveredAt)}` : `asked ${asked(entry.askedAt)}`}</span>
+          <span className="tabular-nums">{t('mobile.requests.board.waitingCount', { count: waiting })}</span>
+          <span>{entry.deliveredAt ? t('mobile.requests.board.deliveredWhen', { when: asked(t, entry.deliveredAt) }) : t('mobile.requests.asked', { when: asked(t, entry.askedAt) })}</span>
         </p>
         {!open ? (
           game ? (
             <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => push({ kind: 'game', slug: game })}>
-              Open the game
-              <ArrowRight className="size-3" />
+              {t('mobile.requests.openTheGame')}
+              <ArrowRight className="size-3 rtl:-scale-x-100" />
             </Button>
           ) : null
         ) : youWait ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1.5 text-xs text-foreground">
               <Check className="size-3.5 text-success" aria-hidden />
-              You are waiting for it
+              {t('mobile.requests.board.youWait')}
             </span>
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => void leave()}>
               {busy ? <Cells className="size-3" /> : null}
-              Stop waiting
+              {t('mobile.requests.board.stopWaiting')}
             </Button>
           </div>
         ) : (
           <Button size="sm" className="justify-self-start" disabled={busy} onClick={() => void join()}>
             {busy ? <Cells className="size-3" /> : <Bell className="size-3" aria-hidden />}
-            I want this too
+            {t('mobile.requests.board.wantToo')}
           </Button>
         )}
       </div>

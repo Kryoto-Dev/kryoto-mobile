@@ -1,4 +1,6 @@
 import { API } from '@/mobile/auth'
+import { intlLocale, type Translator } from '@/i18n/core'
+import { dateLocale } from '@/mobile/format'
 import { ApiError, request } from '@/mobile/net'
 
 /**
@@ -196,10 +198,10 @@ export async function waitToo(token: string, slug: string): Promise<{ already: b
  * `placeBand`): next up, an exact count up to ten ahead, else about that many
  * to the nearest ten, never rounded down to zero.
  */
-export function placeText(ahead: number): string {
-  if (ahead <= 0) return 'Next up'
-  if (ahead <= 10) return `${ahead} ahead of it`
-  return `About ${Math.max(10, Math.round(ahead / 10) * 10)} ahead of it`
+export function placeText(t: Translator['t'], ahead: number): string {
+  if (ahead <= 0) return t('mobile.requests.board.nextUp')
+  if (ahead <= 10) return t('mobile.requests.board.ahead', { count: ahead })
+  return t('mobile.requests.board.aboutAhead', { count: Math.max(10, Math.round(ahead / 10) * 10) })
 }
 
 /** Stop waiting for a request. */
@@ -247,53 +249,66 @@ export function hasLink(q: string): boolean {
 }
 
 /** "Priority · by Tue 18:00 UTC" (kryo.to lib/request-priority.ts `promiseLabel`). */
-export function promiseLabel(sameDay: boolean, dueAt: string | null, now = new Date()): string {
-  const name = sameDay ? 'Same-day delivery' : 'Priority'
+export function promiseLabel({ t, language }: Pick<Translator, 't' | 'language'>, sameDay: boolean, dueAt: string | null, now = new Date()): string {
+  const name = t(sameDay ? 'mobile.requests.sameDayDelivery' : 'mobile.requests.badgePriority')
   const due = dueAt ? new Date(dueAt) : null
   if (!due || Number.isNaN(due.getTime())) return name
   const hh = String(due.getUTCHours()).padStart(2, '0')
   const when = sameDay
-    ? `today by ${hh}:${String(due.getUTCMinutes()).padStart(2, '0')} UTC`
-    : `by ${due.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })} ${hh}:00 UTC`
-  return `${name} · ${due.getTime() < now.getTime() ? 'running late' : when}`
+    ? t('mobile.requests.todayBy', { time: `${hh}:${String(due.getUTCMinutes()).padStart(2, '0')} UTC` })
+    : t('mobile.requests.byDay', { day: due.toLocaleDateString(dateLocale(language, 'en-GB'), { weekday: 'short', timeZone: 'UTC' }), time: `${hh}:00 UTC` })
+  return `${name} · ${due.getTime() < now.getTime() ? t('mobile.requests.runningLate') : when}`
 }
 
-/** "3 days", "2 months": how long ago a decline was (kryo.to lib/request-declines.ts `declineAge`). */
-export function declineAge(iso: string, now = Date.now()): string {
+/** "3 days ago", "2 months ago": when a decline was (kryo.to lib/request-declines.ts `declineAge`). */
+export function declineAge({ t, language }: Pick<Translator, 't' | 'language'>, iso: string, now = Date.now()): string {
   const ms = now - Date.parse(iso)
-  if (!Number.isFinite(ms) || ms < 60_000) return 'moments'
+  if (!Number.isFinite(ms) || ms < 60_000) return t('library.ago.now')
+  const ago = (n: number, unit: Intl.RelativeTimeFormatUnit) => new Intl.RelativeTimeFormat(intlLocale(language)).format(-n, unit)
   const minutes = Math.floor(ms / 60_000)
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'}`
+  if (minutes < 60) return ago(minutes, 'minute')
   const hours = Math.floor(minutes / 60)
-  if (hours < 48) return `${hours} hour${hours === 1 ? '' : 's'}`
+  if (hours < 48) return ago(hours, 'hour')
   const days = Math.floor(hours / 24)
-  if (days < 60) return `${days} days`
+  if (days < 60) return ago(days, 'day')
   const months = Math.floor(days / 30)
-  return months < 24 ? `${months} months` : `${Math.floor(days / 365)} years`
+  return months < 24 ? ago(months, 'month') : ago(Math.floor(days / 365), 'year')
 }
 
-/** Why staff declined, in a few words (kryo.to messages `requests.rejectReason.*`). */
-export const REJECT_REASON: Record<string, string> = {
-  already_on_site: 'Already on the site',
-  duplicate: 'Duplicate request',
-  insufficient_info: 'Not enough to go on',
-  low_quality: 'Spam or low effort',
-  not_a_fit: 'Out of scope',
-  other: 'Other',
-  takedown: 'Legal / takedown',
-  unavailable: 'Nothing usable exists yet',
+type Words = Pick<Translator, 't' | 'has'>
+
+/** Why staff declined, in a few words (kryo.to messages `requests.rejectReason.*`); a reason newer than the app keeps its own name. */
+export function rejectReason({ t, has }: Words, reason: string): string {
+  const key = `mobile.requests.rejectReason.${reason}`
+  return has(key) ? t(key) : reason
+}
+
+/** A label put inside a sentence starts small, except in German, where nouns keep their capital. */
+export function midSentence({ language }: Pick<Translator, 'language'>, label: string): string {
+  return language === 'de' ? label : label.toLocaleLowerCase(intlLocale(language))
+}
+
+/** kryo.to's own English for each state (lib/request-states.ts `STATE_LABEL`). */
+const STATE_LABEL: Record<RequestState, string> = {
+  waiting: 'Waiting',
+  working: 'Being worked on',
+  release: 'Waiting for release',
+  files: 'Waiting for files',
+  blocked: "Can't be done yet",
+  delivered: 'Delivered',
+  declined: 'Declined',
+}
+
+/** A request's one status in the app's language; a label kryo.to worded another way stays as it came (its components/requests/words.ts). */
+export function stateWord({ t }: Pick<Translator, 't'>, state: RequestState, label: string): string {
+  if (label === 'On our list') return t('mobile.requests.state.onOurList')
+  return label === STATE_LABEL[state] ? t(`mobile.requests.state.${state}`) : label
 }
 
 /** Why, as the person who asked is told it (kryo.to messages `requests.rejectBlurb.*`). */
-export const REJECT_REASON_BLURB: Record<string, string> = {
-  already_on_site: 'This one is already in the library, so the request is closed as covered.',
-  duplicate: 'Another request is already tracking this, and the two have been merged so the votes count once.',
-  insufficient_info: 'There was not enough here to identify what was being asked for.',
-  low_quality: 'This did not read as a genuine request.',
-  not_a_fit: 'This falls outside what the site carries.',
-  other: 'Staff closed this one.',
-  takedown: 'This cannot be hosted here for legal reasons.',
-  unavailable: 'There is no working copy to publish yet. Worth asking again when that changes.',
+export function rejectBlurb({ t, has }: Words, reason: string): string {
+  const key = `mobile.requests.rejectBlurb.${reason}`
+  return has(key) ? t(key) : ''
 }
 
 /** Minimum length of the note on an update request (kryo.to lib/requests.ts UPDATE_NOTE_MIN; the server holds it too). */

@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { onBackButtonPress } from '@tauri-apps/api/app'
 import { cancel, checkPermissions, Format, requestPermissions, scan } from '@tauri-apps/plugin-barcode-scanner'
 import { ScanScreen, type ScanEnd } from '@/mobile/ScanScreen'
+import { Fault } from '@/mobile/said'
 
 /** What the scan screen tells the player about the code they are looking for. */
 export type ScanPrompt = { title: string; hint: string; steps: string[] }
@@ -20,7 +21,7 @@ export type ScanPrompt = { title: string; hint: string; steps: string[] }
 export async function scanQr(prompt: ScanPrompt): Promise<string> {
   let access = await checkPermissions()
   if (access !== 'granted') access = await requestPermissions()
-  if (access !== 'granted') throw new Error('Allow camera access to scan, or type the address and code instead.')
+  if (access !== 'granted') throw new Fault('mobile.scan.allowCamera')
 
   let cancelled = false
   const stop = () => {

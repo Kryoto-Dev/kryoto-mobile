@@ -3,9 +3,11 @@ import { API, type RemoteConsent } from '@/mobile/auth'
 import { ApiError, request } from '@/mobile/net'
 import { store, type LanLink, type Links } from '@/mobile/storage'
 import type { PhoneAchievements, PhoneDownload, PhoneGame, PhoneSnapshot } from '@/mobile/types'
-import { solveCheck } from '@/mobile/turnstile'
+import { CheckCancelled, solveCheck } from '@/mobile/turnstile'
 import { mobileStatus } from '@/mobile/platform'
 import { isTauri } from '@/lib/bridge'
+import { Fault, wordsOf } from '@/mobile/said'
+import type { Translator } from '@/i18n/core'
 
 /**
  * The phone's line to a PC: on this network (the PC's own server) or through
@@ -98,9 +100,9 @@ export type AccountMachine = {
 
 type ForgeAgent = { agentId: string; name: string; kind: string; version: string; platform: string; lastSeenAt: string; online: boolean }
 
-export class RelayUnsupported extends Error {
+export class RelayUnsupported extends Fault {
   constructor(name: string) {
-    super(`${name} can't be reached through kryo.to yet. Pair it on your Wi-Fi instead.`)
+    super('mobile.link.relayUnsupported', { name })
   }
 }
 
@@ -109,9 +111,9 @@ export class RelayUnsupported extends Error {
  * lib/remote-consent.ts). Remote is opt-in: off, the phone reaches a PC only
  * on its Wi-Fi, and nothing goes through kryo.to.
  */
-export class RemoteOff extends Error {
+export class RemoteOff extends Fault {
   constructor() {
-    super('Remote is off for your account. Turn it on to reach your PC away from home.')
+    super('mobile.link.remoteOff')
   }
 }
 
@@ -176,7 +178,7 @@ export function relayLink(token: string, installId: string): Link {
     snapshot: async () => {
       const { json } = await request<{ devices?: RemoteDevice[] }>(`${API}/api/desktop/remote?full=${encodeURIComponent(installId)}`, { token })
       const d = json.devices?.find((x) => x.installId === installId)
-      if (!d) throw new Error("That PC isn't linked to this account.")
+      if (!d) throw new Fault('mobile.link.notLinked')
       if (!relayReady(d)) throw new RelayUnsupported(d.name)
       return {
         snapshot: { protocol: 1, installId, name: d.name, version: d.version, os: d.os, games: d.games ?? [], running: d.running ?? [], downloads: d.downloads ?? [] },
@@ -199,21 +201,21 @@ export function relayLink(token: string, installId: string): Link {
 /** Pair with a PC on this network: its address and the 6-digit code on its screen. */
 export async function pairLan(host: string, code: string): Promise<LanLink> {
   const address = host.trim()
-  if (!isLanHost(address)) throw new Error("Enter the PC's private address like 192.168.1.5:47821.")
-  if (!/^\d{6}$/.test(code.trim())) throw new Error('Enter the 6-digit code shown on the PC.')
+  if (!isLanHost(address)) throw new Fault('mobile.link.enterAddress', { example: '192.168.1.5:47821' })
+  if (!/^\d{6}$/.test(code.trim())) throw new Fault('mobile.link.enterCode')
   if (isTauri()) {
     const status = await mobileStatus().catch(() => null)
-    if (status && !status.localNetwork) throw new Error('Local network access is off. Open Android settings for Kryoto Mobile and allow local network access, then try again. You can also connect through My Kryoto devices.')
+    if (status && !status.localNetwork) throw new Fault('mobile.link.localNetworkOff')
   }
   const reply = await request<{ token: string; installId: string; name: string }>(`http://${address}/v1/pair`, {
     method: 'POST',
     body: { code: code.trim(), deviceName: 'Kryoto Mobile' },
     timeoutMs: 5_000,
   }).catch((e: unknown) => {
-    if (e instanceof ApiError && e.message === 'Blocked address.') throw new Error('That is not a home-network address.')
+    if (e instanceof ApiError && e.message === 'Blocked address.') throw new Fault('mobile.link.notHomeAddress')
     throw e
   })
-  if (typeof reply.json.token !== 'string' || !reply.json.token || typeof reply.json.installId !== 'string' || !/^[a-zA-Z0-9-]{8,80}$/.test(reply.json.installId) || typeof reply.json.name !== 'string') throw new Error('The PC sent an incomplete pairing response. Update Kryoto Desktop and try a new code.')
+  if (typeof reply.json.token !== 'string' || !reply.json.token || typeof reply.json.installId !== 'string' || !/^[a-zA-Z0-9-]{8,80}$/.test(reply.json.installId) || typeof reply.json.name !== 'string') throw new Fault('mobile.link.incompleteAnswer')
   return { host: address, token: reply.json.token, installId: reply.json.installId, name: reply.json.name }
 }
 
@@ -241,7 +243,7 @@ export function parsePairingUri(text: string): { code: string; hosts: string[]; 
  */
 export async function pairFromQr(text: string, token?: string | null): Promise<Links> {
   const parsed = parsePairingUri(text)
-  if (!parsed) throw new Error("That is not a Kryoto pairing code. Scan the QR code in Kryoto Desktop's Settings > Devices.")
+  if (!parsed) throw new Fault('mobile.link.notPairingCode')
 
   // Probe without spending the one-use code. VPNs and virtual adapters must not
   // delay the real Wi-Fi address, nor race multiple pairing POSTs against it.
@@ -275,7 +277,7 @@ export async function pairFromQr(text: string, token?: string | null): Promise<L
     }
   }
   if (relay) return { relay }
-  throw new Error('Could not reach this PC. Allow local network access for Kryoto Mobile and private-network access for Kryoto Desktop in the PC firewall. Guest Wi-Fi and VPNs can block pairing. You can also sign in on both devices and choose the PC under My Kryoto devices.')
+  throw new Fault('mobile.link.cannotReach')
 }
 
 export type LinkState = 'live' | 'offline' | 'unlinked'
@@ -338,6 +340,8 @@ export function useLibraryLink(
   token: string | null,
   links: Links,
   toast: (message: string) => void,
+  /** The words of now: App draws the language itself, so it hands them in. */
+  say: { readonly current: Translator['t'] },
   onUnauthorized: () => void,
   /** The PC picked through kryo.to turned out not to support it: drop that link. */
   onRelayUnsupported: () => void,
@@ -397,7 +401,7 @@ export function useLibraryLink(
           // Said once: this runs on every poll.
           if (e instanceof ApiError && e.status === 401 && !toldForgotten) {
             toldForgotten = true
-            toast('This PC no longer knows this phone. Pair again.')
+            toast(say.current('mobile.link.forgotten'))
           }
         }
       }
@@ -415,7 +419,7 @@ export function useLibraryLink(
           }
           // Picked in an older version, which offered every PC on the account.
           if (e instanceof RelayUnsupported) {
-            toast(e.message)
+            toast(wordsOf(say.current, e))
             onRelayUnsupported()
           }
           return null
@@ -497,8 +501,8 @@ export function useLibraryLink(
   /** A refused command: Remote off means the whole app follows. */
   const refused = useCallback((e: unknown, fallback: string) => {
     if (isRemoteOff(e)) offRef.current?.()
-    toast(e instanceof Error ? e.message : fallback)
-  }, [toast])
+    toast(e instanceof Error ? wordsOf(say.current, e) : say.current(fallback))
+  }, [toast, say])
 
   const active = useCallback((): Link | null => {
     if (via.current === 'relay' && token && relayId) return relayLink(token, relayId)
@@ -516,13 +520,13 @@ export function useLibraryLink(
         await link.play(id)
       } catch (e) {
         setStarting((cur) => new Set([...cur].filter((x) => x !== id)))
-        refused(e, 'Could not start the game.')
+        refused(e, 'mobile.link.couldNotStart')
         return
       }
       window.setTimeout(() => setStarting((cur) => new Set([...cur].filter((x) => x !== id))), wait)
       refresh.current()
     },
-    [active, toast, refused],
+    [active, toast, refused, say],
   )
 
   const stop = useCallback(
@@ -530,18 +534,18 @@ export function useLibraryLink(
       try {
         await active()?.stop(id)
       } catch (e) {
-        refused(e, 'Could not stop the game.')
+        refused(e, 'mobile.link.couldNotStop')
       }
       refresh.current()
     },
-    [active, toast, refused],
+    [active, toast, refused, say],
   )
 
   const download = useCallback(
     async (slug: string) => {
       const link = active()
       if (!link) {
-        toast('Connect your PC first: Library, then Scan QR code.')
+        toast(say.current('mobile.link.connectFirst'))
         return false
       }
       try {
@@ -552,20 +556,20 @@ export function useLibraryLink(
         let token: string | undefined
         if (link.needsCheck) {
           try {
-            token = await solveCheck()
+            token = await solveCheck(say.current)
           } catch (e) {
-            if (e instanceof Error && e.message === 'Check cancelled.') return false
+            if (e instanceof CheckCancelled) return false
           }
         }
         await link.download(slug, token)
       } catch (e) {
-        refused(e, 'Could not send the download.')
+        refused(e, 'mobile.link.couldNotSendDownload')
         return false
       }
-      toast('Download sent to computer.')
+      toast(say.current('mobile.link.downloadSent'))
       return true
     },
-    [active, toast, refused],
+    [active, toast, refused, say],
   )
 
   const control = useCallback(
@@ -575,16 +579,16 @@ export function useLibraryLink(
       try {
         await link.control(id, action)
       } catch (e) {
-        refused(e, 'The PC did not accept that.')
+        refused(e, 'mobile.link.notAccepted')
         refresh.current()
         return false
       }
       // Through kryo.to the PC picks it up within a few seconds.
-      if (via.current === 'relay') toast('Sent to computer.')
+      if (via.current === 'relay') toast(say.current('mobile.link.sent'))
       refresh.current()
       return true
     },
-    [active, toast, refused],
+    [active, toast, refused, say],
   )
 
   const removeGame = useCallback(
@@ -593,18 +597,18 @@ export function useLibraryLink(
       if (!link) return false
       try {
         const deleted = await link.removeGame(game.id, deleteFiles)
-        if (deleted === null) toast('Sent to computer.')
-        else if (deleted) toast(`Uninstalled ${game.title}.`)
-        else if (deleteFiles) toast(`Removed ${game.title} from the library. Its files are outside Kryoto's folders, so they were left.`)
-        else toast(`Removed ${game.title} from the library.`)
+        if (deleted === null) toast(say.current('mobile.link.sent'))
+        else if (deleted) toast(say.current('mobile.link.uninstalled', { title: game.title }))
+        else if (deleteFiles) toast(say.current('mobile.link.removedFilesLeft', { title: game.title }))
+        else toast(say.current('mobile.link.removed', { title: game.title }))
       } catch (e) {
-        refused(e, 'The PC did not accept that.')
+        refused(e, 'mobile.link.notAccepted')
         return false
       }
       refresh.current()
       return true
     },
-    [active, toast, refused],
+    [active, toast, refused, say],
   )
 
   const achievements = useCallback(
@@ -614,11 +618,11 @@ export function useLibraryLink(
       try {
         return await link.achievements(id)
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'Could not load achievements.')
+        toast(e instanceof Error ? wordsOf(say.current, e) : say.current('mobile.link.couldNotLoadAchievements'))
         return null
       }
     },
-    [active, toast],
+    [active, toast, say],
   )
 
   return { snapshot, state, lastSeen, route, asked, play, stop, download, control, removeGame, achievements, starting }

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { isTauri } from '@/lib/bridge'
 import { answerWords } from '@/lib/store-answer'
+import type { Said } from '@/mobile/said'
 
 /**
  * Every call to kryo.to's account routes and to the PC. In the app they go
@@ -15,9 +16,28 @@ export class ApiError extends Error {
     public status: number,
     /** The server's answer, when it sent one. */
     public data?: unknown,
+    /** The same in the app's own words, when it is not the server's sentence (said.ts). */
+    readonly said?: Said,
   ) {
     super(message)
   }
+}
+
+/** No answer at all. */
+export function unreachable(host = 'kryo.to'): ApiError {
+  return new ApiError(`Could not reach ${host}.`, 0, undefined, { key: 'mobile.fault.unreachable', vars: { host } })
+}
+
+/** A refusal: the server's own sentence when it sent one, else the app's words for the status. */
+export function refused(json: unknown, status: number, host = 'kryo.to', data = json): ApiError {
+  const sentence = serverSentence(json)
+  return sentence ? new ApiError(sentence, status, data) : new ApiError(answerWords(status, host), status, data, answerSaid(status, host))
+}
+
+/** `answerWords` (src/lib/store-answer.ts, shared with Desktop) as messages; its English and these are the same. */
+function answerSaid(status: number, host: string): Said {
+  const key = status === 404 || status === 410 ? 'missing' : status === 405 ? 'tooOld' : status === 401 ? 'signedOut' : status === 403 ? 'notAllowed' : status === 429 ? 'tooFast' : status >= 500 ? 'trouble' : 'wrong'
+  return { key: `mobile.fault.${key}`, vars: { host } }
 }
 
 type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; token?: string | null; body?: unknown; timeoutMs?: number }
@@ -55,8 +75,8 @@ export async function request<T = Record<string, unknown>>(url: string, { method
   } catch (e) {
     // The native side words its own failures ("Could not reach <host>: <why>",
     // "Blocked address."); a failed browser fetch only says it failed.
-    const reason = typeof e === 'string' && e ? e : `Could not reach ${hostOf(url)}.`
-    throw new ApiError(reason, 0)
+    if (typeof e === 'string' && e) throw new ApiError(e, 0)
+    throw unreachable(hostOf(url))
   }
   let json: unknown = {}
   try {
@@ -64,7 +84,7 @@ export async function request<T = Record<string, unknown>>(url: string, { method
   } catch {
     json = {}
   }
-  if (status < 200 || status >= 300) throw new ApiError(serverSentence(json) ?? answerWords(status, hostOf(url)), status, json)
+  if (status < 200 || status >= 300) throw refused(json, status, hostOf(url))
   return { status, json: json as T }
 }
 

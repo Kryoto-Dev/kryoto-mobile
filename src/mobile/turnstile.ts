@@ -1,3 +1,6 @@
+import { Fault } from '@/mobile/said'
+import type { Translator } from '@/i18n/core'
+
 /**
  * kryo.to's download check, solved on the phone.
  *
@@ -35,19 +38,22 @@ function turnstile(): Promise<Widget> {
     s.onload = () => {
       const t: unknown = Reflect.get(window, 'turnstile')
       if (isWidget(t)) resolve(t)
-      else reject(new Error('The check did not load.'))
+      else reject(new Fault('mobile.check.didNotLoad'))
     }
     s.onerror = () => {
       loading = null
-      reject(new Error('Could not reach the check (challenges.cloudflare.com).'))
+      reject(new Fault('mobile.check.unreachable'))
     }
     document.head.appendChild(s)
   })
   return loading
 }
 
+/** The player closed the check: nothing to say. */
+export class CheckCancelled extends Error {}
+
 /** Shows the widget over the app and resolves its token. Rejects when it fails or is dismissed. */
-export async function solveCheck(): Promise<string> {
+export async function solveCheck(t: Translator['t']): Promise<string> {
   const api = await turnstile()
   return new Promise<string>((resolve, reject) => {
     const overlay = document.createElement('div')
@@ -57,12 +63,12 @@ export async function solveCheck(): Promise<string> {
     card.style.cssText =
       'display:grid;gap:14px;justify-items:center;border:1px solid var(--border);border-radius:var(--kryo-radius);background:var(--card);color:var(--foreground);padding:20px;max-width:340px;text-align:center'
     const title = document.createElement('p')
-    title.textContent = 'One quick check before the download'
+    title.textContent = t('mobile.auth.oneQuickCheckBeforeThe')
     title.style.cssText = 'font-size:12px;text-transform:uppercase;letter-spacing:.2em'
     const box = document.createElement('div')
     const cancel = document.createElement('button')
     cancel.type = 'button'
-    cancel.textContent = 'Cancel'
+    cancel.textContent = t('common.cancel')
     cancel.style.cssText =
       'height:36px;padding:0 20px;border:1px solid var(--border);border-radius:9999px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted-foreground)'
     card.append(title, box, cancel)
@@ -82,7 +88,7 @@ export async function solveCheck(): Promise<string> {
     }
     cancel.onclick = () => {
       done()
-      reject(new Error('Check cancelled.'))
+      reject(new CheckCancelled())
     }
     try {
       id = api.render(box, {
@@ -94,16 +100,16 @@ export async function solveCheck(): Promise<string> {
         },
         'error-callback': (code: unknown) => {
           done()
-          reject(new Error(`The check failed (${String(code)}).`))
+          reject(new Fault('mobile.check.failed', { code: String(code) }))
         },
         'timeout-callback': () => {
           done()
-          reject(new Error('The check timed out.'))
+          reject(new Fault('mobile.check.timedOut'))
         },
       })
     } catch (e) {
       done()
-      reject(e instanceof Error ? e : new Error('The check could not start.'))
+      reject(e instanceof Error ? e : new Fault('mobile.check.couldNotStart'))
     }
   })
 }

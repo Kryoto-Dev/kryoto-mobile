@@ -51,6 +51,7 @@ function linkCode(scanned: string): string {
 /** The camera, for a phone linking this account's chat identity from another device. */
 function scanLinkCode(t: Translator['t']): Promise<string | null> {
   return scanQr({
+    t,
     title: t('mobile.chat.linkYourChats'),
     hint: t('mobile.chat.scanHint'),
     steps: [t('mobile.chat.scanStep1'), t('mobile.chat.scanStep2'), t('mobile.settings.scanTheCodeItShows')],

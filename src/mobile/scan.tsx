@@ -1,11 +1,12 @@
 import { createRoot } from 'react-dom/client'
 import { onBackButtonPress } from '@tauri-apps/api/app'
 import { cancel, checkPermissions, Format, requestPermissions, scan } from '@tauri-apps/plugin-barcode-scanner'
+import type { Translator } from '@/i18n/core'
 import { ScanScreen, type ScanEnd } from '@/mobile/ScanScreen'
 import { Fault } from '@/mobile/said'
 
-/** What the scan screen tells the player about the code they are looking for. */
-export type ScanPrompt = { title: string; hint: string; steps: string[] }
+/** What the scan screen tells the player about the code they are looking for. `t` comes along: the screen is drawn outside the app, where `useT` only knows English. */
+export type ScanPrompt = { t: Translator['t']; title: string; hint: string; steps: string[] }
 
 /**
  * Opens the camera and resolves with the first QR code's text.

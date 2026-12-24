@@ -413,6 +413,7 @@ export function Connect({ onDone }: { onDone?: () => void }) {
     try {
       const next = await pairFromQr(
         await scanQr({
+          t,
           title: t('mobile.library.connectYourPc'),
           hint: t('mobile.library.scanHint'),
           steps: [t('mobile.library.scanStep1'), t('mobile.library.scanStep2'), t('mobile.library.scanStep3')],

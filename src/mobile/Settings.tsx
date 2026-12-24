@@ -109,6 +109,7 @@ function SettingsHome() {
     try {
       const code = parseSignInCode(
         await scanQr({
+          t,
           title: t('mobile.settings.signInOnKryoTo'),
           hint: t('mobile.settings.holdThePhoneSteadyOver'),
           steps: [t('mobile.settings.openKryoToOnThe'), t('mobile.settings.chooseSignInWithYour'), t('mobile.settings.scanTheCodeItShows')],

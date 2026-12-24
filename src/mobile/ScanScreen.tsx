@@ -1,7 +1,7 @@
 import { X } from '@/ui/pixel-icons'
 import { Button, Caption } from '@/ui'
 import { cn } from '@/lib/utils'
-import { useT } from '@/i18n'
+import type { Translator } from '@/i18n/core'
 
 /** `found`: a code was read; `cancelled`: the player backed out. Null while scanning. */
 export type ScanEnd = 'found' | 'cancelled' | null
@@ -14,8 +14,7 @@ export type ScanEnd = 'found' | 'cancelled' | null
  * element, so they can never drift off the window. It opens from a point,
  * scans, and closes back to one (motion.css, `m-frame-*`).
  */
-export function ScanScreen({ title, hint, steps, ending, onCancel }: { title: string; hint: string; steps: string[]; ending: ScanEnd; onCancel: () => void }) {
-  const t = useT()
+export function ScanScreen({ t, title, hint, steps, ending, onCancel }: { t: Translator['t']; title: string; hint: string; steps: string[]; ending: ScanEnd; onCancel: () => void }) {
   const closing = ending !== null
   return (
     <div className={cn('fixed inset-0 z-[600] overflow-hidden text-foreground', closing && 'm-scan-away')}>

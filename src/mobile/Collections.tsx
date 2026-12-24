@@ -10,16 +10,18 @@ import { request } from '@/mobile/net'
 import { Block, Busy, Note, Notice, PageHeader, Poster, Sheet, SheetRow } from '@/mobile/parts'
 import { FieldRow, RichField, Status, TextField } from '@/mobile/account/forms'
 import { editableText } from '@/rich/mentions'
+import { useI18n, useT, T } from '@/i18n'
+import { midSentence } from '@/mobile/request-api'
 
 type Game = { slug: string; title: string; cover: string | null; nsfw: boolean; sizeBytes: number | null }
 type Collection = { id: string; name: string; href: string; role: 'owner' | 'collaborator' | 'following' | 'visitor'; games: Game[] }
 
-/** Who can see a collection (kryo.to lib/collections.ts COLLECTION_VISIBILITY_LABELS and their hints). */
+/** Who can see a collection (kryo.to lib/collections.ts COLLECTION_VISIBILITY_LABELS and their hints), as message keys. */
 type Visibility = 'private' | 'unlisted' | 'public'
 const VISIBILITY: { value: Visibility; label: string; hint: string; icon: typeof Lock }[] = [
-  { value: 'private', label: 'Private', hint: 'Only you and the people you invite.', icon: Lock },
-  { value: 'unlisted', label: 'Link only', hint: 'Anyone with the link. Not listed anywhere.', icon: Link2 },
-  { value: 'public', label: 'Public', hint: 'Listed in Discover, on your profile and on its games.', icon: Globe },
+  { value: 'private', label: 'mobile.collections.visibility.private', hint: 'mobile.collections.visibilityHint.private', icon: Lock },
+  { value: 'unlisted', label: 'mobile.collections.visibility.unlisted', hint: 'mobile.collections.visibilityHint.unlisted', icon: Link2 },
+  { value: 'public', label: 'mobile.collections.visibility.public', hint: 'mobile.collections.visibilityHint.public', icon: Globe },
 ]
 /** kryo.to lib/collections.ts; the server enforces them and says so. */
 const NAME_MAX = 80
@@ -79,25 +81,25 @@ const MOVE = "relative before:absolute before:-inset-[7px]! before:content-['']"
 
 /** A collection; with `moves`, one of your own that can stand higher or lower. */
 function Row({ collection, onOpen, moves }: { collection: Collection; onOpen: () => void; moves?: { up?: () => void; down?: () => void } }) {
+  const t = useT()
   const cover = collection.games.find((g) => g.cover)
   return (
-    <div className="kryo-radius flex items-center gap-3 border border-border bg-card pr-3">
-      <button type="button" onClick={onOpen} className="flex min-w-0 grow items-center gap-3 p-2 text-left">
+    <div className="kryo-radius flex items-center gap-3 border border-border bg-card pe-3">
+      <button type="button" onClick={onOpen} className="flex min-w-0 grow items-center gap-3 p-2 text-start">
         <Poster src={cover?.cover ?? null} title={collection.name} nsfw={cover?.nsfw} className="w-12 shrink-0" small />
         <span className="grid min-w-0 grow">
           <span className="truncate text-sm font-bold text-foreground">{collection.name}</span>
           <span className="text-[11px] text-muted-foreground">
-            {collection.games.length} game{collection.games.length === 1 ? '' : 's'}
-            {collection.role === 'collaborator' ? ', shared with you' : ''}
+            {t(collection.role === 'collaborator' ? 'mobile.collections.gameCountShared' : 'settings.storage.count', { count: collection.games.length })}
           </span>
         </span>
       </button>
       {moves ? (
         <span className="flex shrink-0 gap-3">
-          <IconButton label={`Move ${collection.name} up`} disabled={!moves.up} onClick={moves.up} className={MOVE}>
+          <IconButton label={t('settings.downloadOrder.moveNameUp', { name: collection.name })} disabled={!moves.up} onClick={moves.up} className={MOVE}>
             <ArrowUp className="size-3.5" />
           </IconButton>
-          <IconButton label={`Move ${collection.name} down`} disabled={!moves.down} onClick={moves.down} className={MOVE}>
+          <IconButton label={t('settings.downloadOrder.moveNameDown', { name: collection.name })} disabled={!moves.down} onClick={moves.down} className={MOVE}>
             <ArrowDown className="size-3.5" />
           </IconButton>
         </span>
@@ -108,8 +110,9 @@ function Row({ collection, onOpen, moves }: { collection: Collection; onOpen: ()
 
 /** Who can see it, as three choices that each say what they do (kryo.to components/collections/visibility-choice.tsx). */
 function VisibilityChoice({ value, onChange, disabled }: { value: Visibility; onChange: (v: Visibility) => void; disabled?: boolean }) {
+  const t = useT()
   return (
-    <div role="radiogroup" aria-label="Who can see it" className="grid gap-1.5">
+    <div role="radiogroup" aria-label={t('mobile.collections.whoCanSeeIt')} className="grid gap-1.5">
       {VISIBILITY.map(({ value: option, label, hint, icon: Icon }) => {
         const on = option === value
         return (
@@ -120,12 +123,12 @@ function VisibilityChoice({ value, onChange, disabled }: { value: Visibility; on
             aria-checked={on}
             disabled={disabled}
             onClick={() => onChange(option)}
-            className={cn('kryo-radius flex w-full items-start gap-2.5 border px-3 py-2.5 text-left transition-colors disabled:opacity-50', on ? 'border-foreground bg-secondary/60 text-foreground' : 'border-border text-muted-foreground')}
+            className={cn('kryo-radius flex w-full items-start gap-2.5 border px-3 py-2.5 text-start transition-colors disabled:opacity-50', on ? 'border-foreground bg-secondary/60 text-foreground' : 'border-border text-muted-foreground')}
           >
             <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="grid min-w-0 flex-1 gap-0.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider">{label}</span>
-              <span className="text-[11px] leading-snug text-muted-foreground">{hint}</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider">{t(label)}</span>
+              <span className="text-[11px] leading-snug text-muted-foreground">{t(hint)}</span>
             </span>
           </button>
         )
@@ -139,6 +142,7 @@ function VisibilityChoice({ value, onChange, disabled }: { value: Visibility; on
  * description in the shared editor, and who can see it (the owner only).
  */
 function CollectionForm({ details, canHide = true, onClose, onSaved }: { details?: Details; canHide?: boolean; onClose: () => void; onSaved: (saved: { id: string; name: string }) => void }) {
+  const t = useT()
   const { token, fail } = useApp()
   const [name, setName] = useState(details?.name ?? '')
   const [description, setDescription] = useState(details ? editableText(details.description) : '')
@@ -170,28 +174,28 @@ function CollectionForm({ details, canHide = true, onClose, onSaved }: { details
   }
   return (
     <Modal
-      title={details ? 'Edit collection' : 'New collection'}
+      title={details ? t('mobile.collections.editCollection') : t('game.menu.newCollection')}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </Button>
           <Button variant="primary" disabled={!ready} onClick={save}>
-            {details ? 'Save' : 'Create'}
+            {details ? t('chat.file.save') : t('friends.group.create')}
           </Button>
         </>
       }
     >
-      {details ? null : <Note>A list of games you put together. You can change all of this later.</Note>}
-      <FieldRow label="Name" counter={`${name.length}/${NAME_MAX}`}>
-        <TextField value={name} onChange={setName} max={NAME_MAX} placeholder="Co-op nights, Short and sweet, ..." label="Name" />
+      {details ? null : <Note>{t('mobile.collections.aListOfGamesYou')}</Note>}
+      <FieldRow label={t('shell.sites.name')} counter={`${name.length}/${NAME_MAX}`}>
+        <TextField value={name} onChange={setName} max={NAME_MAX} placeholder={t('mobile.collections.coOpNightsShortAnd')} label={t('shell.sites.name')} />
       </FieldRow>
-      <FieldRow label="Description (optional)">
-        <RichField value={description} onChange={setDescription} max={DESCRIPTION_MAX} rows={3} placeholder="What ties these games together?" label="Description" />
+      <FieldRow label={t('mobile.collections.descriptionOptional')}>
+        <RichField value={description} onChange={setDescription} max={DESCRIPTION_MAX} rows={3} placeholder={t('mobile.collections.whatTiesTheseGamesTogether')} label={t('mobile.game.description')} />
       </FieldRow>
       {canHide ? (
-        <FieldRow label="Who can see it">
+        <FieldRow label={t('mobile.collections.whoCanSeeIt')}>
           <VisibilityChoice value={visibility} onChange={setVisibility} />
         </FieldRow>
       ) : null}
@@ -202,6 +206,7 @@ function CollectionForm({ details, canHide = true, onClose, onSaved }: { details
 
 /** Everything the account keeps and follows, and a new one; Discover opens on kryo.to. */
 export function CollectionsPage() {
+  const t = useT()
   const { back, push, signedIn, signIn } = useApp()
   const { list, error, reload, setList } = useCollections()
   const move = useMove(list, setList)
@@ -209,11 +214,11 @@ export function CollectionsPage() {
   if (!signedIn) {
     return (
       <>
-        <PageHeader title="Collections" onBack={back} />
+        <PageHeader title={t('shell.menu.collections')} onBack={back} />
         <div className="p-4">
-          <Notice title="Sign in to see your collections" body="Your lists and the ones you follow are on your kryo.to account.">
+          <Notice title={t('mobile.collections.signInToSeeYour')} body={t('mobile.collections.yourListsAndTheOnes')}>
             <Button variant="primary" onClick={signIn}>
-              Sign in with kryo.to
+              {t('chat.web.signIn')}
             </Button>
           </Notice>
         </div>
@@ -231,42 +236,42 @@ export function CollectionsPage() {
   return (
     <>
       <PageHeader
-        title="Collections"
+        title={t('shell.menu.collections')}
         onBack={back}
         right={
-          <IconButton label="New collection" onClick={() => setCreating(true)}>
+          <IconButton label={t('game.menu.newCollection')} onClick={() => setCreating(true)}>
             <Plus className="size-4" />
           </IconButton>
         }
       />
       <div className="grid gap-4 p-4">
-        {error ? <Notice title="Could not load your collections" body={error} retry={reload} /> : null}
+        {error ? <Notice title={t('mobile.collections.couldNotLoadYourCollections')} body={error} retry={reload} /> : null}
         {!list && !error ? <Busy /> : null}
         {list && list.length === 0 ? (
-          <Notice title="No collections yet" body="Put games together in a list of your own, or follow someone's from Discover.">
+          <Notice title={t('mobile.collections.noCollectionsYet')} body={t('mobile.collections.putGamesTogetherInA')}>
             <Button variant="primary" onClick={() => setCreating(true)}>
               <Plus className="size-3.5" />
-              New collection
+              {t('game.menu.newCollection')}
             </Button>
           </Notice>
         ) : null}
         {mine.length ? (
-          <Block title="Your collections">
+          <Block title={t('game.menu.yourCollections')}>
             {mine.map((c) => (
               <Row key={c.id} collection={c} moves={moves(c)} onOpen={() => push({ kind: 'collection', id: c.id })} />
             ))}
           </Block>
         ) : null}
         {following.length ? (
-          <Block title="Following">
+          <Block title={t('library.sidebar.following')}>
             {following.map((c) => (
               <Row key={c.id} collection={c} onOpen={() => push({ kind: 'collection', id: c.id })} />
             ))}
           </Block>
         ) : null}
         <Button size="sm" className="justify-self-start" onClick={() => void openExternal(`${API}/collections/discover`)}>
-          Discover collections
-          <ExternalLink className="size-3" aria-label="Opens kryo.to" />
+          {t('mobile.collections.discoverCollections')}
+          <ExternalLink className="size-3" aria-label={t('mobile.game.opensKryoTo')} />
         </Button>
       </div>
       {creating ? (
@@ -290,6 +295,8 @@ export function CollectionsPage() {
  * person may change and says so.
  */
 export function CollectionPage({ id }: { id: string }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const { back, push, token, toast, fail, remote, remoteWasOff } = useApp()
   const { list, error, reload, setList } = useCollections()
   const [pcs, setPcs] = useState<AccountMachine[] | null>(null)
@@ -318,7 +325,7 @@ export function CollectionPage({ id }: { id: string }) {
     setBusy(true)
     try {
       await request(`${API}/api/desktop/remote`, { method: 'POST', token, body: { action: 'collection', installId: pc.id, collectionId: id } })
-      toast(pc.online ? `Sent to ${pc.name}. It queues what it does not have.` : `Sent. ${pc.name} starts it when Kryoto Desktop opens.`)
+      toast(pc.online ? t('mobile.collections.sentToNameItQueues', { name: pc.name }) : t('mobile.collections.sentNameStartsItWhen', { name: pc.name }))
     } catch (e) {
       toast(fail(e))
     } finally {
@@ -330,7 +337,7 @@ export function CollectionPage({ id }: { id: string }) {
     try {
       await request(`${path(id)}/follow`, { method: 'DELETE', token })
       setList((l) => l?.filter((c) => c.id !== id) ?? null)
-      toast('Unfollowed.')
+      toast(t('mobile.collections.unfollowed'))
       back()
     } catch (e) {
       toast(fail(e))
@@ -345,7 +352,7 @@ export function CollectionPage({ id }: { id: string }) {
       const { json } = await request<{ collections?: Details[] }>(`${API}/api/account/collections`, { token })
       const found = json.collections?.find((c) => c.id === id)
       if (found) setEditing(found)
-      else toast('Only its owner can change this collection.')
+      else toast(t('mobile.collections.onlyItsOwnerCanChange'))
     } catch (e) {
       toast(fail(e))
     }
@@ -390,7 +397,7 @@ export function CollectionPage({ id }: { id: string }) {
       await request(path(id), { method: 'DELETE', token })
       setDeleting(false)
       setList((l) => l?.filter((c) => c.id !== id) ?? null)
-      toast(`Deleted ${collection?.name ?? 'the collection'}.`)
+      toast(collection ? t('mobile.collections.deletedName', { name: collection.name }) : t('mobile.collections.deleted'))
       back()
     } catch (e) {
       setDeleting(false)
@@ -402,36 +409,38 @@ export function CollectionPage({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        title={collection?.name ?? 'Collection'}
+        title={collection?.name ?? t('mobile.collections.collection')}
         onBack={back}
         right={
           editor ? (
-            <IconButton label="Edit collection" onClick={edit}>
+            <IconButton label={t('mobile.collections.editCollection')} onClick={edit}>
               <Pencil className="size-3.5" />
             </IconButton>
           ) : undefined
         }
       />
       <div className="grid gap-4 p-4">
-        {error ? <Notice title="Could not load this collection" body={error} retry={reload} /> : null}
+        {error ? <Notice title={t('mobile.collections.couldNotLoadThisCollection')} body={error} retry={reload} /> : null}
         {!list && !error ? <Busy /> : null}
-        {list && !collection ? <Notice title="This collection is gone" body="It may have been deleted or made private." /> : null}
+        {list && !collection ? <Notice title={t('mobile.collections.thisCollectionIsGone')} body={t('mobile.collections.itMayHaveBeenDeleted')} /> : null}
         {collection ? (
           <>
             <div className="grid gap-2">
               <Button variant="primary" disabled={busy || !collection.games.length || !remoteOn || !pcs?.length} onClick={() => (pcs?.length === 1 ? void send(pcs[0]!) : setPicking(true))}>
-                {busy ? 'Sending...' : pcs?.length === 1 ? `Install on ${pcs[0]!.name}` : 'Install on a PC'}
+                {busy ? t('friends.inviteFriend.sending') : pcs?.length === 1 ? t('mobile.collections.installOnName', { name: pcs[0]!.name }) : t('mobile.collections.installOnAPc')}
               </Button>
               <Note>
                 {!remoteOn
-                  ? 'Turn on Remote in Settings, under Your PC and Remote, to send this to your PC from here.'
+                  ? t('mobile.collections.turnOnRemoteInSettings')
                   : pcs && !pcs.length
-                    ? 'Open Kryoto Desktop on a PC signed in to this account to send it there.'
-                    : `Queues what the PC does not have${total ? `, up to ${size(total)} to download` : ''}. It will ask when this collection gains a game.`}
+                    ? t('mobile.collections.openKryotoDesktopOnA')
+                    : total
+                      ? t('mobile.collections.queuesUpTo', { size: size(total) })
+                      : t('mobile.collections.queues')}
               </Note>
               {collection.role === 'following' ? (
                 <Button disabled={busy} onClick={() => void unfollow()}>
-                  Unfollow
+                  {t('mobile.collections.unfollow')}
                 </Button>
               ) : null}
             </div>
@@ -440,22 +449,22 @@ export function CollectionPage({ id }: { id: string }) {
               <ul className="grid gap-1.5">
                 {collection.games.map((g, i) => (
                   <li key={g.slug} className="kryo-radius flex items-center gap-2 border border-border bg-card p-2">
-                    <button type="button" onClick={() => push({ kind: 'game', slug: g.slug })} className="flex min-w-0 grow items-center gap-3 text-left">
+                    <button type="button" onClick={() => push({ kind: 'game', slug: g.slug })} className="flex min-w-0 grow items-center gap-3 text-start">
                       <Poster src={g.cover} title={g.title} nsfw={g.nsfw} className="w-12 shrink-0" small />
                       <span className="grid min-w-0">
                         <span className="truncate text-sm text-foreground">{g.title}</span>
-                        {g.sizeBytes ? <span className="text-[11px] tabular-nums text-muted-foreground">{size(g.sizeBytes)}</span> : null}
+                        {g.sizeBytes ? <span className="text-[11px] tabular-nums text-muted-foreground"><bdi>{size(g.sizeBytes)}</bdi></span> : null}
                       </span>
                     </button>
                     {editor ? (
                       <span className="flex shrink-0 gap-1">
-                        <IconButton label={`Move ${g.title} up`} disabled={i === 0} onClick={() => void move(i, -1)}>
+                        <IconButton label={t('mobile.collections.moveTitleUp', { title: g.title })} disabled={i === 0} onClick={() => void move(i, -1)}>
                           <ArrowUp className="size-3.5" />
                         </IconButton>
-                        <IconButton label={`Move ${g.title} down`} disabled={i === collection.games.length - 1} onClick={() => void move(i, 1)}>
+                        <IconButton label={t('mobile.collections.moveTitleDown', { title: g.title })} disabled={i === collection.games.length - 1} onClick={() => void move(i, 1)}>
                           <ArrowDown className="size-3.5" />
                         </IconButton>
-                        <IconButton label={`Take ${g.title} out`} onClick={() => void remove(g)}>
+                        <IconButton label={t('mobile.collections.takeTitleOut', { title: g.title })} onClick={() => void remove(g)}>
                           <X className="size-3.5" />
                         </IconButton>
                       </span>
@@ -464,22 +473,24 @@ export function CollectionPage({ id }: { id: string }) {
                 ))}
               </ul>
             ) : (
-              <Notice title="No games yet" body={editor ? "Add games from a game's page: Save, then Add to a collection." : undefined} />
+              <Notice title={t('shell.library.empty')} body={editor ? t('mobile.collections.addGamesFromAGames') : undefined} />
             )}
             {owner ? (
               <Button variant="danger" className="justify-self-start" onClick={() => setDeleting(true)}>
                 <Trash2 className="size-3.5" />
-                Delete collection
+                {t('mobile.collections.deleteCollection')}
               </Button>
             ) : null}
           </>
         ) : null}
       </div>
-      <Sheet open={picking} onClose={() => setPicking(false)} title="Install on">
+      <Sheet open={picking} onClose={() => setPicking(false)} title={t('mobile.collections.installOn')}>
         {(pcs ?? []).map((pc) => (
           <SheetRow key={pc.id} onClick={() => void send(pc)}>
-            {pc.name}
-            {pc.online ? '' : ' (offline)'}
+            <span>
+              <bdi>{pc.name}</bdi>
+              {pc.online ? '' : ` (${midSentence(i18n, t('shell.offline'))})`}
+            </span>
           </SheetRow>
         ))}
       </Sheet>
@@ -491,27 +502,27 @@ export function CollectionPage({ id }: { id: string }) {
           onSaved={({ name }) => {
             setEditing(null)
             setList((l) => l?.map((c) => (c.id === id ? { ...c, name } : c)) ?? null)
-            toast('Saved.')
+            toast(t('mobile.collections.saved'))
           }}
         />
       ) : null}
       {deleting && collection ? (
         <Modal
-          title="Delete collection"
+          title={t('mobile.collections.deleteCollection')}
           onClose={() => setDeleting(false)}
           footer={
             <>
               <Button variant="ghost" onClick={() => setDeleting(false)}>
-                Keep it
+                {t('mobile.library.keepIt')}
               </Button>
               <Button variant="danger" onClick={destroy}>
-                Delete
+                {t('chat.pane.delete')}
               </Button>
             </>
           }
         >
           <p className="text-xs leading-relaxed text-foreground">
-            Delete <span className="font-bold">{collection.name}</span>? Its games, people and followers go with it. This cannot be undone.
+            <T k="mobile.collections.deleteQuestion" vars={{ name: collection.name }} tags={{ b: (c) => <span className="font-bold">{c}</span> }} />
           </p>
         </Modal>
       ) : null}
@@ -521,6 +532,7 @@ export function CollectionPage({ id }: { id: string }) {
 
 /** "Add to a collection" on a game's page: the lists it may go in, or a new one with it in. */
 export function AddToCollection({ open, onClose, slug, title }: { open: boolean; onClose: () => void; slug: string; title: string }) {
+  const t = useT()
   const { token, toast, fail } = useApp()
   type Target = { id: string; name: string; contains?: boolean }
   const [lists, setLists] = useState<Target[] | null>(null)
@@ -539,16 +551,16 @@ export function AddToCollection({ open, onClose, slug, title }: { open: boolean;
     onClose()
     try {
       await request(`${path(list.id)}/items`, { method: 'POST', token, body: { slug, title } })
-      toast(`Added to ${list.name}.`)
+      toast(t('mobile.collections.addedToName', { name: list.name }))
     } catch (e) {
       toast(fail(e))
     }
   }
   return (
     <>
-      <Sheet open={open} onClose={onClose} title="Add to a collection">
+      <Sheet open={open} onClose={onClose} title={t('mobile.game.addToACollection')}>
         {!lists ? <Busy /> : null}
-        {lists?.length === 0 ? <Note className="px-1 py-3">You have no collections yet.</Note> : null}
+        {lists?.length === 0 ? <Note className="px-1 py-3">{t('mobile.collections.youHaveNoCollectionsYet')}</Note> : null}
         {lists?.map((l) => (
           <SheetRow key={l.id} active={l.contains} onClick={() => (l.contains ? onClose() : void add(l))}>
             {l.name}
@@ -561,7 +573,7 @@ export function AddToCollection({ open, onClose, slug, title }: { open: boolean;
               setCreating(true)
             }}
           >
-            New collection
+            {t('game.menu.newCollection')}
             <Plus className="size-3.5" aria-hidden />
           </SheetRow>
         ) : null}

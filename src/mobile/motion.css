@@ -95,6 +95,9 @@ nav[aria-label='Main'] > div { animation: m-nav-in 700ms var(--m-spring) 120ms b
 @keyframes m-icon-pop { 0% { transform: scale(0.6) rotate(-14deg); } 55% { transform: scale(1.25) rotate(6deg); } 100% { transform: none; } }
 button[aria-current='page'] svg, .m-tab-on svg { animation: m-icon-pop 520ms var(--m-spring) both; }
 
+/* A name longer than its place beside the icon goes under it (tabs-fit.ts). */
+:root .m-tabbar[data-tall] .m-tab { flex-direction: column; gap: 2px; font-size: 10.5px; letter-spacing: 0; }
+
 /* ── Things that are alive: a running game's dot, work in progress ── */
 @keyframes m-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 .m-live, .m-working { animation: m-pulse 1.6s ease-in-out infinite; }

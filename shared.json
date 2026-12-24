@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "c52eede61feff0a5fde26d85f9028a1082873db0",
+  "ref": "532e5db783c15f842a615c58cd2221fd31625b3b",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -147,7 +147,7 @@
     "lib/settings.ts": "a74055d49778767f7212787a82540fdfc4bc879fba31837d0f79804dec289017",
     "lib/utils.ts": "e46429536f43f5910f5b2b0c50bb2769b510a4558bb4b5d20a3b0a9091dbf7c3",
     "rich/EmojiGlyph.tsx": "07941e811a0899e37d4dd482bf0a4c80e720519985e11d415e10ab94ba4505b6",
-    "rich/RichEditor.tsx": "4013de02597443065bc24e57d1c4015bfc5649daede1b34300187979b74be989",
+    "rich/RichEditor.tsx": "42c35721264d21fbe1c546182078525639d61935197416c646a0e3caf84ab581",
     "rich/RichText.tsx": "f2dd32d7c9aca9ce9bfcbeb47ff6317663135401a0b113b3f3d5de04345e83b1",
     "rich/jump.ts": "e7c7292de9d070bce4cab68ac15f088f6033d5c9167e7d248dd5669c5dbeb4a9",
     "settings/QrCode.tsx": "a2b825e64607bdb1bc31918a47545313efbdff117c0f172c07055480a4bb9d39",

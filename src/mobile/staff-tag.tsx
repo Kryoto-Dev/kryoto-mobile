@@ -5,6 +5,9 @@ import { Avatar, ProfileLink } from '@/mobile/identity'
 import { ApiError, request } from '@/mobile/net'
 import { parseRich, type RichInline } from '@/rich/rich-text'
 import { EyeOff, Info } from '@/ui/pixel-icons'
+import { useI18n } from '@/i18n'
+import { dateLocale } from '@/mobile/format'
+import { wordsOf } from '@/mobile/said'
 
 /** What kryo.to says about the person (kryo.to lib/staff-reveal-shared.ts). */
 type Person = {
@@ -35,6 +38,7 @@ const PILL =
  * `comment:59`. Anyone else sees nothing here.
  */
 export function StaffTag({ of }: { of: string }) {
+  const { t, language } = useI18n()
   const { token, me } = useApp()
   const [opened, setOpened] = useState<Opened | null>(null)
   useSyncExternalStore(subscribe, version)
@@ -46,9 +50,9 @@ export function StaffTag({ of }: { of: string }) {
     setOpened({ busy: true })
     try {
       const { json } = await request<{ details?: Details }>(`${API}/api/staff/reveal/details`, { method: 'POST', token, body: { ref: of } })
-      setOpened(json.details ? { details: json.details } : { error: 'The details could not be opened.' })
+      setOpened(json.details ? { details: json.details } : { error: t('mobile.badge.theDetailsCouldNotBe') })
     } catch (e) {
-      setOpened({ error: e instanceof ApiError ? e.message : 'The details could not be opened. Check your connection.' })
+      setOpened({ error: e instanceof ApiError ? wordsOf(t, e) : t('mobile.badge.theDetailsCouldNotBe2') })
     }
   }
 
@@ -61,7 +65,7 @@ export function StaffTag({ of }: { of: string }) {
     return (
       <span className={PILL}>
         <EyeOff className="size-3 shrink-0" aria-hidden />
-        <span>Staff lookup failed.</span>
+        <span>{t('mobile.badge.staffLookupFailed')}</span>
         <button
           type="button"
           onClick={() => {
@@ -71,7 +75,7 @@ export function StaffTag({ of }: { of: string }) {
           }}
           className="font-bold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
         >
-          Try again
+          {t('common.tryAgain')}
         </button>
       </span>
     )
@@ -82,7 +86,7 @@ export function StaffTag({ of }: { of: string }) {
     <>
       <span className={PILL}>
         <EyeOff className="size-3 shrink-0" aria-hidden />
-        <span className="font-bold uppercase tracking-wider">Staff</span>
+        <span className="font-bold uppercase tracking-wider">{t('mobile.notify.group.staff')}</span>
         <ProfileLink username={person.username} className="inline-flex min-w-0 items-center gap-1 font-bold text-foreground">
           <Avatar src={siteUrl(person.avatarUrl)} name={person.name} className="size-4 text-[8px]" />
           <span className="truncate">{person.name}</span>
@@ -90,7 +94,7 @@ export function StaffTag({ of }: { of: string }) {
         <button
           type="button"
           aria-expanded={Boolean(opened)}
-          aria-label={`What staff know about ${person.name}. Opening this is recorded.`}
+          aria-label={t('mobile.badge.whatStaffKnowAboutName', { name: person.name })}
           onClick={() => void press()}
           className="focus-visible:outline-2 focus-visible:outline-primary"
         >
@@ -99,19 +103,19 @@ export function StaffTag({ of }: { of: string }) {
       </span>
       {opened ? (
         <span role="status" className="kryo-radius grid basis-full gap-0.5 border border-dashed border-primary/70 bg-card p-2 text-[11px] text-foreground">
-          <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Only staff see this</span>
+          <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">{t('mobile.badge.onlyStaffSeeThis')}</span>
           {'details' in opened ? (
             <>
-              <span>@{person.username}</span>
-              <span>Joined {new Date(opened.details.joinedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-              <span>{opened.details.role ?? 'Member'}{opened.details.supporter ? `, ${opened.details.supporter}` : ''}</span>
-              <span>{opened.details.warnings ? `Warnings still counting: ${opened.details.warnings}` : 'No warnings'}</span>
-              {opened.details.testerSuspended ? <span>Suspended from testing</span> : null}
+              <bdi>@{person.username}</bdi>
+              <span>{t('mobile.staff.joined', { date: new Date(opened.details.joinedAt).toLocaleDateString(dateLocale(language, 'en-GB'), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>
+              <span>{opened.details.role ?? t('mobile.badge.member')}{opened.details.supporter ? `, ${opened.details.supporter}` : ''}</span>
+              <span>{opened.details.warnings ? t('mobile.badge.warningsStillCountingWarnings', { warnings: String(opened.details.warnings) }) : t('mobile.badge.noWarnings')}</span>
+              {opened.details.testerSuspended ? <span>{t('mobile.badge.suspendedFromTesting')}</span> : null}
             </>
           ) : 'error' in opened ? (
             <span className="text-destructive">{opened.error}</span>
           ) : (
-            <span className="text-muted-foreground">Opening...</span>
+            <span className="text-muted-foreground">{t('mobile.badge.opening')}</span>
           )}
         </span>
       ) : null}

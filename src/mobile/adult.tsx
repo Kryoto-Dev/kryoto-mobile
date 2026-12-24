@@ -5,6 +5,7 @@ import { useApp } from '@/mobile/context'
 import { setHideAdult as shareHide, setShowAdult as shareShow } from '@/lib/adult'
 import { request } from '@/mobile/net'
 import { Block, Note } from '@/mobile/parts'
+import { useT } from '@/i18n'
 
 /**
  * What the phone does with adult games' art, the way kryo.to does it
@@ -136,6 +137,7 @@ export function withoutAdult<T extends { nsfw?: boolean | null }>(list: T[], hid
 
 /** Profile's switch: adult art blurred or not, saved to the account when signed in. */
 export function AdultArtSetting() {
+  const t = useT()
   const { signedIn, toast, fail } = useApp()
   const current = useAdultMode()
   const [saving, setSaving] = useState(false)
@@ -144,7 +146,7 @@ export function AdultArtSetting() {
       <Check
         checked={current === 'show'}
         disabled={saving}
-        label="Show adult covers without blur"
+        label={t('mobile.adult.showAdultCoversWithoutBlur')}
         onChange={(show) => {
           setSaving(true)
           setShowAdult(show)
@@ -155,9 +157,9 @@ export function AdultArtSetting() {
       <Note>
         {signedIn
           ? current === 'hide'
-            ? 'Your kryo.to account hides adult games. Turning this on shows them, unblurred, on kryo.to and in every Kryoto app.'
-            : 'Saved to your kryo.to account (Settings > Appearance), so the site and your other Kryoto apps follow it.'
-          : 'On this phone only. Sign in to follow your kryo.to account.'}
+            ? t('mobile.adult.yourKryoToAccountHides')
+            : t('mobile.adult.savedToYourKryoTo')
+          : t('mobile.adult.onThisPhoneOnlySign')}
       </Note>
     </Block>
   )

@@ -9,6 +9,7 @@ import { acct } from './api'
 import { Cropper } from './Cropper'
 import { FieldRow, LinkOut, Panel, RichField, SaveBar, TextField, ToggleRow } from './forms'
 import { classifyImage, pickImage, stillFrame, uploadImage } from './media'
+import { useT, useI18n } from '@/i18n'
 import {
   ANIMATED_BANNER_STILL,
   ANIMATED_STILL_NOTICE,
@@ -89,6 +90,7 @@ function lastGrapheme(text: string): string {
 }
 
 export function EditProfile() {
+  const t = useT()
   const { token, me, back, reloadMe, fail } = useApp()
   const [loadError, setLoadError] = useState<string | null>(null)
   const needMe = !!token && !me
@@ -98,13 +100,13 @@ export function EditProfile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [needMe])
 
-  const header = <PageHeader title="Edit profile" onBack={back} />
-  if (!token) return <>{header}<Notice title="Sign in first" body="Sign in to edit your profile." /></>
+  const header = <PageHeader title={t('mobile.settings.editProfile')} onBack={back} />
+  if (!token) return <>{header}<Notice title={t('mobile.settings.signInFirst')} body={t('mobile.edit.signInToEditYour')} /></>
   if (!me) {
     return (
       <>
         {header}
-        {loadError ? <Notice title="Couldn't load your account" body={loadError} retry={() => { setLoadError(null); reloadMe().catch((e: unknown) => setLoadError(fail(e))) }} /> : <Busy label="Loading your profile..." />}
+        {loadError ? <Notice title={t('mobile.edit.couldntLoadYourAccount')} body={loadError} retry={() => { setLoadError(null); reloadMe().catch((e: unknown) => setLoadError(fail(e))) }} /> : <Busy label={t('mobile.edit.loadingYourProfile')} />}
       </>
     )
   }
@@ -112,6 +114,8 @@ export function EditProfile() {
 }
 
 function ProfileForm({ me, token }: { me: Me; token: string }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const { reloadMe, toast, fail } = useApp()
   const ent = profileEntitlements(me.perks, me.donationTier, me.isSupporter)
   const [base, setBase] = useState(() => draftFrom(me))
@@ -121,7 +125,9 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
   const [crop, setCrop] = useState<{ file: File; kind: 'avatar' | 'banner' } | null>(null)
   const [busy, setBusy] = useState(false)
   const [say, setSay] = useState<Say>(null)
-  const countries = useMemo(countryOptions, [])
+  // The platforms are names; only "Website" is a word.
+  const platforms = useMemo(() => PLATFORM_OPTIONS.map((o) => (o.value === 'website' ? { ...o, label: t('mobile.edit.website') } : o)), [t])
+  const countries = useMemo(() => countryOptions(i18n), [i18n])
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(base) || pending.avatar !== null || pending.banner !== null
   const dirtyNow = useRef(dirty)
@@ -172,10 +178,10 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
     if (mode === 'keep') {
       // A canvas holds one frame, so cropping would flatten it: it goes up as it is.
       stage(kind, { blob: file, animated: true }, URL.createObjectURL(file))
-      setSay({ msg: 'Animation kept. Save to apply.', ok: true })
+      setSay({ msg: t('mobile.edit.animationKeptSaveToApply'), ok: true })
       return
     }
-    if (mode === 'flatten') setSay({ msg: ANIMATED_STILL_NOTICE, ok: false })
+    if (mode === 'flatten') setSay({ msg: t(ANIMATED_STILL_NOTICE), ok: false })
     setCrop({ file, kind })
   }
 
@@ -186,7 +192,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         avatars: type === 'avatar' ? (user?.recentAvatars ?? r.avatars.filter((u) => u !== url)) : r.avatars,
         banners: type === 'banner' ? (user?.recentBanners ?? r.banners.filter((u) => u !== url)) : r.banners,
       }))
-      toast(`Removed from recent ${type}s.`)
+      toast(t(type === 'avatar' ? 'mobile.edit.recentAvatarRemoved' : 'mobile.edit.recentBannerRemoved'))
     } catch (e) {
       toast(fail(e))
     }
@@ -245,7 +251,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
       setBase(next)
       setDraft(next)
       if (user) setRecent(recentFrom(user))
-      setSay({ msg: 'Profile saved.', ok: true })
+      setSay({ msg: t('mobile.edit.profileSaved'), ok: true })
       await reloadMe().catch(() => {})
     } catch (e) {
       setSay({ msg: fail(e), ok: false })
@@ -262,13 +268,13 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
 
   return (
     <div className="grid gap-4 px-4 pb-8 pt-4">
-      <Panel title="Profile preview & artwork">
+      <Panel title={t('mobile.edit.profilePreviewArtwork')}>
         <div className="kryo-radius overflow-hidden border border-border bg-card/60">
           <div className="relative aspect-[3/1] w-full overflow-hidden bg-secondary">
-            <Pic src={bannerSrc} alt="Banner preview" retry className="size-full" imgClassName="size-full object-cover object-center" />
+            <Pic src={bannerSrc} alt={t('mobile.edit.bannerPreview')} retry className="size-full" imgClassName="size-full object-cover object-center" />
             {draft.bannerUrl ? (
               <button type="button" onClick={() => choose('banner', '')} className="kryo-pill absolute right-2 top-2 flex items-center gap-1 bg-background/85 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-destructive">
-                <X className="size-3" /> Remove
+                <X className="size-3" /> {t('chat.security.remove')}
               </button>
             ) : null}
           </div>
@@ -276,23 +282,23 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
             {/* Over the banner: the banner's box is positioned, so a plain box pulled up under it is drawn beneath (Preview report #9). */}
             <div className="relative z-10 -mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-card bg-secondary shadow-lg">
               {draft.avatarUrl ? (
-                <Pic src={shown(draft.avatarUrl)} alt="Avatar preview" cells={false} className="size-full" imgClassName="size-full object-cover" fallback={<span className="text-2xl font-bold text-muted-foreground">{initial}</span>} />
+                <Pic src={shown(draft.avatarUrl)} alt={t('mobile.edit.avatarPreview')} cells={false} className="size-full" imgClassName="size-full object-cover" fallback={<span className="text-2xl font-bold text-muted-foreground">{initial}</span>} />
               ) : (
                 <div className="grid size-full place-items-center text-2xl font-bold text-muted-foreground">{initial}</div>
               )}
             </div>
             <p className="mt-2 text-base font-bold text-foreground">{draft.displayName || me.username}</p>
-            <p className="text-xs text-muted-foreground">@{me.username}</p>
+            <p className="text-xs text-muted-foreground"><bdi>@{me.username}</bdi></p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" onClick={() => void pick('avatar')}>
-                <Camera className="size-3.5" /> Upload avatar
+                <Camera className="size-3.5" /> {t('mobile.edit.uploadAvatar')}
               </Button>
               <Button size="sm" onClick={() => void pick('banner')}>
-                <Camera className="size-3.5" /> Upload banner
+                <Camera className="size-3.5" /> {t('mobile.edit.uploadBanner')}
               </Button>
               {draft.avatarUrl ? (
                 <Button size="sm" variant="danger" onClick={() => choose('avatar', '')}>
-                  <X className="size-3.5" /> Reset avatar
+                  <X className="size-3.5" /> {t('mobile.edit.resetAvatar')}
                 </Button>
               ) : null}
             </div>
@@ -301,7 +307,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
       </Panel>
 
       {recent.avatars.length > 0 ? (
-        <Panel title="Recent avatars">
+        <Panel title={t('mobile.edit.recentAvatars')}>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {recent.avatars.map((url) => {
               const active = draft.avatarUrl === url
@@ -309,15 +315,15 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 <div key={url} className="relative">
                   <button
                     type="button"
-                    aria-label="Use this avatar"
+                    aria-label={t('mobile.edit.useThisAvatar')}
                     aria-pressed={active}
                     onClick={() => choose('avatar', url)}
                     className={cn('relative size-12 overflow-hidden rounded-full border-2', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
                   >
-                    <Pic src={shown(url)} cells={false} className="size-full" imgClassName="size-full object-cover" fallback={<ImageOff className="size-4" aria-label="Did not load" />} />
+                    <Pic src={shown(url)} cells={false} className="size-full" imgClassName="size-full object-cover" fallback={<ImageOff className="size-4" aria-label={t('viewer.notLoaded')} />} />
                     {active ? <Tick /> : null}
                   </button>
-                  <button type="button" aria-label="Delete from recents" onClick={() => void deleteRecent('avatar', url)} className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-destructive text-destructive-foreground shadow">
+                  <button type="button" aria-label={t('mobile.edit.deleteFromRecents')} onClick={() => void deleteRecent('avatar', url)} className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-destructive text-destructive-foreground shadow">
                     <X className="size-3" />
                   </button>
                 </div>
@@ -328,7 +334,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
       ) : null}
 
       {recent.banners.length > 0 ? (
-        <Panel title="Recent banners">
+        <Panel title={t('mobile.edit.recentBanners')}>
           <div className="grid grid-cols-2 gap-2 pt-1">
             {recent.banners.map((url) => {
               const active = draft.bannerUrl === url
@@ -336,7 +342,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 <div key={url} className="relative">
                   <button
                     type="button"
-                    aria-label="Use this banner"
+                    aria-label={t('mobile.edit.useThisBanner')}
                     aria-pressed={active}
                     onClick={() => choose('banner', url)}
                     className={cn('kryo-radius relative aspect-[3/1] w-full overflow-hidden border-2', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
@@ -344,7 +350,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                     <Pic src={shown(url)} className="size-full" imgClassName="size-full object-cover" />
                     {active ? <Tick /> : null}
                   </button>
-                  <button type="button" aria-label="Delete from recents" onClick={() => void deleteRecent('banner', url)} className="kryo-pill absolute right-1 top-1 grid size-6 place-items-center bg-background/85 text-destructive">
+                  <button type="button" aria-label={t('mobile.edit.deleteFromRecents')} onClick={() => void deleteRecent('banner', url)} className="kryo-pill absolute right-1 top-1 grid size-6 place-items-center bg-background/85 text-destructive">
                     <Trash2 className="size-3" />
                   </button>
                 </div>
@@ -354,8 +360,8 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         </Panel>
       ) : null}
 
-      <Panel title="Kryoto banners">
-        <p className="text-[11px] leading-relaxed text-muted-foreground">Art by {ART_CREDIT}. Without your own banner, your profile shows one of these.</p>
+      <Panel title={t('mobile.edit.kryotoBanners')}>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">{t('mobile.edit.artBy', { artist: ART_CREDIT })}</p>
         <div className="grid grid-cols-2 gap-2 pt-1">
           {STOCK_BANNERS.map((b) => {
             const active = draft.bannerUrl === b.path
@@ -366,7 +372,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 type="button"
                 disabled={locked}
                 aria-pressed={active}
-                aria-label={locked ? `${b.title}: moving banners are a supporter perk` : b.title}
+                aria-label={locked ? t('mobile.edit.titleMovingBannersAreA', { title: b.title }) : b.title}
                 onClick={() => choose('banner', b.path)}
                 className={cn('kryo-radius relative aspect-[3/1] w-full overflow-hidden border-2 disabled:cursor-not-allowed', active ? 'border-primary ring-2 ring-primary/40' : 'border-border/80')}
               >
@@ -375,7 +381,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 {b.animated ? (
                   <span className="kryo-pill absolute bottom-1 left-1 flex items-center gap-1 bg-background/85 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground">
                     {locked ? <Lock className="size-2.5" /> : null}
-                    Animated
+                    {t('mobile.edit.animated')}
                   </span>
                 ) : null}
               </button>
@@ -384,26 +390,26 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         </div>
       </Panel>
 
-      <FieldRow label="Display name" counter={`${draft.displayName.length} / ${DISPLAY_NAME_LIMIT}`}>
-        <TextField value={draft.displayName} onChange={(v) => set('displayName', v)} max={DISPLAY_NAME_LIMIT} label="Display name" />
+      <FieldRow label={t('mobile.edit.displayName')} counter={`${draft.displayName.length} / ${DISPLAY_NAME_LIMIT}`}>
+        <TextField value={draft.displayName} onChange={(v) => set('displayName', v)} max={DISPLAY_NAME_LIMIT} label={t('mobile.edit.displayName')} />
       </FieldRow>
 
-      <Panel title="Location (optional)">
-        <p className="text-[11px] leading-relaxed text-muted-foreground">Share as much or as little as you like. Your location appears on your public profile and is hidden while you are anonymous.</p>
-        <Dropdown value={draft.location.country} options={countries} label="Profile country" onChange={(country) => (country ? setLocation({ country }) : set('location', { ...EMPTY_LOCATION }))} />
-        <FieldRow label="State / region">
-          <TextField value={draft.location.state} onChange={(v) => setLocation({ state: v })} max={LOCATION_TEXT_LIMIT} disabled={!hasCountry} label="State or region" />
+      <Panel title={t('mobile.edit.locationOptional')}>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">{t('mobile.edit.shareAsMuchOrAs')}</p>
+        <Dropdown value={draft.location.country} options={countries} label={t('mobile.edit.profileCountry')} onChange={(country) => (country ? setLocation({ country }) : set('location', { ...EMPTY_LOCATION }))} />
+        <FieldRow label={t('mobile.edit.stateRegion')}>
+          <TextField value={draft.location.state} onChange={(v) => setLocation({ state: v })} max={LOCATION_TEXT_LIMIT} disabled={!hasCountry} label={t('mobile.edit.stateOrRegion')} />
         </FieldRow>
-        <FieldRow label="City">
-          <TextField value={draft.location.city} onChange={(v) => setLocation({ city: v })} max={LOCATION_TEXT_LIMIT} disabled={!hasCountry} label="City" />
+        <FieldRow label={t('mobile.edit.city')}>
+          <TextField value={draft.location.city} onChange={(v) => setLocation({ city: v })} max={LOCATION_TEXT_LIMIT} disabled={!hasCountry} label={t('mobile.edit.city')} />
         </FieldRow>
       </Panel>
 
-      <FieldRow label="Bio" hint={ent.bioLimit === BIO_LIMIT_DEFAULT ? `Patrons get ${BIO_LIMIT_PATRON}.` : undefined}>
-        <RichField value={draft.bio} onChange={(v) => set('bio', v)} max={ent.bioLimit} rows={4} label="Bio" placeholder="A few words about you" />
+      <FieldRow label={t('mobile.edit.bio')} hint={ent.bioLimit === BIO_LIMIT_DEFAULT ? t('mobile.edit.patronsGet', { limit: BIO_LIMIT_PATRON }) : undefined}>
+        <RichField value={draft.bio} onChange={(v) => set('bio', v)} max={ent.bioLimit} rows={4} label={t('mobile.edit.bio')} placeholder={t('mobile.edit.aFewWordsAboutYou')} />
       </FieldRow>
 
-      <Perk title="Profile accent colour" held={ent.accent} hint="Tints your profile card with an aura glow, avatar halo and highlights that visitors see on your profile.">
+      <Perk title={t('mobile.edit.profileAccentColour')} held={ent.accent} hint={t('mobile.edit.tintsYourProfileCardWith')}>
         <div className="flex flex-wrap items-center gap-2">
           {PROFILE_ACCENT_PRESETS.map((preset) => {
             const active = draft.accent.toLowerCase() === preset.hex.toLowerCase()
@@ -412,7 +418,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 key={preset.id}
                 type="button"
                 disabled={!ent.accent}
-                aria-label={`${preset.name} (${preset.hex})`}
+                aria-label={`${t(preset.name)} (${preset.hex})`}
                 aria-pressed={active}
                 onClick={() => set('accent', preset.hex)}
                 className={cn('grid size-8 place-items-center rounded-full border-2', active ? 'border-foreground ring-2 ring-foreground/20' : 'border-transparent')}
@@ -425,37 +431,37 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         </div>
         <div className="flex items-center gap-2">
           <div className="w-28">
-            <TextField value={draft.accent} onChange={(v) => set('accent', v)} max={7} placeholder="#00f0ff" disabled={!ent.accent} label="Accent colour hex" />
+            <TextField value={draft.accent} onChange={(v) => set('accent', v)} max={7} placeholder="#00f0ff" disabled={!ent.accent} label={t('mobile.edit.accentColourHex')} />
           </div>
           {draft.accent ? (
             <Button size="sm" variant="ghost" disabled={!ent.accent} onClick={() => set('accent', '')}>
-              Reset
+              {t('settings.sounds.reset')}
             </Button>
           ) : null}
         </div>
       </Perk>
 
-      <Perk title="Profile links" held={ent.links} hint={`Add up to ${MAX_PROFILE_LINKS} public links (Steam, Discord, GitHub, Twitch, YouTube or a website) to show on your profile.`}>
+      <Perk title={t('mobile.edit.profileLinks')} held={ent.links} hint={t('mobile.edit.linksHint', { count: MAX_PROFILE_LINKS })}>
         {draft.links.map((link, i) => (
           <div key={i} className="kryo-radius grid gap-2 border border-border p-2.5">
             <div className="flex items-center justify-between gap-2">
-              <Dropdown value={link.platform} options={PLATFORM_OPTIONS} size="sm" label={`Platform for profile link ${i + 1}`} onChange={(platform) => setLink(i, { platform })} />
-              <button type="button" aria-label="Remove link" disabled={!ent.links} onClick={() => set('links', draft.links.filter((_, at) => at !== i))} className="grid size-8 place-items-center text-muted-foreground">
+              <Dropdown value={link.platform} options={platforms} size="sm" label={t('mobile.edit.linkPlatform', { n: i + 1 })} onChange={(platform) => setLink(i, { platform })} />
+              <button type="button" aria-label={t('mobile.edit.removeLink')} disabled={!ent.links} onClick={() => set('links', draft.links.filter((_, at) => at !== i))} className="grid size-8 place-items-center text-muted-foreground">
                 <X className="size-4" />
               </button>
             </div>
-            <TextField value={link.url} onChange={(v) => setLink(i, { url: v })} placeholder={PLATFORM_INFO[link.platform].placeholder} inputMode="url" disabled={!ent.links} label={`Address for profile link ${i + 1}`} />
-            <TextField value={link.label} onChange={(v) => setLink(i, { label: v })} max={LINK_LABEL_LIMIT} placeholder="Label (optional)" disabled={!ent.links} label={`Label for profile link ${i + 1}`} />
+            <TextField value={link.url} onChange={(v) => setLink(i, { url: v })} placeholder={PLATFORM_INFO[link.platform].placeholder} inputMode="url" disabled={!ent.links} label={t('mobile.edit.linkAddress', { n: i + 1 })} />
+            <TextField value={link.label} onChange={(v) => setLink(i, { label: v })} max={LINK_LABEL_LIMIT} placeholder={t('mobile.edit.labelOptional')} disabled={!ent.links} label={t('mobile.edit.linkLabel', { n: i + 1 })} />
           </div>
         ))}
         {draft.links.length < MAX_PROFILE_LINKS ? (
           <Button size="sm" disabled={!ent.links} className="justify-self-start" onClick={() => set('links', [...draft.links, { platform: 'steam', url: '', label: '' }])}>
-            <Plus className="size-3.5" /> Add profile link
+            <Plus className="size-3.5" /> {t('mobile.edit.addProfileLink')}
           </Button>
         ) : null}
       </Perk>
 
-      <Perk title="Avatar frame" held={ent.frame} hint="Pick a frame to sit around your avatar on your public profile.">
+      <Perk title={t('mobile.edit.avatarFrame')} held={ent.frame} hint={t('mobile.edit.pickAFrameToSit')}>
         <div className="grid grid-cols-2 gap-2">
           {AVATAR_FRAMES.map((f) => {
             const active = draft.frame === f.id
@@ -466,18 +472,18 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 disabled={!ent.frame}
                 aria-pressed={active}
                 onClick={() => set('frame', f.id)}
-                className={cn('kryo-radius grid gap-0.5 border p-3 text-left', active ? 'border-primary bg-primary/5 ring-2 ring-primary/40' : 'border-border/80 bg-card/40')}
+                className={cn('kryo-radius grid gap-0.5 border p-3 text-start', active ? 'border-primary bg-primary/5 ring-2 ring-primary/40' : 'border-border/80 bg-card/40')}
               >
-                <span className="text-xs font-semibold text-foreground">{f.name}</span>
-                <span className="text-[10px] leading-tight text-muted-foreground">{f.description}</span>
+                <span className="text-xs font-semibold text-foreground">{t(f.name)}</span>
+                <span className="text-[10px] leading-tight text-muted-foreground">{t(f.description)}</span>
               </button>
             )
           })}
         </div>
-        {ent.frame ? <Caption>Chosen: {frameLabel}</Caption> : null}
+        {ent.frame ? <Caption>{t('mobile.edit.chosenFrame', { name: frameLabel ? t(frameLabel) : '' })}</Caption> : null}
       </Perk>
 
-      <Perk title="Custom status & tagline" held={ent.status} hint="Shown under your display name on your public profile.">
+      <Perk title={t('mobile.edit.customStatusTagline')} held={ent.status} hint={t('mobile.edit.shownUnderYourDisplayName')}>
         <div className="flex items-center gap-2">
           <div className="w-14 shrink-0 [&_input]:px-0 [&_input]:text-center [&_input]:text-base">
             <TextField
@@ -489,17 +495,17 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
               }}
               disabled={!ent.status}
               placeholder="🙂"
-              label="Status emoji"
+              label={t('mobile.edit.statusEmoji')}
             />
           </div>
           <div className="min-w-0 flex-1">
-            <TextField value={draft.status} onChange={(v) => set('status', v)} max={MAX_CUSTOM_STATUS_LENGTH} placeholder="Set a custom tagline or gaming status..." disabled={!ent.status} label="Custom status" />
+            <TextField value={draft.status} onChange={(v) => set('status', v)} max={MAX_CUSTOM_STATUS_LENGTH} placeholder={t('mobile.edit.setACustomTaglineOr')} disabled={!ent.status} label={t('mobile.edit.customStatus')} />
           </div>
         </div>
         <div className="flex items-center justify-between">
           {draft.status ? (
             <Button size="sm" variant="ghost" disabled={!ent.status} onClick={() => set('status', '')}>
-              Clear status
+              {t('mobile.edit.clearStatus')}
             </Button>
           ) : (
             <span />
@@ -510,18 +516,18 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         </div>
       </Perk>
 
-      <Panel title="Privacy">
-        <ToggleRow label="Public profile" hint={`Anyone can view kryo.to/user/${me.username}`} checked={draft.isProfilePublic} onChange={(v) => set('isProfilePublic', v)} />
-        <ToggleRow label="Show my library on my profile" hint="Your game statuses and counts are visible to others" checked={draft.isLibraryPublic} onChange={(v) => set('isLibraryPublic', v)} />
+      <Panel title={t('mobile.edit.privacy')}>
+        <ToggleRow label={t('mobile.edit.publicProfile')} hint={t('mobile.edit.anyoneCanViewKryoTo', { username: me.username })} checked={draft.isProfilePublic} onChange={(v) => set('isProfilePublic', v)} />
+        <ToggleRow label={t('mobile.edit.showMyLibraryOnMy')} hint={t('mobile.edit.yourGameStatusesAndCounts')} checked={draft.isLibraryPublic} onChange={(v) => set('isLibraryPublic', v)} />
         <ToggleRow
-          label="Anonymous mode"
-          hint="Hide your name and avatar from public viewers everywhere on the site: comments, leaderboards and your profile page"
+          label={t('mobile.edit.anonymousMode')}
+          hint={t('mobile.edit.hideYourNameAndAvatar')}
           checked={draft.isAnonymous}
           onChange={(v) => set('isAnonymous', v)}
         />
       </Panel>
 
-      <LinkOut label="View my profile" url={`${API}/user/${me.username}`} />
+      <LinkOut label={t('mobile.edit.viewMyProfile')} url={`${API}/user/${me.username}`} />
 
       <SaveBar dirty={dirty} busy={busy} onSave={() => void save()} onReset={reset} status={say} />
 
@@ -529,7 +535,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         <Cropper
           file={crop.file}
           shape={crop.kind === 'avatar' ? 'circle' : 'banner'}
-          title={crop.kind === 'avatar' ? 'Edit avatar' : 'Edit banner'}
+          title={crop.kind === 'avatar' ? t('mobile.edit.editAvatar') : t('mobile.edit.editBanner')}
           onCancel={() => setCrop(null)}
           onApply={(blob, preview) => {
             stage(crop.kind, { blob, animated: false }, preview)
@@ -552,14 +558,15 @@ function Tick() {
 
 /** A perk-gated block: its controls render disabled, with the reason and a way to get the perk, until the account holds it. */
 function Perk({ title, held, hint, children }: { title: string; held: boolean; hint: string; children: ReactNode }) {
+  const t = useT()
   return (
     <Panel title={title}>
       {held ? null : (
         <div className="grid gap-2">
           <Caption className="flex items-center gap-1.5">
-            <Lock className="size-3" /> Supporter perk
+            <Lock className="size-3" /> {t('mobile.edit.supporterPerk')}
           </Caption>
-          <LinkOut label="See the perks on kryo.to" url={`${API}/perks`} />
+          <LinkOut label={t('mobile.edit.seeThePerksOnKryo')} url={`${API}/perks`} />
         </div>
       )}
       <div className={cn('grid gap-2.5', !held && 'pointer-events-none opacity-50')} aria-disabled={!held}>

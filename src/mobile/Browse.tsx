@@ -7,16 +7,19 @@ import { Button } from '@/ui'
 import { useApp } from '@/mobile/context'
 import { Busy, Chip, Notice, Sentinel, Strip } from '@/mobile/parts'
 import { GenreIcon } from '@/mobile/genre-icons'
+import { wordsOf } from '@/mobile/said'
 import { useUploadSlots } from '@/mobile/upload'
+import { useT } from '@/i18n'
 
 /** How many games Browse draws at first, and each time the end comes into view. */
 const PAGE = 24
 
+/** `label` is a message key. */
 const SORTS: { id: Sort; label: string }[] = [
-  { id: 'new', label: 'Newest' },
-  { id: 'rating', label: 'Top rated' },
-  { id: 'released', label: 'Released' },
-  { id: 'az', label: 'A-Z' },
+  { id: 'new', label: 'mobile.browse.sortNewest' },
+  { id: 'rating', label: 'mobile.browse.sortRating' },
+  { id: 'released', label: 'mobile.browse.sortReleased' },
+  { id: 'az', label: 'mobile.browse.sortAz' },
 ]
 
 /**
@@ -25,6 +28,7 @@ const SORTS: { id: Sort; label: string }[] = [
  * upload.
  */
 export function Browse() {
+  const t = useT()
   const { push } = useApp()
   const catalog = useCatalog()
   // The account's Hide leaves adult games out, as kryo.to's Browse does.
@@ -63,26 +67,26 @@ export function Browse() {
     <div className="grid gap-3">
       <div className="flex items-center justify-between gap-3">
         <div className="grid min-w-0 gap-0.5">
-          <h1 className="text-lg font-bold tracking-tight text-foreground">Browse games</h1>
+          <h1 className="text-lg font-bold tracking-tight text-foreground">{t('mobile.browse.browseGames')}</h1>
           <p className="text-[11px] text-muted-foreground">
             {/* No count until something has loaded: "0 games" reads as an empty catalog. */}
             {catalog.cards.length ? (
               <>
-                <span className="tabular-nums text-foreground">{count.toLocaleString()}</span> {count === 1 ? 'game' : 'games'}
-                {catalog.loading ? <span className="text-muted-foreground/70"> · loading more</span> : null}
+                <span className="tabular-nums text-foreground">{count.toLocaleString()}</span> {t('mobile.browse.gamesWord', { count })}
+                {catalog.loading ? <span className="text-muted-foreground/70"> {t('mobile.browse.loadingMore')}</span> : null}
               </>
-            ) : catalog.error ? '' : 'Loading games'}
+            ) : catalog.error ? '' : t('mobile.browse.loadingGames')}
           </p>
         </div>
         {/* A game that is not here: ask for it, and see what you asked for (Preview report 16). */}
         <Button size="sm" onClick={() => push({ kind: 'requests' })}>
           <Plus className="size-3" />
-          Request a game
+          {t('game.menu.requestGame')}
         </Button>
       </div>
       <Strip>
         <Chip active={genre === null} onClick={() => setGenre(null)}>
-          All
+          {t('kdn.parts.all')}
         </Chip>
         {genres.map((g) => (
           <Chip key={g} active={genre === g} onClick={() => setGenre(g)} icon={<GenreIcon genre={g} className="size-3.5 shrink-0" />}>
@@ -93,7 +97,7 @@ export function Browse() {
       <Strip>
         {SORTS.map((s) => (
           <Chip key={s.id} active={sort === s.id} onClick={() => setSort(s.id)}>
-            {s.label}
+            {t(s.label)}
           </Chip>
         ))}
       </Strip>
@@ -110,11 +114,11 @@ export function Browse() {
         ))}
       </ul>
       {catalog.error ? (
-        <Notice title="Could not load games" body={catalog.error} retry={() => void loadCatalog(true)} />
+        <Notice title={t('mobile.browse.couldNotLoadGames')} body={wordsOf(t, catalog.error)} retry={() => void loadCatalog(true)} />
       ) : !catalog.cards.length ? (
         <Busy />
       ) : !list.length ? (
-        <Notice title="No games" body="Nothing matches this filter." />
+        <Notice title={t('mobile.browse.noGames')} body={t('mobile.browse.nothingMatchesThisFilter')} />
       ) : null}
       <Sentinel disabled={shown >= list.length} onSeen={() => setShown((n) => n + PAGE)} />
     </div>

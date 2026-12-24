@@ -5,6 +5,7 @@ import { PictureThumb, PictureViewer } from '@/ui/PictureViewer'
 import { useDesign } from '@/lib/design'
 import { mediaRows } from '@/rich/attachment-layout'
 import type { CommentAttachment } from '@/mobile/catalog'
+import { useT } from '@/i18n'
 
 /**
  * A comment's photos, GIFs, clips and audio, as on kryo.to: each whole at its
@@ -13,6 +14,7 @@ import type { CommentAttachment } from '@/mobile/catalog'
  * the comment's pictures from there; a clip plays where it is.
  */
 export function Attachments({ items }: { items: CommentAttachment[] }) {
+  const t = useT()
   const [open, setOpen] = useState<number | null>(null)
   const [learnt, setLearnt] = useState<Record<string, { width: number; height: number }>>({})
   const [failed, setFailed] = useState<Record<string, boolean>>({})
@@ -36,7 +38,7 @@ export function Attachments({ items }: { items: CommentAttachment[] }) {
                 if (failed[a.id]) {
                   return (
                     <span key={a.id} style={cell} className="kryo-media-cell grid place-content-center justify-items-center gap-2 p-2 text-center text-[11px] text-muted-foreground">
-                      This file did not load.
+                      {t('mobile.chat.thisFileDidNotLoad')}
                       {shelf ? (
                         <Button
                           size="sm"
@@ -47,7 +49,7 @@ export function Attachments({ items }: { items: CommentAttachment[] }) {
                           }}
                         >
                           <RotateCcw className="size-3.5" aria-hidden />
-                          Try again
+                          {t('common.tryAgain')}
                         </Button>
                       ) : null}
                     </span>
@@ -64,7 +66,7 @@ export function Attachments({ items }: { items: CommentAttachment[] }) {
                   <PictureThumb
                     key={a.id}
                     src={a.url}
-                    label={`Open ${a.name}`}
+                    label={t('chat.file.open', { name: a.name })}
                     onOpen={() => setOpen(pictures.findIndex((p) => p.id === a.id))}
                     onSize={(width, height) => learn(a, width, height)}
                     style={cell}

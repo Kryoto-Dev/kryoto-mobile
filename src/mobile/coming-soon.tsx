@@ -11,16 +11,18 @@ import { ProfileLink, TeamName } from '@/mobile/identity'
 import { Note, PageHeader } from '@/mobile/parts'
 import { StaffTag } from '@/mobile/staff-tag'
 import { useLoadingWord, type UploadPhase } from '@/mobile/upload'
+import { T, useT } from '@/i18n'
 
 /** The steps a game goes through on its way, as kryo.to's coming-soon page names them. */
 const STEPS: UploadPhase[] = ['downloading', 'cracking', 'uploading', 'finishing', 'reviewing', 'live']
+/** Message keys. */
 const STEP_LABEL: Record<UploadPhase, string> = {
-  downloading: 'Downloading',
-  cracking: 'Cracking',
-  uploading: 'Uploading',
-  finishing: 'Finishing touches',
-  reviewing: 'Review',
-  live: 'Live',
+  downloading: 'mobile.soon.phase.downloading',
+  cracking: 'mobile.soon.phase.cracking',
+  uploading: 'mobile.soon.phase.uploading',
+  finishing: 'mobile.soon.phase.finishing',
+  reviewing: 'mobile.soon.phase.review',
+  live: 'mobile.soon.phase.live',
 }
 /** How often the page asks again, as kryo.to's (components/game/coming-soon-live.tsx). */
 const REFRESH_MS = 15_000
@@ -36,6 +38,7 @@ const pct = (v: number) => Math.round(Math.min(Math.max(v, 0), 100))
  * again now and then, and `onLive` opens the real game page once it is out.
  */
 export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: ComingSoon; onLive: () => void }) {
+  const t = useT()
   const { back, push } = useApp()
   const [d, setD] = useState(data)
   useEffect(() => setD(data), [data])
@@ -71,51 +74,57 @@ export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: Com
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader title="Coming soon" onBack={back} />
+      <PageHeader title={t('mobile.soon.title')} onBack={back} />
       <div className="grid gap-4 pb-6">
         <RevealArt
           cover={slot.cover}
           reveal={d.reveal}
           nsfw={slot.nsfw}
-          label={slot.cover ? 'The cover, still coming into focus' : 'No art yet'}
+          label={slot.cover ? t('mobile.soon.theCoverStillComingInto') : t('mobile.soon.noArtYet')}
           title={<TitleBar title={slot.title} hidden={slot.titleHidden} reveal={d.nameReveal} wrap />}
           className="aspect-[460/215] w-full border-b border-border"
         />
 
         <div className="grid gap-4 px-4">
           <div className="grid gap-2">
-            <Label>Coming soon</Label>
+            <Label>{t('mobile.soon.title')}</Label>
             <h2 className="text-2xl leading-tight tracking-tight">
               <TitleBar title={slot.title} hidden={slot.titleHidden} reveal={d.nameReveal} wrap />
             </h2>
             <p className="text-[11px] text-muted-foreground">
-              Brought by{' '}
-              {uploader ? (
-                <ProfileLink username={uploader.username} className="font-bold text-foreground">
-                  <TeamName username={uploader.username}>{uploader.name}</TeamName>
-                </ProfileLink>
-              ) : (
-                <>
-                  Kryoto <StaffTag of={`slot:${slot.id}`} />
-                </>
-              )}
+              <T
+                k="mobile.soon.broughtBy"
+                vars={{ name: uploader?.name ?? 'Kryoto' }}
+                tags={{
+                  who: () =>
+                    uploader ? (
+                      <ProfileLink username={uploader.username} className="font-bold text-foreground">
+                        <TeamName username={uploader.username}>{uploader.name}</TeamName>
+                      </ProfileLink>
+                    ) : (
+                      <>
+                        Kryoto <StaffTag of={`slot:${slot.id}`} />
+                      </>
+                    ),
+                }}
+              />
               {' · '}
-              {overall}% of the way
+              {t('mobile.soon.percentOfTheWay', { percent: overall })}
             </p>
           </div>
 
           {/* The journey, one step at a time; the review step says which wait it is. */}
-          <ol className="grid gap-1.5" aria-label="Where this game is">
+          <ol className="grid gap-1.5" aria-label={t('mobile.soon.whereThisGameIs')}>
             {STEPS.map((phase, i) => {
               const state = i < at ? 'done' : i === at ? 'now' : 'next'
               const label =
                 phase === 'reviewing'
                   ? review === 'tester'
-                    ? 'Waiting for a tester'
+                    ? t('mobile.soon.waitingForTester')
                     : review === 'staff'
-                      ? 'Being reviewed by staff'
-                      : 'Review'
-                  : STEP_LABEL[phase]
+                      ? t('mobile.soon.staffReview')
+                      : t('mobile.soon.phase.review')
+                  : t(STEP_LABEL[phase])
               return (
                 <li
                   key={phase}
@@ -141,12 +150,12 @@ export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: Com
                     <span>{label}</span>
                     {state === 'now' && phase !== 'reviewing' && phase !== 'live' ? (
                       <span className="flex items-center gap-2 text-xs font-normal uppercase tracking-wider text-muted-foreground">
-                        <span className="truncate">{word}</span>
+                        {word !== label ? <span className="truncate">{word}</span> : null}
                         {d.hasProgress ? <span className="shrink-0 tabular-nums text-foreground">{pct(slot.percent)}%</span> : null}
                       </span>
                     ) : null}
                     {state === 'now' && phase === 'reviewing' && reviewSince ? (
-                      <span className="text-xs font-normal text-muted-foreground">since {ago(reviewSince)}</span>
+                      <span className="text-xs font-normal text-muted-foreground">{t('mobile.soon.since', { when: ago(reviewSince) })}</span>
                     ) : null}
                   </span>
                 </li>
@@ -156,32 +165,32 @@ export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: Com
 
           {request ? (
             <p className="text-sm text-muted-foreground">
-              Requested by the community.{' '}
+              {t('mobile.soon.requestedByCommunity')}{' '}
               <button
                 type="button"
                 onClick={() => push({ kind: 'requests', pick: request.slug })}
                 className="inline-flex items-center gap-1 text-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
               >
-                Your requests
-                <ArrowRight className="size-3" aria-hidden />
+                {t('mobile.notify.group.requests')}
+                <ArrowRight className="size-3 rtl:-scale-x-100" aria-hidden />
               </button>
             </p>
           ) : null}
 
           {dlc.length ? (
-            <ul className="grid gap-1" aria-label="On its way to this game">
+            <ul className="grid gap-1" aria-label={t('mobile.soon.onItsWayToThis')}>
               {dlc.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                   <Package className="size-3.5 shrink-0" aria-hidden />
                   {s.kind === 'update' ? (
-                    <span>New build on its way</span>
+                    <span>{t('mobile.soon.newBuildOnItsWay')}</span>
                   ) : (
                     <span>
-                      DLC on its way: <span className="text-foreground">{s.name}</span>
+                      <T k="mobile.soon.dlcOnItsWay" vars={{ name: s.name }} tags={{ v: (c) => <span className="text-foreground">{c}</span> }} />
                     </span>
                   )}
                   <span className="uppercase tracking-wider">
-                    {STEP_LABEL[s.phase]}
+                    {t(STEP_LABEL[s.phase])}
                     {s.hasProgress ? ` ${pct(s.percent)}%` : ''}
                   </span>
                 </li>
@@ -191,11 +200,11 @@ export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: Com
 
           <Note>
             {slot.phase === 'reviewing'
-              ? 'Uploaded and waiting on a person. It gets its full page once somebody has run it.'
-              : 'This page fills in as the game arrives. Anything you write here stays on its page once it is live.'}
+              ? t('mobile.soon.uploadedAndWaitingOnA')
+              : t('mobile.soon.thisPageFillsInAs')}
           </Note>
 
-          <Comments slug={slug} label="Talk while it arrives" />
+          <Comments slug={slug} label={t('mobile.soon.talkWhileItArrives')} />
         </div>
       </div>
     </div>

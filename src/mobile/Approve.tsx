@@ -5,6 +5,7 @@ import { Button, Caption } from '@/ui'
 import { answerSignIn, groupCode, lookupSignIn, type PendingSignIn } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
 import { Block, Busy, Note, Notice, PageHeader } from '@/mobile/parts'
+import { T, useT } from '@/i18n'
 
 type State = { kind: 'loading' } | { kind: 'found'; request: PendingSignIn } | { kind: 'error'; message: string } | { kind: 'done'; decision: 'approve' | 'deny' }
 
@@ -17,6 +18,7 @@ type State = { kind: 'loading' } | { kind: 'found'; request: PendingSignIn } | {
  * sign-in is getting somebody to approve a code that is not theirs.
  */
 export function ApprovePage({ code }: { code: string }) {
+  const t = useT()
   const { token, me, back, fail } = useApp()
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [busy, setBusy] = useState(false)
@@ -45,24 +47,24 @@ export function ApprovePage({ code }: { code: string }) {
     }
   }
 
-  const name = me ? me.displayName || me.username : 'your account'
+  const name = me ? me.displayName || me.username : t('mobile.approve.yourAccount')
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader title="Sign in a device" onBack={back} />
+      <PageHeader title={t('mobile.approve.signInADevice')} onBack={back} />
       <div className="grid gap-4 px-4 py-6">
         {state.kind === 'loading' ? (
-          <Busy label="Looking up the code" />
+          <Busy label={t('mobile.approve.lookingUpTheCode')} />
         ) : state.kind === 'error' ? (
-          <Notice title="That code did not work" body={state.message}>
-            <Button onClick={back}>Back</Button>
+          <Notice title={t('mobile.approve.thatCodeDidNotWork')} body={state.message}>
+            <Button onClick={back}>{t('bigpicture.back')}</Button>
           </Notice>
         ) : state.kind === 'done' ? (
           <Notice
-            title={state.decision === 'approve' ? 'Approved' : 'Refused'}
-            body={state.decision === 'approve' ? 'The device signs in within a few seconds. You can sign it out any time in kryo.to Settings, Sessions.' : 'Nothing was signed in.'}
+            title={state.decision === 'approve' ? t('mobile.approve.approved') : t('mobile.approve.refused')}
+            body={state.decision === 'approve' ? t('mobile.approve.theDeviceSignsInWithin') : t('mobile.approve.nothingWasSignedIn')}
           >
             <Button variant="primary" onClick={back}>
-              Done
+              {t('bigpicture.setup.done')}
             </Button>
           </Notice>
         ) : (
@@ -76,20 +78,24 @@ export function ApprovePage({ code }: { code: string }) {
                 </div>
               </div>
               <dl className="grid gap-1.5 text-xs">
-                <Row label="Code" value={groupCode(code)} />
-                {state.request.requestIp ? <Row label="Asked from" value={state.request.requestIp} /> : null}
-                <Row label="Asked at" value={new Date(state.request.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} />
+                <Row label={t('chat.editor.code')} value={groupCode(code)} />
+                {state.request.requestIp ? <Row label={t('mobile.approve.askedFrom')} value={state.request.requestIp} /> : null}
+                <Row label={t('mobile.approve.askedAt')} value={new Date(state.request.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} />
               </dl>
             </Block>
             <Note>
-              Approving signs that device in as <ProfileLink username={me?.username} className="font-bold text-foreground"><TeamName username={me?.username}>{name}</TeamName></ProfileLink>. Only approve a code you asked for yourself, on a screen you are looking at.
+              <T
+                k="mobile.approve.signsInAs"
+                vars={{ name }}
+                tags={{ who: () => <ProfileLink username={me?.username} className="font-bold text-foreground"><TeamName username={me?.username}>{name}</TeamName></ProfileLink> }}
+              />
             </Note>
             <div className="grid grid-cols-2 gap-2">
               <Button size="lg" variant="danger" disabled={busy} onClick={() => void decide('deny')}>
-                Refuse
+                {t('mobile.approve.refuse')}
               </Button>
               <Button size="lg" disabled={busy} onClick={() => void decide('approve')}>
-                Approve
+                {t('mobile.approve.approve')}
               </Button>
             </div>
           </>

@@ -31,6 +31,7 @@ import {
 } from '@/ui/pixel-icons'
 import { cn } from '../lib/utils'
 import { TeamGem } from './pixel-badges'
+import { useT } from '@/i18n'
 
 /**
  * The badges beside a name, drawn exactly as kryo.to draws them.
@@ -128,6 +129,7 @@ function toneClass(tone: string): string {
 
 /** One badge, as kryo.to's `BadgeChip` draws it. */
 export function BadgeChip({ view, onOpen }: { view: BadgeView; onOpen?: (href: string) => void }) {
+  const t = useT()
   const Icon = view.icon ? ICON[view.icon] : null
   // A staff role is Kryoto's own badge: the team gem, in a pixel-cut chip (as on kryo.to).
   const chip = view.kind === 'staff' ? (
@@ -140,14 +142,14 @@ export function BadgeChip({ view, onOpen }: { view: BadgeView; onOpen?: (href: s
       {Icon ? <Icon className={cn('size-3 shrink-0', view.fill && 'fill-current')} aria-hidden /> : null}
       {view.label}
       {view.pips ? (
-        <span aria-hidden className="ml-0.5 flex items-center gap-px">
+        <span aria-hidden className="ms-0.5 flex items-center gap-px">
           {Array.from({ length: view.pips.total }, (_, i) => (
             <span key={i} className={cn('h-2 w-[3px]', i < view.pips!.filled ? 'bg-current' : 'bg-current opacity-25')} />
           ))}
         </span>
       ) : null}
       {view.platforms.length ? (
-        <span aria-hidden className="ml-0.5 flex items-center gap-0.5 opacity-80">
+        <span aria-hidden className="ms-0.5 flex items-center gap-0.5 opacity-80">
           {view.platforms.map((p) => {
             const P = ICON[p.icon] ?? Monitor
             return <P key={p.id} className="size-2.5" />
@@ -161,7 +163,7 @@ export function BadgeChip({ view, onOpen }: { view: BadgeView; onOpen?: (href: s
     <button
       type="button"
       onClick={() => onOpen(view.href!)}
-      aria-label={`${view.title}. More about it`}
+      aria-label={t('mobile.badge.titleMoreAboutIt', { title: view.title })}
       className="kryo-pill inline-flex outline-none transition-opacity active:opacity-80 focus-visible:ring-2 focus-visible:ring-primary"
     >
       {chip}

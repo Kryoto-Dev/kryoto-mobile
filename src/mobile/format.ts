@@ -1,9 +1,13 @@
 import { useI18n } from '@/i18n'
 import { intlLocale, type Translator } from '@/i18n/core'
+import { DEFAULT_LANGUAGE } from '@/i18n/languages'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
+
+/** Whose way of writing a date: the app's language, and for English what the screen always used (the phone's own unless it names one). */
+export const dateLocale = (language: string, english?: string) => (language === DEFAULT_LANGUAGE ? english : intlLocale(language))
 
 /** `ago` in the app's language. */
 export function useAgo(): (iso: string | null | undefined) => string {

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { byTitle } from '@/lib/format'
 import { API } from '@/mobile/auth'
 import { refusal } from '@/mobile/catalog'
+import { unreachable } from '@/mobile/net'
 
 /**
  * kryo.to's whole catalog as cards (`/api/games/cards`, newest first), paged
@@ -40,7 +41,7 @@ export type CatalogState = {
   total: number
   /** More pages are still on their way. */
   loading: boolean
-  error: string | null
+  error: unknown
 }
 
 const PAGE = 500
@@ -59,7 +60,7 @@ function publish(next: CatalogState) {
 
 async function page(offset: number): Promise<{ cards: CatalogCard[]; total: number }> {
   const res = await fetch(`${API}/api/games/cards?limit=${PAGE}&offset=${offset}`, { credentials: 'omit' }).catch(() => null)
-  if (!res) throw new Error('Could not reach kryo.to.')
+  if (!res) throw unreachable()
   if (!res.ok) throw await refusal(res)
   const body: { cards?: CatalogCard[]; total?: number } = await res.json()
   return { cards: body.cards ?? [], total: body.total ?? 0 }
@@ -82,7 +83,7 @@ export async function loadCatalog(force = false): Promise<void> {
     loadedAt = Date.now()
     publish({ ...state, loading: false })
   } catch (e) {
-    publish({ ...state, loading: false, error: e instanceof Error ? e.message : String(e) })
+    publish({ ...state, loading: false, error: e })
   } finally {
     running = false
   }

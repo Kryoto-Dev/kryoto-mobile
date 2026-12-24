@@ -158,7 +158,7 @@ export function Players({ slug }: { slug: string }) {
         <span className="grid min-w-0">
           <span className="truncate text-sm font-bold text-foreground">
             <TeamName username={p.username}>{nameOf(p)}</TeamName>
-            {p.friend ? <span className="ml-2 text-[10px] font-normal uppercase tracking-wider text-primary">{t('library.players.friend')}</span> : null}
+            {p.friend ? <span className="ms-2 text-[10px] font-normal uppercase tracking-wider text-primary">{t('library.players.friend')}</span> : null}
           </span>
           {detail ? <span className="truncate text-[11px] text-muted-foreground">{detail}</span> : null}
         </span>

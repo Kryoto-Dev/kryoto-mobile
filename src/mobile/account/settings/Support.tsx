@@ -26,6 +26,7 @@ export function SupportTab() {
 
 // lib/donations.ts
 const DONATION_CHAINS = ['monero', 'bitcoin', 'litecoin', 'ethereum', 'other'] as const
+const TICKER: Partial<Record<(typeof DONATION_CHAINS)[number], string>> = { monero: 'XMR', bitcoin: 'BTC', litecoin: 'LTC', ethereum: 'ETH' }
 type DonationChain = (typeof DONATION_CHAINS)[number]
 /** Names, and one message key: draw them with `chainWord`. */
 const DONATION_CHAIN_LABEL: Record<DonationChain, string> = {
@@ -363,7 +364,7 @@ function ClaimForm({ credited, onSent }: { credited: { leaderboardOptOut: boolea
       )}
 
       <FieldRow label={t('mobile.support.amount')} hint={t('shell.previewReport.titleYours')}>
-        <TextField value={amountText} onChange={setAmountText} placeholder={method === 'kofi' ? '$10' : '$10 in XMR'} label={t('mobile.support.amount')} />
+        <TextField value={amountText} onChange={setAmountText} placeholder={method === 'kofi' || !TICKER[chain] ? '$10' : `$10 (${TICKER[chain]})`} label={t('mobile.support.amount')} />
       </FieldRow>
 
       <FieldRow label={t('mobile.support.proof')} hint={method === 'crypto' ? t('mobile.support.aScreenshotOfTheSent') : t('mobile.support.optionalWithATransactionId')}>

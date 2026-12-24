@@ -9,6 +9,10 @@ try {
   await page.goto('http://localhost:1423/mobile.html')
   const results = await page.evaluate(async () => {
     const { parsePairingUri, pairFromQr, pairLan, isLanHost, accountMachines, isRemoteOff, RemoteOff } = await import('/src/mobile/link.ts')
+    // What the player reads, in English: the app's own failures carry a message key (src/mobile/said.ts).
+    const { wordsOf } = await import('/src/mobile/said.ts')
+    const { createTranslator } = await import('/src/i18n/core.ts')
+    const { t } = createTranslator('en', null, (await import('/src/i18n/messages/en/mobile.json')).default)
     const cases = []
     const check = (name, ok) => { if (!ok) throw new Error(name); cases.push(name) }
     check('only valid private IPv4 and ports', isLanHost('192.168.1.5:47821') && !isLanHost('192.168.999.5:47821') && !isLanHost('8.8.8.8:80') && !isLanHost('192.168.1.5:65536'))
@@ -46,7 +50,7 @@ try {
     check('LAN pairing never receives account credentials', !calls.find((c) => c.method === 'POST').headers.authorization)
     mode = 'expired'; calls = []
     let error = ''
-    try { await pairFromQr(qr) } catch (e) { error = e.message }
+    try { await pairFromQr(qr) } catch (e) { error = wordsOf(t, e) }
     check('used / expired code is not retried on other addresses', error === 'Wrong code.' && calls.filter((c) => c.method === 'POST').length === 1)
     mode = 'legacy'; calls = []
     result = await pairFromQr('kryoto://pair?c=123456&h=192.168.1.5:47821')
@@ -57,23 +61,23 @@ try {
     check('relay pairing does not spend LAN codes', !calls.some((c) => c.method === 'POST'))
     for (const invalid of ['wrong-account', 'old-relay', 'wrong-id']) {
       mode = invalid; calls = []; error = ''
-      try { await pairFromQr(qr, invalid === 'wrong-id' ? null : 'account-test-token') } catch (e) { error = e.message }
+      try { await pairFromQr(qr, invalid === 'wrong-id' ? null : 'account-test-token') } catch (e) { error = wordsOf(t, e) }
       check(`reject ${invalid} without consuming pairing code`, error.includes('Could not reach') && !calls.some((c) => c.method === 'POST'))
     }
     mode = 'remote-off'; calls = []
     result = await pairFromQr(qr, 'account-test-token')
     check('Remote off: Wi-Fi pairing still works, with no kryo.to link', !!result.lan && !result.relay)
     mode = 'remote-off-away'; calls = []; error = ''
-    try { await pairFromQr(qr, 'account-test-token') } catch (e) { error = e.message }
+    try { await pairFromQr(qr, 'account-test-token') } catch (e) { error = wordsOf(t, e) }
     check('Remote off: away from the PC there is no way through kryo.to', error.includes('Could not reach') && !calls.some((c) => c.method === 'POST'))
     error = null
     try { await accountMachines('account-test-token') } catch (e) { error = e }
     check('Remote off: the account PC list says so', error instanceof RemoteOff && isRemoteOff(error))
     mode = 'incomplete'; error = ''
-    try { await pairLan('192.168.1.5:47821', '123456') } catch (e) { error = e.message }
+    try { await pairLan('192.168.1.5:47821', '123456') } catch (e) { error = wordsOf(t, e) }
     check('reject incomplete pairing replies', error.includes('incomplete'))
     calls = []; error = ''
-    try { await pairLan('8.8.8.8:80', '123456') } catch (e) { error = e.message }
+    try { await pairLan('8.8.8.8:80', '123456') } catch (e) { error = wordsOf(t, e) }
     check('manual entry validates before networking', error.includes('private address') && calls.length === 0)
     return cases
   })

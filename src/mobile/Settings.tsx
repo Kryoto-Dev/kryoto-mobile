@@ -18,6 +18,7 @@ import { NotificationsTab } from '@/mobile/account/settings/Notifications'
 import { SecurityTab } from '@/mobile/account/settings/Security'
 import { SupportTab } from '@/mobile/account/settings/Support'
 import { useT } from '@/i18n'
+import { wordsOf } from '@/mobile/said'
 
 // Chat's settings need the encrypted engine, which loads with chat (App.tsx).
 const ChatSettingsScreen = lazy(() => import('@/mobile/Chat').then((m) => ({ default: m.ChatSettingsScreen })))
@@ -108,6 +109,7 @@ function SettingsHome() {
     try {
       const code = parseSignInCode(
         await scanQr({
+          t,
           title: t('mobile.settings.signInOnKryoTo'),
           hint: t('mobile.settings.holdThePhoneSteadyOver'),
           steps: [t('mobile.settings.openKryoToOnThe'), t('mobile.settings.chooseSignInWithYour'), t('mobile.settings.scanTheCodeItShows')],
@@ -119,7 +121,7 @@ function SettingsHome() {
       }
       push({ kind: 'approve', code })
     } catch (e) {
-      if (!(e instanceof ScanCancelled)) toast(e instanceof Error ? e.message : String(e))
+      if (!(e instanceof ScanCancelled)) toast(wordsOf(t, e))
     }
   }
 

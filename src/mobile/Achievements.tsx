@@ -84,7 +84,7 @@ function Row({ a }: { a: PhoneAchievement }) {
         <span className="block truncate text-xs font-bold text-foreground">{secret ? t('game.achievements.hidden') : a.name}</span>
         {secret || !a.description ? null : <span className="block text-[11px] leading-snug text-muted-foreground">{a.description}</span>}
       </span>
-      <span className="text-right text-[10px] tabular-nums text-muted-foreground">
+      <span className="text-end text-[10px] tabular-nums text-muted-foreground">
         {a.unlocked && a.unlockedAt ? new Date(a.unlockedAt * 1000).toLocaleDateString() : a.unlocked ? t('mobile.game.unlocked') : t('mobile.game.locked')}
       </span>
     </li>

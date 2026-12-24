@@ -9,6 +9,9 @@ import { API } from '@/mobile/auth'
 import { putUpload, request } from '@/mobile/net'
 import { Block, Note, useBackCloses } from '@/mobile/parts'
 import { PictureThumb, PictureViewer } from '@/ui/PictureViewer'
+import { useT, T, useI18n } from '@/i18n'
+import { Fault, wordsOf } from '@/mobile/said'
+import { dateLocale } from '@/mobile/format'
 
 /**
  * Report a bug / Suggest something in Kryoto Mobile Preview (kryo.to
@@ -20,7 +23,14 @@ import { PictureThumb, PictureViewer } from '@/ui/PictureViewer'
 
 type Kind = 'bug' | 'idea' | 'yours'
 type Report = { id: string; kind: 'bug' | 'idea'; what: string; status: string; staffNote: string | null; rewardKryos: number; paid: boolean; createdAt: string }
-const STATUS: Record<string, string> = { new: 'Waiting', accepted: 'Accepted', fixed: 'Fixed', duplicate: 'Already known', declined: 'Not taken' }
+/** Message keys. */
+const STATUS: Record<string, string> = {
+  new: 'shell.previewReport.statusNew',
+  accepted: 'shell.previewReport.statusAccepted',
+  fixed: 'shell.previewReport.statusFixed',
+  duplicate: 'shell.previewReport.statusDuplicate',
+  declined: 'shell.previewReport.statusDeclined',
+}
 const TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'video/mp4', 'video/webm']
 const MAX = 8 * 1024 * 1024
 /** A box of several lines takes the reader's box corners: the one-line field's pill would make it a capsule. */
@@ -92,10 +102,10 @@ const toDataUrl = (blob: Blob) =>
 
 /** One file up: kryo.to hands out an upload address, the phone puts the bytes there. */
 async function upload(token: string, blob: Blob, name: string): Promise<string> {
-  if (blob.size > MAX) throw new Error(`${name} is larger than 8 MB.`)
+  if (blob.size > MAX) throw new Fault('mobile.preview.tooLarge', { name })
   const { json } = await request<{ id: string; uploadUrl: string }>(`${API}/api/preview/reports/attachments`, { method: 'POST', token, body: { name, type: blob.type || 'image/png', size: blob.size } })
   const status = await putUpload(json.uploadUrl, blob.type ? blob : new Blob([blob], { type: 'image/png' }))
-  if (status < 200 || status >= 300) throw new Error(`Uploading ${name} failed (${status}).`)
+  if (status < 200 || status >= 300) throw new Fault('mobile.preview.uploadFailed', { name, status: String(status) })
   return json.id
 }
 
@@ -160,6 +170,7 @@ async function sendSignedOut(q: Queued): Promise<boolean> {
 }
 
 export function PreviewReportButton({ token, page, username }: { token: string | null; page: string; username: string | null }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [taking, setTaking] = useState(false)
   const [shot, setShot] = useState<Blob | null>(null)
@@ -170,7 +181,7 @@ export function PreviewReportButton({ token, page, username }: { token: string |
       <button
         type="button"
         data-screenshot-skip
-        aria-label="Report a bug or suggest something"
+        aria-label={t('shell.previewReport.buttonTitle')}
         disabled={taking}
         onClick={async () => {
           setTaking(true)
@@ -181,7 +192,7 @@ export function PreviewReportButton({ token, page, username }: { token: string |
         className="kryo-pill fixed bottom-[calc(var(--sab)+4.75rem)] right-4 z-40 flex h-9 items-center gap-1.5 border border-border bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground shadow-lg"
       >
         <MessageSquarePlus className="size-3.5" />
-        {taking ? 'Picture...' : 'Report'}
+        {taking ? t('mobile.preview.picture') : t('shell.previewReport.report')}
       </button>
       {open ? <Sheet token={token} page={page} username={username} shot={shot} dropShot={() => setShot(null)} onClose={() => setOpen(false)} /> : null}
     </>
@@ -189,6 +200,7 @@ export function PreviewReportButton({ token, page, username }: { token: string |
 }
 
 function Sheet({ token, page, username, shot, dropShot, onClose }: { token: string | null; page: string; username: string | null; shot: Blob | null; dropShot: () => void; onClose: () => void }) {
+  const t = useT()
   const signedOut = !token
   // Back closes the form (or its picture first), not the page under it: what was typed about that page went with it.
   useBackCloses(true, onClose)
@@ -215,7 +227,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
 
   async function send() {
     setError(null)
-    if (!what.trim()) return setError(kind === 'bug' ? 'Say what happened.' : 'Say what you would like.')
+    if (!what.trim()) return setError(kind === 'bug' ? t('shell.previewReport.sayWhatHappened') : t('shell.previewReport.sayWhatYouWouldLike'))
     setBusy(true)
     try {
       if (signedOut) {
@@ -226,7 +238,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
       }
       setSent(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send it.')
+      setError(e instanceof Error ? wordsOf(t, e) : t('shell.previewReport.couldNotSend'))
     } finally {
       setBusy(false)
     }
@@ -247,12 +259,12 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
               className={cn('kryo-pill flex h-8 items-center gap-1.5 px-3 text-[11px] uppercase tracking-wider', kind === k ? 'bg-primary font-bold text-primary-foreground' : 'text-muted-foreground')}
             >
               {k === 'bug' ? <TriangleAlert className="size-3.5" /> : k === 'idea' ? <Sparkles className="size-3.5" /> : <Inbox className="size-3.5" />}
-              {k === 'bug' ? 'Bug' : k === 'idea' ? 'Idea' : 'Yours'}
+              {k === 'bug' ? t('shell.previewReport.tabBug') : k === 'idea' ? t('shell.previewReport.tabIdea') : t('shell.previewReport.tabYours')}
             </button>
           ))}
         </div>
         <span className="grow" />
-        <IconButton label="Close" onClick={onClose}>
+        <IconButton label={t('chat.pane.close')} onClick={onClose}>
           <X className="size-4" />
         </IconButton>
       </header>
@@ -262,65 +274,64 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
         ) : sent && signedOut ? (
           <Block className="justify-items-center text-center">
             <Send className="size-6 text-muted-foreground" />
-            <p className="text-sm font-bold text-foreground">{queuedSent ? 'Sent. Thank you.' : 'Saved on this phone.'}</p>
+            <p className="text-sm font-bold text-foreground">{queuedSent ? t('shell.previewReport.sentThanks') : t('mobile.preview.savedOnThisPhone')}</p>
             <Note>
-              {queuedSent ? "Staff can read what you wrote now, under this phone's diagnostic id. " : 'kryo.to could not be reached just now. '}
-              The whole report, picture included, goes to the Preview by itself the next time you sign in.
+              {t(queuedSent ? 'mobile.preview.staffCanRead' : 'mobile.preview.notReached')}
             </Note>
             <Note>
-              Diagnostic id: <span className="select-all font-bold text-foreground">{diagnosticId()}</span>
+              <T k="mobile.preview.diagnosticId" vars={{ id: diagnosticId() }} tags={{ b: (c) => <span className="select-all font-bold text-foreground">{c}</span> }} />
             </Note>
-            <Button onClick={onClose}>Done</Button>
+            <Button onClick={onClose}>{t('bigpicture.setup.done')}</Button>
           </Block>
         ) : sent ? (
           <Block className="justify-items-center text-center">
             <Send className="size-6 text-muted-foreground" />
-            <p className="text-sm font-bold text-foreground">Sent. Thank you.</p>
-            <Note>Staff read every one. You will hear when they decide, and an accepted one can earn Kryos.</Note>
-            <Button onClick={() => setKind('yours')}>See it under Yours</Button>
+            <p className="text-sm font-bold text-foreground">{t('shell.previewReport.sentThanks')}</p>
+            <Note>{t('shell.previewReport.staffReadEvery')}</Note>
+            <Button onClick={() => setKind('yours')}>{t('shell.previewReport.seeUnderYours')}</Button>
           </Block>
         ) : (
           <>
             <div className="grid gap-1.5">
-              <Label>{kind === 'bug' ? 'What happened?' : 'What would you like?'}</Label>
+              <Label>{kind === 'bug' ? t('shell.previewReport.whatHappenedLabel') : t('shell.previewReport.whatYouWouldLikeLabel')}</Label>
               <div className="relative">
-                <RichTextarea ref={box} aria-label="What happened" rows={4} maxLength={4000} className={BOX} value={what} onValueChange={setWhat} />
+                <RichTextarea ref={box} aria-label={t('shell.previewReport.whatHappened')} rows={4} maxLength={4000} className={BOX} value={what} onValueChange={setWhat} />
                 <EmojiButton target={box} value={what} onValueChange={setWhat} className="absolute bottom-1.5 right-1.5" />
               </div>
             </div>
             {kind === 'bug' ? (
               <div className="grid gap-1.5">
-                <Label>Steps to see it (if you know them)</Label>
+                <Label>{t('shell.previewReport.stepsLabel')}</Label>
                 <div className="relative">
-                  <RichTextarea ref={stepsBox} aria-label="Steps to see it" rows={3} maxLength={4000} className={BOX} value={steps} onValueChange={setSteps} />
+                  <RichTextarea ref={stepsBox} aria-label={t('shell.previewReport.steps')} rows={3} maxLength={4000} className={BOX} value={steps} onValueChange={setSteps} />
                   <EmojiButton target={stepsBox} value={steps} onValueChange={setSteps} className="absolute bottom-1.5 right-1.5" />
                 </div>
               </div>
             ) : null}
             <div className="grid gap-1.5">
-              <Label>Picture</Label>
+              <Label>{t('shell.previewReport.picture')}</Label>
               {shotUrl ? (
                 <div className="kryo-radius relative overflow-hidden border border-border">
-                  <PictureThumb src={shotUrl} label="Open the screen when you pressed Report" onOpen={() => setShotOpen(true)} lazy={false} className="h-56 w-full" imgClassName="object-top" />
-                  {shotOpen ? <PictureViewer pictures={[{ src: shotUrl, alt: 'The screen when you pressed Report' }]} index={0} onClose={() => setShotOpen(false)} /> : null}
+                  <PictureThumb src={shotUrl} label={t('mobile.preview.openTheScreenWhenYou')} onOpen={() => setShotOpen(true)} lazy={false} className="h-56 w-full" imgClassName="object-top" />
+                  {shotOpen ? <PictureViewer pictures={[{ src: shotUrl, alt: t('mobile.preview.theScreenWhenYouPressed') }]} index={0} onClose={() => setShotOpen(false)} /> : null}
                   <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-background/85 px-2 py-1 text-[11px] text-muted-foreground">
-                    <span className="flex-1">Taken when you pressed Report</span>
-                    <button type="button" onClick={dropShot} aria-label="Leave the picture out">
+                    <span className="flex-1">{t('shell.previewReport.pictureTaken')}</span>
+                    <button type="button" onClick={dropShot} aria-label={t('shell.previewReport.leavePictureOut')}>
                       <X className="size-3" />
                     </button>
                   </div>
                 </div>
               ) : (
                 <Note className="flex items-center gap-1.5">
-                  <Camera className="size-3.5" /> No picture. Add one of your own below if it helps.
+                  <Camera className="size-3.5" /> {t('mobile.preview.noPictureAddOneOf')}
                 </Note>
               )}
             </div>
             <div className="grid gap-1.5">
               <div className="flex items-center gap-2">
-                <Label>Files</Label>
+                <Label>{t('shell.previewReport.files')}</Label>
                 <Button size="sm" onClick={() => picker.current?.click()} disabled={files.length >= 4}>
-                  <Paperclip className="size-3.5" /> Add
+                  <Paperclip className="size-3.5" /> {t('shell.previewReport.addFile')}
                 </Button>
                 <input ref={picker} type="file" multiple hidden accept={TYPES.join(',')} onChange={(e) => {
                   const picked = [...(e.target.files ?? [])].filter((f) => TYPES.includes(f.type))
@@ -331,7 +342,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
               {files.map((f, i) => (
                 <p key={`${f.name}-${i}`} className="flex items-center gap-2 text-xs text-foreground">
                   <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                  <button type="button" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} aria-label={`Remove ${f.name}`}>
+                  <button type="button" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} aria-label={t('friends.group.remove', { name: f.name })}>
                     <X className="size-3" />
                   </button>
                 </p>
@@ -339,25 +350,25 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
             </div>
             {signedOut ? (
               <div className="grid gap-1.5">
-                <Label>How to reach you (optional)</Label>
+                <Label>{t('shell.previewReport.contactLabel')}</Label>
                 <input
-                  aria-label="How to reach you"
+                  aria-label={t('shell.previewReport.contact')}
                   maxLength={120}
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
-                  placeholder="Your kryo.to or Fluxer name"
+                  placeholder={t('shell.previewReport.contactPlaceholder')}
                   className="kryo-pill h-10 w-full border border-border bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground"
                 />
               </div>
             ) : null}
             <Note>
               {signedOut
-                ? `You are not signed in, so it goes as this phone (its diagnostic id), with the screen you were on (${page}), Kryoto Mobile Preview ${__APP_VERSION__} and your phone. The picture follows once you sign in.`
-                : `Sent with it, so nobody has to ask: the screen you were on (${page}), Kryoto Mobile Preview ${__APP_VERSION__}, your phone and your account (${username}).`}
+                ? t('mobile.preview.sentSignedOut', { page, version: __APP_VERSION__ })
+                : t('mobile.preview.sentWithIt', { page, version: __APP_VERSION__, username })}
             </Note>
             {error ? <p className="text-xs text-destructive" role="alert">{error}</p> : null}
             <Button variant="primary" size="lg" disabled={busy} onClick={() => void send()}>
-              <Send className="size-3.5" /> {busy ? 'Sending...' : kind === 'bug' ? 'Send the report' : 'Send the suggestion'}
+              <Send className="size-3.5" /> {busy ? t('friends.inviteFriend.sending') : kind === 'bug' ? t('shell.previewReport.sendReport') : t('shell.previewReport.sendSuggestion')}
             </Button>
           </>
         )}
@@ -367,6 +378,7 @@ function Sheet({ token, page, username, shot, dropShot, onClose }: { token: stri
 }
 
 function Yours({ token }: { token: string }) {
+  const { t, language } = useI18n()
   const [reports, setReports] = useState<Report[] | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -374,24 +386,24 @@ function Yours({ token }: { token: string }) {
       .then((r) => setReports(r.json.reports))
       .catch(() => setFailed(true))
   }, [token])
-  if (failed) return <Note className="text-destructive">Could not load them. Try again in a moment.</Note>
-  if (!reports) return <Note>Loading...</Note>
-  if (!reports.length) return <Note>Nothing sent yet. What you send shows up here with what staff decided.</Note>
+  if (failed) return <Note className="text-destructive">{t('shell.previewReport.couldNotLoad')}</Note>
+  if (!reports) return <Note>{t('chat.setup.loading')}</Note>
+  if (!reports.length) return <Note>{t('shell.previewReport.nothingSent')}</Note>
   return (
     <ul className="grid gap-3">
       {reports.map((r) => (
         <li key={r.id} className="kryo-radius grid gap-1.5 border border-border bg-card p-3">
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
             {r.kind === 'bug' ? <TriangleAlert className="size-3.5" /> : <Sparkles className="size-3.5" />}
-            <span>{new Date(r.createdAt).toLocaleDateString()}</span>
+            <span>{new Date(r.createdAt).toLocaleDateString(dateLocale(language))}</span>
             <span className="grow" />
-            {r.paid && r.rewardKryos > 0 ? <span className="font-bold text-foreground">+{r.rewardKryos} Kryos</span> : null}
-            <span className="kryo-pill border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">{STATUS[r.status] ?? r.status}</span>
+            {r.paid && r.rewardKryos > 0 ? <span dir="auto" className="font-bold text-foreground">{t('shell.previewReport.reward', { kryos: r.rewardKryos })}</span> : null}
+            <span className="kryo-pill border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">{STATUS[r.status] ? t(STATUS[r.status]!) : r.status}</span>
           </div>
           <RichText text={r.what} className="line-clamp-3 text-sm text-foreground" />
           {r.staffNote ? (
-            <div className="border-l-2 border-primary bg-secondary/40 px-2.5 py-1.5 text-xs">
-              <span className="mr-1 text-[10px] uppercase tracking-wider text-muted-foreground">Staff</span>
+            <div className="border-s-2 border-primary bg-secondary/40 px-2.5 py-1.5 text-xs">
+              <span className="me-1 text-[10px] uppercase tracking-wider text-muted-foreground">{t('mobile.notify.group.staff')}</span>
               <RichText text={r.staffNote} className="text-foreground" />
             </div>
           ) : null}

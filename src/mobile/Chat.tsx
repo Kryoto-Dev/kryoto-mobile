@@ -12,6 +12,9 @@ import { useApp } from '@/mobile/context'
 import { scanQr, ScanCancelled } from '@/mobile/scan'
 import { store } from '@/mobile/storage'
 import { createBackend } from '@/web/backend'
+import { useT } from '@/i18n'
+import { wordsOf } from '@/mobile/said'
+import type { Translator } from '@/i18n/core'
 
 /**
  * Friends and chat in the app itself: the same screens as Kryoto Desktop and
@@ -46,14 +49,16 @@ function linkCode(scanned: string): string {
 }
 
 /** The camera, for a phone linking this account's chat identity from another device. */
-function scanLinkCode(): Promise<string | null> {
+function scanLinkCode(t: Translator['t']): Promise<string | null> {
   return scanQr({
-    title: 'Link your chats',
-    hint: 'Hold the phone steady over the QR code your other device shows.',
-    steps: ['Open Chat on the device that already has your chats.', 'Open Link a device there.', 'Scan the code it shows.'],
+    t,
+    title: t('mobile.chat.linkYourChats'),
+    hint: t('mobile.chat.scanHint'),
+    steps: [t('mobile.chat.scanStep1'), t('mobile.chat.scanStep2'), t('mobile.settings.scanTheCodeItShows')],
   }).then(linkCode).catch((e: unknown) => {
     if (e instanceof ScanCancelled) return null
-    throw e
+    // The shared dialog shows the failure as it comes.
+    throw new Error(wordsOf(t, e))
   })
 }
 
@@ -76,17 +81,18 @@ function accountOf(me: Me): Account {
 
 /** The Chats tab: friends and conversations, then a conversation filling the screen. */
 export function ChatsTab({ onConversation, chatWith = null }: { onConversation: (close: (() => void) | null) => void; chatWith?: { username: string; at: number } | null }) {
+  const t = useT()
   const { token, me, push, fail } = useApp()
   const account = useMemo(() => (me ? accountOf(me) : null), [me])
   if (!token || !me?.id || !account) return null
-  install(token, me.id, () => void fail(new Error('Signed out.')))
+  install(token, me.id, () => void fail(new Error(t('mobile.chat.signedOut'))))
   const site = (path: string) => void openExternal(`${API}${path}`)
   return (
     <FriendsPage
       account={account}
       onProfile={() => site(`/user/${encodeURIComponent(me.username)}`)}
       onWeb={site}
-      onScanCode={scanLinkCode}
+      onScanCode={() => scanLinkCode(t)}
       onJoinInvite={(invite) => push({ kind: 'game', slug: invite.slug })}
       onConversation={onConversation}
       chatWith={chatWith}
@@ -100,10 +106,11 @@ export function ChatsTab({ onConversation, chatWith = null }: { onConversation: 
  * the engine, so opening it starts chat on this phone as the Chats tab does.
  */
 export function ChatSettingsScreen() {
+  const t = useT()
   const { token, me, fail } = useApp()
   const account = useMemo(() => (me ? accountOf(me) : null), [me])
   if (!token || !me?.id || !account) return null
-  install(token, me.id, () => void fail(new Error('Signed out.')))
+  install(token, me.id, () => void fail(new Error(t('mobile.chat.signedOut'))))
   return <ChatSettingsPanel available={!!account.chat} calls={!!account.voice} />
 }
 
@@ -112,15 +119,16 @@ export function ChatSettingsScreen() {
  * app, the count on the tab, and calls.
  */
 export function ChatRuntime({ showing, onUnread }: { showing: boolean; onUnread: (n: number) => void }) {
+  const t = useT()
   const { token, me, toast, fail } = useApp()
-  if (token && me?.id) install(token, me.id, () => void fail(new Error('Signed out.')))
+  if (token && me?.id) install(token, me.id, () => void fail(new Error(t('mobile.chat.signedOut'))))
   const friends = useFriends()
   const badge = useSocialBadge()
   const status = useChatStatus()
   const person = (id: string) => friends?.friends.find((x) => x.id === id) ?? friends?.messageRequests.accepted.find((x) => x.id === id) ?? friends?.messageRequests.incoming.find((x) => x.id === id) ?? null
   const nameOf = (id: string) => {
     const f = person(id)
-    return f ? friendName(f) : 'Someone'
+    return f ? friendName(f) : t('chat.web.someone')
   }
   const avatarOf = (id: string) => person(id)?.avatarUrl ?? null
   const usernameOf = (id: string) => person(id)?.username ?? null
@@ -135,10 +143,10 @@ export function ChatRuntime({ showing, onUnread }: { showing: boolean; onUnread:
   }, [status?.state])
   useEffect(() => {
     const stop = on<ChatMessage>('chat-message', (m) => {
-      if (!m.outgoing && m.senderUser && !here.current) toast(`${names.current(m.senderUser)} sent you a message`)
+      if (!m.outgoing && m.senderUser && !here.current) toast(t('mobile.chat.sentYouAMessage', { name: names.current(m.senderUser) }))
     })
     return () => void stop.then((f) => f())
-  }, [toast])
+  }, [toast, t])
   useEffect(() => startActiveBeacon(() => document.visibilityState === 'visible'), [])
 
   return me?.features?.voice ? <CallOverlay nameOf={nameOf} avatarOf={avatarOf} usernameOf={usernameOf} /> : null

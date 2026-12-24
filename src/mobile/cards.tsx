@@ -7,6 +7,7 @@ import { VerifiedShield } from '@/mobile/pixel-badges'
 import { Triangle } from '@/ui/pixel-icons'
 import { compactCount } from '@/library/Art'
 import { useI18n } from '@/mobile/i18n'
+import { midSentence } from '@/mobile/request-api'
 import { hasProgress, nameRevealOf, PHASE_LABEL, revealOf, useLoadingWord, type UploadSlot } from '@/mobile/upload'
 
 const DAY = 86_400_000
@@ -27,7 +28,7 @@ function ageCode(at: number, now = Date.now()): string {
   return `${String(Math.floor(ms / DAY)).padStart(2, '0')}D`
 }
 
-const badge = 'm-cover-badge kryo-pill pointer-events-none absolute bottom-2 left-2 z-[2] border border-border bg-background/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground'
+const badge = 'm-cover-badge kryo-pill pointer-events-none absolute bottom-2 start-2 z-[2] border border-border bg-background/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground'
 
 /** One game as kryo.to's Browse draws it: art, title, blurb, genres, then who made it, how big, how liked. */
 export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: () => void }) {
@@ -39,7 +40,7 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
       <div className="m-gamecard__art relative border-b border-border">
         <Poster src={game.cover} title={game.title} nsfw={!!game.nsfw} ratio="aspect-video" className="!rounded-none !border-0" />
         {game.nsfw ? <span className={badge}>NSFW</span> : game.verified ? (
-          <span className={cn(badge, 'inline-flex items-center gap-1 pl-1')}>
+          <span className={cn(badge, 'inline-flex items-center gap-1 ps-1')}>
             <VerifiedShield className="text-[11px]" />
             {t('mobile.game.verified')}
           </span>
@@ -70,7 +71,7 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
                 {ageCode(fresh.at)}
               </span>
             ) : null}
-            {game.download_size ? <span>{game.download_size}</span> : null}
+            {game.download_size ? <bdi>{game.download_size}</bdi> : null}
             {game.rating > 0 ? (
               // How many reviews the rating rests on follows it, short and muted
               // ("96% · 1.2K"), as on kryo.to's cards; the whole number is read aloud.
@@ -98,6 +99,8 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
  * opens its coming-soon page, like the site's card.
  */
 export function UploadCard({ upload, onOpen }: { upload: UploadSlot; onOpen?: () => void }) {
+  const i18n = useI18n()
+  const { t } = i18n
   const reveal = revealOf(upload)
   const word = useLoadingWord(upload)
   const percent = Math.round(Math.min(Math.max(upload.percent, 0), 100))
@@ -119,20 +122,20 @@ export function UploadCard({ upload, onOpen }: { upload: UploadSlot; onOpen?: ()
             </>
           ) : null}
         </div>
-        <span className="border-t border-border pt-2 text-[10px] text-muted-foreground">{PHASE_LABEL[upload.phase]}</span>
+        <span className="border-t border-border pt-2 text-[10px] text-muted-foreground">{word === t(PHASE_LABEL[upload.phase]) ? t('mobile.soon.title') : t(PHASE_LABEL[upload.phase])}</span>
       </div>
     </>
   )
   const box = 'm-gamecard m-gamecard--arriving kryo-radius flex w-full flex-col overflow-hidden border border-dashed border-border bg-card text-start'
   if (upload.slug && onOpen) {
     return (
-      <button type="button" onClick={onOpen} className={box} aria-label={`${upload.title || 'A game'}, coming soon. Follow it and comment.`}>
+      <button type="button" onClick={onOpen} className={box} aria-label={t('mobile.browse.arrivingFollow', { title: upload.title || t('bigpicture.screensaver.aGame') })}>
         {body}
       </button>
     )
   }
   return (
-    <div className={box} aria-label={`${upload.title || 'A game'} is ${PHASE_LABEL[upload.phase].toLowerCase()}, ${Math.round(reveal * 100)} percent`}>
+    <div className={box} aria-label={t('mobile.browse.arrivingNow', { title: upload.title || t('bigpicture.screensaver.aGame'), phase: midSentence(i18n, t(PHASE_LABEL[upload.phase])), percent: Math.round(reveal * 100) })}>
       {body}
     </div>
   )

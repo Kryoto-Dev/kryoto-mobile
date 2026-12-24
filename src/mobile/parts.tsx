@@ -8,6 +8,7 @@ import { artTint, learnTint } from '@/lib/art'
 import { Picture, TitleCard } from '@/ui/Picture'
 import { useShowAdult } from '@/mobile/adult'
 import { adultBlur } from '@/mobile/blur'
+import { useT } from '@/i18n'
 
 /** A card; `title` heads it. */
 export function Block({ title, className, children }: { title?: string; className?: string; children: ReactNode }) {
@@ -70,6 +71,7 @@ export function Poster({
 }
 
 function ShelfPoster({ src, title, blur, ratio, className, retry, small }: { src: string | null; title: string; blur: boolean; ratio: string; className?: string; retry: boolean; small: boolean }) {
+  const t = useT()
   const [attempt, setAttempt] = useState(0)
   // The state belongs to one address and attempt; a new one starts loading.
   // Not reset in an effect: a picture already in memory can finish loading
@@ -130,7 +132,7 @@ function ShelfPoster({ src, title, blur, ratio, className, retry, small }: { src
               className="k-btn k-btn--ghost k-btn--sm kryo-pill inline-flex items-center gap-1.5 px-3 text-xs text-foreground"
             >
               <RotateCcw className="size-3.5" aria-hidden />
-              Try again
+              {t('common.tryAgain')}
             </button>
           ) : null}
         </span>
@@ -201,6 +203,7 @@ export function Chip({ active, onClick, icon, children }: { active?: boolean; on
  * `badge` counts what waits there.
  */
 export function LinkRow({ label, hint, onClick, external, badge, icon }: { label: ReactNode; hint?: ReactNode; onClick: () => void; external?: boolean; badge?: number; icon?: ReactNode }) {
+  const t = useT()
   return (
     <button type="button" onClick={onClick} className="m-row kryo-radius flex w-full items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-start text-xs text-foreground">
       <span className="flex min-w-0 items-center gap-2.5">
@@ -211,8 +214,8 @@ export function LinkRow({ label, hint, onClick, external, badge, icon }: { label
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
-        {badge ? <CountBadge count={badge} label={`${badge} new`} /> : null}
-        {external ? <ExternalLink aria-label="Opens kryo.to" className="size-4 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 text-muted-foreground rtl:-scale-x-100" />}
+        {badge ? <CountBadge count={badge} label={t('mobile.parts.badgeNew', { badge })} /> : null}
+        {external ? <ExternalLink aria-label={t('mobile.game.opensKryoTo')} className="size-4 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 text-muted-foreground rtl:-scale-x-100" />}
       </span>
     </button>
   )
@@ -233,11 +236,12 @@ export function Strip({ children }: { children: ReactNode }) {
 }
 
 export function PageHeader({ title, onBack, right }: { title: string; onBack: () => void; right?: ReactNode }) {
+  const t = useT()
   return (
     <>
       <TopInset />
       <header className="m-header sticky top-[var(--sat)] z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/85 px-3 backdrop-blur-md">
-        <IconButton label="Back" onClick={onBack}>
+        <IconButton label={t('bigpicture.back')} onClick={onBack}>
           <ArrowLeft className="size-4 rtl:-scale-x-100" />
         </IconButton>
         <h1 className="m-header__title min-w-0 grow truncate text-xs font-bold uppercase tracking-[0.2em] text-foreground">{title}</h1>
@@ -266,6 +270,7 @@ export function Busy({ label }: { label?: string }) {
  * new design (a disc with the icon, as its empty states draw); Classic has none.
  */
 export function Notice({ title, body, retry, icon, children }: { title: string; body?: string; retry?: () => void; icon?: ReactNode; children?: ReactNode }) {
+  const t = useT()
   const design = useDesign()
   return (
     <div role="status" className="m-notice grid justify-items-center gap-3 px-6 py-10 text-center">
@@ -281,7 +286,7 @@ export function Notice({ title, body, retry, icon, children }: { title: string; 
           {retry ? (
             <Button onClick={retry}>
               {design === 'shelf' ? <RotateCcw className="size-3.5" aria-hidden /> : null}
-              {design === 'shelf' ? 'Try again' : 'Retry'}
+              {design === 'shelf' ? t('common.tryAgain') : t('mobile.downloads.retry')}
             </Button>
           ) : null}
           {children}
@@ -347,11 +352,12 @@ export function useBackCloses(open: boolean, onClose: () => void, depth = 0) {
  * page itself, not inside the screen that opened it, so it covers the tab bar.
  */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const t = useT()
   useBackCloses(open, onClose)
   if (!open) return null
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex flex-col justify-end">
-      <button type="button" aria-label="Close" className="m-backdrop k-scrim absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={onClose} />
+      <button type="button" aria-label={t('chat.pane.close')} className="m-backdrop k-scrim absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={onClose} />
       <div className="m-sheet relative max-h-[85svh] overflow-y-auto border-t border-border bg-popover px-4 pb-[calc(var(--sab)+1rem)] pt-4">
         <Caption className="m-sheet__title mb-2 block font-bold text-foreground/80">{title}</Caption>
         <div className="grid gap-1">{children}</div>
@@ -391,18 +397,19 @@ export function Sentinel({ onSeen, disabled }: { onSeen: () => void; disabled?: 
 
 /** Play, or Stop while it runs. */
 export function PlayButton({ running, starting, offline, onPlay, onStop, size }: { running: boolean; starting: boolean; offline: boolean; onPlay(): void; onStop(): void; size?: 'sm' | 'md' | 'lg' }) {
+  const t = useT()
   if (running) {
     return (
       <Button size={size} variant="danger" disabled={offline} onClick={onStop}>
         <Square className="size-3" />
-        Stop
+        {t('game.menu.stop')}
       </Button>
     )
   }
   return (
     <Button size={size} variant="primary" disabled={offline || starting} onClick={onPlay}>
       <Play className="size-3" />
-      {starting ? 'Starting...' : 'Play'}
+      {starting ? t('mobile.parts.starting') : t('game.menu.play')}
     </Button>
   )
 }
@@ -411,6 +418,7 @@ export type ToastMessage = { text: string; undo?: () => unknown; open?: () => vo
 
 /** The toast, with its Undo; when it names a setting, a tap on the text opens it. */
 export function Toast({ message, onDone }: { message: ToastMessage | null; onDone: () => void }) {
+  const t = useT()
   if (!message) return null
   const { text, undo, open } = message
   return (
@@ -433,7 +441,7 @@ export function Toast({ message, onDone }: { message: ToastMessage | null; onDon
               void Promise.resolve().then(undo).catch(() => {})
             }}
           >
-            Undo
+            {t('common.undo')}
           </button>
         ) : null}
       </div>

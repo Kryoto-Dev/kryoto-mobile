@@ -3,6 +3,7 @@ import type { BadgeView } from '@/mobile/badges'
 import { isTauri } from '@/lib/bridge'
 import { ApiError, request } from '@/mobile/net'
 import { store } from '@/mobile/storage'
+import { Fault } from '@/mobile/said'
 
 /** kryo.to's device sign-in (RFC 8628), as the client "mobile" (see startSignIn). */
 
@@ -95,9 +96,9 @@ export async function startSignIn(): Promise<DeviceStart> {
 }
 
 /** The code ran out before anybody approved it. */
-export class SignInExpired extends Error {
+export class SignInExpired extends Fault {
   constructor() {
-    super('The sign-in expired. Try again.')
+    super('mobile.auth.signInExpired')
   }
 }
 
@@ -113,7 +114,7 @@ export async function waitForToken(s: DeviceStart, cancelled: () => boolean): Pr
     if (!p) continue
     if (p.status === 'ok' && p.token) return p.token
     if (p.status === 'slow_down') interval = Math.min(interval + 1, 10)
-    else if (p.status === 'access_denied') throw new Error('The sign-in was refused.')
+    else if (p.status === 'access_denied') throw new Fault('mobile.auth.signInRefused')
     else if (p.status !== 'authorization_pending') throw new SignInExpired()
   }
   throw new SignInExpired()

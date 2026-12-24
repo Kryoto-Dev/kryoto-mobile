@@ -6,6 +6,9 @@ import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { API, openExternal } from '@/mobile/auth'
 import { request } from '@/mobile/net'
 import { Note, useBackCloses } from '@/mobile/parts'
+import { useI18n, useT } from '@/i18n'
+import type { Translator } from '@/i18n/core'
+import { dateLocale } from '@/mobile/format'
 
 /**
  * Kryoto Mobile Preview says what it is (owner, 2026-12-04), as Kryoto Desktop
@@ -67,77 +70,80 @@ export function usePreviewRound(token: string | null) {
   return { round, due, dismiss }
 }
 
-function roundEnds(iso: string | null | undefined): string | null {
+function roundEnds({ t, language }: Translator, iso: string | null | undefined): string | null {
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
-  const day = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })
-  return `${day} at ${time} UTC`
+  const day = d.toLocaleDateString(dateLocale(language, 'en-GB'), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+  const time = d.toLocaleTimeString(dateLocale(language, 'en-GB'), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })
+  return t('shell.previewWelcome.endsAt', { day, time })
 }
 
 /** "Preview" beside Report: always there in the Preview, opens the sheet below. */
 export function PreviewPill({ onOpen }: { onOpen: () => void }) {
+  const t = useT()
   if (!IS_PREVIEW_BUILD) return null
   return (
     <button
       type="button"
       data-screenshot-skip
       onClick={onOpen}
-      aria-label="About Kryoto Mobile Preview"
+      aria-label={t('mobile.preview.aboutKryotoMobilePreview')}
       className="kryo-pill fixed bottom-[calc(var(--sab)+4.75rem)] right-[6.75rem] z-40 flex h-9 items-center gap-1.5 border border-primary bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-primary shadow-lg"
     >
       <FlaskConical className="size-3.5" aria-hidden />
-      Preview
+      {t('shell.previewWelcome.pill')}
     </button>
   )
 }
 
 /** What the Preview is and how to help, as a full-screen sheet. */
 export function PreviewSheet({ round, onClose }: { round: PreviewRound | null; onClose: () => void }) {
+  const i18n = useI18n()
+  const { t } = i18n
   useBackCloses(true, onClose)
   const reward = typeof round?.rewardKryos === 'number' && round.rewardKryos > 0 ? round.rewardKryos : null
   const words = round?.body?.trim() || null
-  const ends = roundEnds(round?.endsAt)
+  const ends = roundEnds(i18n, round?.endsAt)
   const page = `${API}/preview${round?.slug ? `/${encodeURIComponent(round.slug)}` : ''}`
   return (
     <div data-screenshot-skip className="kryo-fade absolute inset-0 z-[90] overflow-y-auto overscroll-contain bg-background pb-[calc(var(--sab)+1.5rem)] pt-[var(--sat)]">
       <header className="flex h-14 items-center gap-3 px-4">
         <FlaskConical className="size-4 text-primary" aria-hidden />
-        <h1 className="grow text-sm font-bold text-foreground">You&apos;re in the Kryoto Preview</h1>
-        <IconButton label="Close" onClick={onClose}>
+        <h1 className="grow text-sm font-bold text-foreground">{t('shell.previewWelcome.title')}</h1>
+        <IconButton label={t('chat.pane.close')} onClick={onClose}>
           <X className="size-4" />
         </IconButton>
       </header>
       <div className="mx-auto grid w-full max-w-sm gap-3 px-5 pt-2 text-sm leading-relaxed text-foreground">
         {words ? (
           <div className="grid gap-1.5 border-b border-border pb-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">What to test this round</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{t('shell.previewWelcome.whatToTest')}</p>
             <RichText text={words} className="whitespace-pre-line break-words text-sm text-foreground" />
           </div>
         ) : null}
-        <p>This is the next Kryoto update, before everyone else gets it.</p>
-        <p>Some things may be broken. Finding them is the point.</p>
-        <p>What you do here is real: your account, your library and your comments are the same as on kryo.to.</p>
-        <p>Kryoto Mobile Preview installs beside your normal Kryoto Mobile, with its own settings and library.</p>
-        <p>To tell us about something, press Report at the bottom right. It takes a picture of the screen and opens a short form.</p>
+        <p>{t('shell.previewWelcome.nextUpdate')}</p>
+        <p>{t('shell.previewWelcome.mayBeBroken')}</p>
+        <p>{t('shell.previewWelcome.isReal')}</p>
+        <p>{t('mobile.preview.kryotoMobilePreviewInstallsBeside')}</p>
+        <p>{t('mobile.preview.toTellUsAboutSomething')}</p>
         <span aria-hidden className="kryo-pill inline-flex h-9 w-fit items-center gap-1.5 border border-border bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
           <MessageSquarePlus className="size-3.5" />
-          Report
+          {t('shell.previewReport.report')}
         </span>
-        <Note>Report works even when you cannot sign in.</Note>
+        <Note>{t('shell.previewWelcome.reportSignedOut')}</Note>
         <p>
           {reward !== null
-            ? `Every report we accept earns ${reward} Kryos, and your first accepted report earns the Preview tester badge.`
-            : 'Your first accepted report earns the Preview tester badge.'}
+            ? t('shell.previewWelcome.rewardKryos', { kryos: reward })
+            : t('shell.previewWelcome.rewardBadge')}
         </p>
-        {ends ? <p>This round ends on {ends}.</p> : null}
-        <Note>The app updates itself to newer Preview builds.</Note>
+        {ends ? <p>{t('shell.previewWelcome.roundEnds', { ends })}</p> : null}
+        <Note>{t('shell.previewWelcome.updatesItself')}</Note>
         <button type="button" onClick={() => void openExternal(page)} className="justify-self-start text-sm text-foreground underline underline-offset-2">
-          {words ? "The round's page" : 'Everything to test'}
+          {words ? t('shell.previewWelcome.roundPage') : t('shell.previewWelcome.everythingToTest')}
         </button>
         <Button variant="primary" size="lg" onClick={onClose}>
-          Got it
+          {t('bigpicture.setup.gotIt')}
         </Button>
       </div>
     </div>

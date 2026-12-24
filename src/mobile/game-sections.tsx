@@ -24,7 +24,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-border py-2 text-xs last:border-b-0">
       <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="min-w-0 text-right font-bold text-foreground">{children}</span>
+      <span className="min-w-0 text-end font-bold text-foreground">{children}</span>
     </div>
   )
 }
@@ -265,7 +265,7 @@ function CommentItem({ comment, depth, onReply, below }: { comment: Comment; dep
   const name = comment.deleted ? t('mobile.game.removedName') : comment.author.displayName || comment.author.username
   const username = comment.deleted ? null : comment.author.username || null
   return (
-    <li id={`comment-${comment.id}`} className={cn('grid gap-2', depth > 0 && 'ml-4 border-l border-border pl-3')}>
+    <li id={`comment-${comment.id}`} className={cn('grid gap-2', depth > 0 && 'ms-4 border-s border-border ps-3')}>
       <div className="flex gap-2.5">
         <ProfileLink username={username} className="shrink-0">
           <Avatar src={comment.deleted ? null : siteUrl(comment.author.avatarUrl)} name={name} className="size-8 text-[11px]" />
@@ -515,7 +515,7 @@ function ReactionRow({ target, list, onChange }: { target: string; list: Reactio
       </div>
       {shown ? (
         <p role="status" className="text-[11px] leading-relaxed text-muted-foreground">
-          <EmojiGlyph emoji={shown.emoji} size={14} className="mr-1 align-[-2px]" />
+          <EmojiGlyph emoji={shown.emoji} size={14} className="me-1 align-[-2px]" />
           {shown.people.map((p, i) => (
             <span key={i}>
               {i > 0 ? ', ' : ''}

@@ -43,7 +43,7 @@ const serverSnapshot = () => EMPTY
 /** Canonical usernames only; hidden identities and account-less labels pass null. */
 export function TeamName({ username, children }: { username: string | null | undefined; children: ReactNode }) {
   const team = useSyncExternalStore(username ? subscribe : none, snapshot, serverSnapshot)
-  return <>{children}{username && team.has(username.toLowerCase()) ? <TeamGem className="ml-[0.3em] align-[-0.08em]" /> : null}</>
+  return <>{children}{username && team.has(username.toLowerCase()) ? <TeamGem className="ms-[0.3em] align-[-0.08em]" /> : null}</>
 }
 
 /** Use around an identity, beside its actions, so a name never nests a link inside a button. */

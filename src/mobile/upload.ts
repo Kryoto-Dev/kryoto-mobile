@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from '@/mobile/net'
 import { API } from '@/mobile/auth'
+import { useI18n } from '@/i18n'
+import { DEFAULT_LANGUAGE } from '@/i18n/languages'
 
 /**
  * The games still arriving on kryo.to (`/api/games/uploading`), and how far
@@ -22,13 +24,14 @@ export type UploadSlot = {
   nsfw?: boolean
 }
 
+/** Message keys. */
 export const PHASE_LABEL: Record<UploadPhase, string> = {
-  downloading: 'Downloading',
-  cracking: 'Cracking',
-  uploading: 'Uploading',
-  finishing: 'Finishing touches',
-  reviewing: 'Review or testing',
-  live: 'Ready',
+  downloading: 'mobile.soon.phase.downloading',
+  cracking: 'mobile.soon.phase.cracking',
+  uploading: 'mobile.soon.phase.uploading',
+  finishing: 'mobile.soon.phase.finishing',
+  reviewing: 'mobile.soon.phase.reviewing',
+  live: 'mobile.soon.phase.ready',
 }
 
 /** Which of kryo.to's word lists names each phase. */
@@ -151,6 +154,7 @@ function seedOf(text: string): number {
 
 /** One word for this slot's phase, swapped every few seconds; each slot has its own place in the rotation. */
 export function useLoadingWord(slot: Pick<UploadSlot, 'id' | 'phase'>): string {
+  const { t, language } = useI18n()
   const [file, setFile] = useState<WordFile>({})
   const [tick, setTick] = useState(0)
   useEffect(() => {
@@ -174,7 +178,9 @@ export function useLoadingWord(slot: Pick<UploadSlot, 'id' | 'phase'>): string {
       window.clearInterval(interval)
     }
   }, [swapMs, offset])
+  // The list is English and playful; in another language the step's own name says it.
+  if (language !== DEFAULT_LANGUAGE) return t(PHASE_LABEL[slot.phase])
   const key = PHASE_WORDS[slot.phase]
   const list = file.phases?.[key]?.length ? file.phases[key] : (FALLBACK[key] ?? FALLBACK.generic)
-  return list?.[(key.length * 7 + offset + tick) % list.length] ?? PHASE_LABEL[slot.phase]
+  return list?.[(key.length * 7 + offset + tick) % list.length] ?? t(PHASE_LABEL[slot.phase])
 }

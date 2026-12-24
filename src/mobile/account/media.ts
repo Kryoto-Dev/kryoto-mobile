@@ -1,5 +1,6 @@
 import { putUpload } from '@/mobile/net'
 import { acct } from './api'
+import { Fault } from '@/mobile/said'
 
 /** What kryo.to's /api/account/media accepts. */
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif'
@@ -107,8 +108,13 @@ export async function classifyImage(file: File, mayAnimate: boolean): Promise<'c
   return mayAnimate ? 'keep' : 'flatten'
 }
 
-/** What a picture is for, in the words an error uses. */
-const MEDIA_WORD = { avatar: 'picture', avatar_still: 'picture', banner: 'banner', donation_proof: 'screenshot' } as const
+/** What is said when a picture did not go up, by what it is for: message keys. */
+const DID_NOT_UPLOAD = {
+  avatar: 'mobile.edit.pictureDidNotUpload',
+  avatar_still: 'mobile.edit.pictureDidNotUpload',
+  banner: 'mobile.edit.bannerDidNotUpload',
+  donation_proof: 'mobile.edit.screenshotDidNotUpload',
+} as const
 
 /** The side of the still frame an animated avatar goes up with; the site keeps it under 256 KB. */
 const STILL_SIZE = 256
@@ -123,7 +129,7 @@ export async function stillFrame(blob: Blob): Promise<Blob> {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image()
       i.onload = () => resolve(i)
-      i.onerror = () => reject(new Error('Could not read the picture.'))
+      i.onerror = () => reject(new Fault('mobile.edit.couldNotRead'))
       i.src = url
     })
     const side = Math.min(STILL_SIZE, img.naturalWidth || STILL_SIZE, img.naturalHeight || STILL_SIZE)
@@ -131,14 +137,14 @@ export async function stillFrame(blob: Blob): Promise<Blob> {
     canvas.width = side
     canvas.height = side
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Could not read the picture.')
+    if (!ctx) throw new Fault('mobile.edit.couldNotRead')
     // Cover the square, as the avatar is drawn.
     const scale = Math.max(side / img.naturalWidth, side / img.naturalHeight)
     const w = img.naturalWidth * scale
     const h = img.naturalHeight * scale
     ctx.drawImage(img, (side - w) / 2, (side - h) / 2, w, h)
     return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : canvas.toBlob((p) => (p ? resolve(p) : reject(new Error('Could not read the picture.'))), 'image/png')), 'image/webp', 0.85),
+      canvas.toBlob((b) => (b ? resolve(b) : canvas.toBlob((p) => (p ? resolve(p) : reject(new Fault('mobile.edit.couldNotRead'))), 'image/png')), 'image/webp', 0.85),
     )
   } finally {
     URL.revokeObjectURL(url)
@@ -153,13 +159,13 @@ export async function stillFrame(blob: Blob): Promise<Blob> {
  * in the app, `fetch` in a browser preview). `animated` only ever asks for more
  * than the default; the server grants it from the account's perks.
  */
-export async function uploadImage(token: string, blob: Blob, type: keyof typeof MEDIA_WORD, animated: boolean): Promise<string> {
+export async function uploadImage(token: string, blob: Blob, type: keyof typeof DID_NOT_UPLOAD, animated: boolean): Promise<string> {
   const contentType = blob.type || 'image/webp'
   const { uploadUrl, publicUrl } = await acct<{ uploadUrl: string; publicUrl: string }>(token, '/api/account/media', {
     method: 'POST',
     body: { type, contentType, size: blob.size, animated },
   })
   const status = await putUpload(uploadUrl, blob.type ? blob : new Blob([blob], { type: contentType }))
-  if (status < 200 || status > 299) throw new Error(`The ${MEDIA_WORD[type]} did not upload (${status}). Try again.`)
+  if (status < 200 || status > 299) throw new Fault(DID_NOT_UPLOAD[type], { status: String(status) })
   return publicUrl
 }

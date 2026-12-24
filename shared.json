@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "2b310442c984859d6b465cc9429036d4d0bb6cc6",
+  "ref": "229763397cc96042f66be72a75797e0a7a75471f",
   "worktree": [],
   "paths": [
     "env.d.ts",
@@ -154,7 +154,7 @@
     "ui/Busy.tsx": "27a2bb4de753d7c34fde00daec2da7e92c523add5174a7d5d4739b7ea8950fcc",
     "ui/Matrix.tsx": "c2867388156f20da3e53da92dfe204489a426d6acdba6fe2305f3182eadbc018",
     "ui/dialog-focus.ts": "95e0865deea05343afa067dc881fd4715622d7f2f71c96ac2569116f9dde440f",
-    "ui/index.tsx": "14057c8edb1161cfc114161763286b9d483c89f288b54a71e54d0521887acf53",
+    "ui/index.tsx": "412687b199bbfc2088b41e33304ef0d9306a0ecf61b6ac2f156ef9f8247bb1b7",
     "ui/ascii/KryoMark.tsx": "04343ab00ae755b6e8660950edf24af2f489498fd9ffb99636f8382a7f0e2c26",
     "ui/ascii/cells.ts": "7d339363b62183e8b229bd8ea90f8e4104fadd21c6bb1bf4c7ef032913504cd3",
     "web/backend.ts": "260f2db4f240651ea4cbff988560df6556f535721bfd0f7a1bd8eed50119aa36",

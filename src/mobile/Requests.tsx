@@ -546,7 +546,7 @@ function RequestForm({
                     <button
                       key={o.steamAppid}
                       type="button"
-                      className={cn(linkCls, 'text-left')}
+                      className={cn(linkCls, 'text-start')}
                       onClick={() => {
                         setQuery(String(o.steamAppid))
                         void lookup(false, String(o.steamAppid))
@@ -630,7 +630,7 @@ function RequestForm({
                 <p className="text-xs text-muted-foreground">
                   {t('mobile.requests.checkSpelling')}
                 </p>
-                <button type="button" onClick={() => setByNameOk(true)} className="justify-self-start text-left text-[10px] uppercase tracking-[0.2em] text-primary">
+                <button type="button" onClick={() => setByNameOk(true)} className="justify-self-start text-start text-[10px] uppercase tracking-[0.2em] text-primary">
                   {t('mobile.requests.notOnSteam')}
                 </button>
               </div>
@@ -687,7 +687,7 @@ function RequestForm({
           </Note>
           <RichField value={note} onChange={setNote} max={2000} rows={4} placeholder={target ? undefined : t('mobile.requests.infoPlaceholder')} label={target ? t('mobile.requests.noteLabel') : t('game.page.info')} />
           {target ? (
-            <p className={cn('text-right text-[10px] tabular-nums', noteTooShort ? 'text-destructive' : 'text-muted-foreground')}>
+            <p className={cn('text-end text-[10px] tabular-nums', noteTooShort ? 'text-destructive' : 'text-muted-foreground')}>
               {noteUntouched ? t('mobile.requests.addAfterFirstLine') : `${note.trim().length}/${UPDATE_NOTE_MIN}`}
             </p>
           ) : null}

@@ -397,13 +397,13 @@ function Yours({ token }: { token: string }) {
             {r.kind === 'bug' ? <TriangleAlert className="size-3.5" /> : <Sparkles className="size-3.5" />}
             <span>{new Date(r.createdAt).toLocaleDateString(dateLocale(language))}</span>
             <span className="grow" />
-            {r.paid && r.rewardKryos > 0 ? <span className="font-bold text-foreground">{t('shell.previewReport.reward', { kryos: r.rewardKryos })}</span> : null}
+            {r.paid && r.rewardKryos > 0 ? <span dir="auto" className="font-bold text-foreground">{t('shell.previewReport.reward', { kryos: r.rewardKryos })}</span> : null}
             <span className="kryo-pill border border-border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">{STATUS[r.status] ? t(STATUS[r.status]!) : r.status}</span>
           </div>
           <RichText text={r.what} className="line-clamp-3 text-sm text-foreground" />
           {r.staffNote ? (
-            <div className="border-l-2 border-primary bg-secondary/40 px-2.5 py-1.5 text-xs">
-              <span className="mr-1 text-[10px] uppercase tracking-wider text-muted-foreground">{t('mobile.notify.group.staff')}</span>
+            <div className="border-s-2 border-primary bg-secondary/40 px-2.5 py-1.5 text-xs">
+              <span className="me-1 text-[10px] uppercase tracking-wider text-muted-foreground">{t('mobile.notify.group.staff')}</span>
               <RichText text={r.staffNote} className="text-foreground" />
             </div>
           ) : null}

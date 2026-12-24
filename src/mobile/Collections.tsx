@@ -85,7 +85,7 @@ function Row({ collection, onOpen, moves }: { collection: Collection; onOpen: ()
   const cover = collection.games.find((g) => g.cover)
   return (
     <div className="kryo-radius flex items-center gap-3 border border-border bg-card pe-3">
-      <button type="button" onClick={onOpen} className="flex min-w-0 grow items-center gap-3 p-2 text-left">
+      <button type="button" onClick={onOpen} className="flex min-w-0 grow items-center gap-3 p-2 text-start">
         <Poster src={cover?.cover ?? null} title={collection.name} nsfw={cover?.nsfw} className="w-12 shrink-0" small />
         <span className="grid min-w-0 grow">
           <span className="truncate text-sm font-bold text-foreground">{collection.name}</span>
@@ -123,7 +123,7 @@ function VisibilityChoice({ value, onChange, disabled }: { value: Visibility; on
             aria-checked={on}
             disabled={disabled}
             onClick={() => onChange(option)}
-            className={cn('kryo-radius flex w-full items-start gap-2.5 border px-3 py-2.5 text-left transition-colors disabled:opacity-50', on ? 'border-foreground bg-secondary/60 text-foreground' : 'border-border text-muted-foreground')}
+            className={cn('kryo-radius flex w-full items-start gap-2.5 border px-3 py-2.5 text-start transition-colors disabled:opacity-50', on ? 'border-foreground bg-secondary/60 text-foreground' : 'border-border text-muted-foreground')}
           >
             <Icon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="grid min-w-0 flex-1 gap-0.5">
@@ -449,7 +449,7 @@ export function CollectionPage({ id }: { id: string }) {
               <ul className="grid gap-1.5">
                 {collection.games.map((g, i) => (
                   <li key={g.slug} className="kryo-radius flex items-center gap-2 border border-border bg-card p-2">
-                    <button type="button" onClick={() => push({ kind: 'game', slug: g.slug })} className="flex min-w-0 grow items-center gap-3 text-left">
+                    <button type="button" onClick={() => push({ kind: 'game', slug: g.slug })} className="flex min-w-0 grow items-center gap-3 text-start">
                       <Poster src={g.cover} title={g.title} nsfw={g.nsfw} className="w-12 shrink-0" small />
                       <span className="grid min-w-0">
                         <span className="truncate text-sm text-foreground">{g.title}</span>
@@ -487,8 +487,10 @@ export function CollectionPage({ id }: { id: string }) {
       <Sheet open={picking} onClose={() => setPicking(false)} title={t('mobile.collections.installOn')}>
         {(pcs ?? []).map((pc) => (
           <SheetRow key={pc.id} onClick={() => void send(pc)}>
-            <bdi>{pc.name}</bdi>
-            {pc.online ? '' : ` (${midSentence(i18n, i18n.t('shell.offline'))})`}
+            <span>
+              <bdi>{pc.name}</bdi>
+              {pc.online ? '' : ` (${midSentence(i18n, t('shell.offline'))})`}
+            </span>
           </SheetRow>
         ))}
       </Sheet>

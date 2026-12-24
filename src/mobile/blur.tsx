@@ -112,7 +112,7 @@ export function TitleBar({ title, reveal, maxChars = 18, hidden, wrap }: { title
   return (
     <span className={cn('block', wrap ? '[overflow-wrap:anywhere]' : 'overflow-hidden whitespace-pre')}>
       <span className="font-bold text-foreground">{chars.slice(0, shown).join('')}</span>
-      <PixelBar at={null} cells={left} className="ml-px text-muted-foreground" />
+      <PixelBar at={null} cells={left} className="ms-px text-muted-foreground" />
     </span>
   )
 }

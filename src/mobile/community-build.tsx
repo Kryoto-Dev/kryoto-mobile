@@ -41,7 +41,7 @@ export function CommunityBuildNote() {
       {open ? (
         <div className="grid gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
           <p className="text-foreground">{t(SHORT)}</p>
-          <ul className="grid list-disc gap-1 pl-4">
+          <ul className="grid list-disc gap-1 ps-4">
             {POINTS.map((p) => (
               <li key={p}>{t(p)}</li>
             ))}

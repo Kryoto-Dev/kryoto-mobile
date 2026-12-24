@@ -472,7 +472,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
                 disabled={!ent.frame}
                 aria-pressed={active}
                 onClick={() => set('frame', f.id)}
-                className={cn('kryo-radius grid gap-0.5 border p-3 text-left', active ? 'border-primary bg-primary/5 ring-2 ring-primary/40' : 'border-border/80 bg-card/40')}
+                className={cn('kryo-radius grid gap-0.5 border p-3 text-start', active ? 'border-primary bg-primary/5 ring-2 ring-primary/40' : 'border-border/80 bg-card/40')}
               >
                 <span className="text-xs font-semibold text-foreground">{t(f.name)}</span>
                 <span className="text-[10px] leading-tight text-muted-foreground">{t(f.description)}</span>

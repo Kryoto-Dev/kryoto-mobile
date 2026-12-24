@@ -142,14 +142,14 @@ export function BadgeChip({ view, onOpen }: { view: BadgeView; onOpen?: (href: s
       {Icon ? <Icon className={cn('size-3 shrink-0', view.fill && 'fill-current')} aria-hidden /> : null}
       {view.label}
       {view.pips ? (
-        <span aria-hidden className="ml-0.5 flex items-center gap-px">
+        <span aria-hidden className="ms-0.5 flex items-center gap-px">
           {Array.from({ length: view.pips.total }, (_, i) => (
             <span key={i} className={cn('h-2 w-[3px]', i < view.pips!.filled ? 'bg-current' : 'bg-current opacity-25')} />
           ))}
         </span>
       ) : null}
       {view.platforms.length ? (
-        <span aria-hidden className="ml-0.5 flex items-center gap-0.5 opacity-80">
+        <span aria-hidden className="ms-0.5 flex items-center gap-0.5 opacity-80">
           {view.platforms.map((p) => {
             const P = ICON[p.icon] ?? Monitor
             return <P key={p.id} className="size-2.5" />

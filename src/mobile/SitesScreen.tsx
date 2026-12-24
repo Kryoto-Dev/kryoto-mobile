@@ -84,7 +84,7 @@ export function SitesScreen({ fluxerChat = false }: { fluxerChat?: boolean }) {
           <ul className="grid gap-1.5">
             {pinned.map((s) => (
               <li key={s.id} className="kryo-radius flex items-center gap-2 border border-border px-3 py-2">
-                <button type="button" className="grid min-w-0 grow text-left" onClick={() => openSite(s.url)}>
+                <button type="button" className="grid min-w-0 grow text-start" onClick={() => openSite(s.url)}>
                   <span className="truncate text-sm font-bold text-foreground">{s.title}</span>
                   <span className="truncate text-[11px] text-muted-foreground">{siteName(s.url)}</span>
                 </button>

@@ -24,7 +24,7 @@ function Covers({ entries, onOpen }: { entries: SavedEntry[]; onOpen: (slug: str
   return (
     <Strip>
       {entries.map((e) => (
-        <button key={e.slug} type="button" onClick={() => onOpen(e.slug)} className="grid w-28 shrink-0 content-start gap-1.5 text-left">
+        <button key={e.slug} type="button" onClick={() => onOpen(e.slug)} className="grid w-28 shrink-0 content-start gap-1.5 text-start">
           <div className="relative">
             <Poster src={e.cover || null} title={e.title || e.slug} nsfw={e.nsfw} />
             <span className="kryo-pill absolute left-1.5 top-1.5 bg-background px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground">{t(STATUS_LABEL[e.status])}</span>
@@ -193,7 +193,7 @@ export function Profile() {
         {account && view ? (
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h1 className="min-w-0 break-words text-2xl font-bold leading-tight text-foreground"><button type="button" className="text-left" onClick={() => copyName(view.name)}><TeamName username={account.username}>{view.name}</TeamName></button></h1>
+              <h1 className="min-w-0 break-words text-2xl font-bold leading-tight text-foreground"><button type="button" className="text-start" onClick={() => copyName(view.name)}><TeamName username={account.username}>{view.name}</TeamName></button></h1>
               <div className="flex flex-wrap items-center gap-1.5">
                 <Badges badges={view.badges} onOpen={(href) => open(`${API}${href}`)} />
               </div>

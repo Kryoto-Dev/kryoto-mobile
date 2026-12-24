@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "93307e3e2c1107c8819c5cb571453477a736b589",
+  "ref": "cdcc1f1e639698843e86c868e4f4380d67a32c91",
   "worktree": [],
   "paths": [
     "env.d.ts",

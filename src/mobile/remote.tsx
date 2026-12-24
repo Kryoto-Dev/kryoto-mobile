@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, Caption } from '@/ui'
 import { useApp } from '@/mobile/context'
 import { Note } from '@/mobile/parts'
+import { useT } from '@/i18n'
 
 /**
  * Remote, away from home (kryo.to lib/remote-consent.ts): off until the account
@@ -9,11 +10,13 @@ import { Note } from '@/mobile/parts'
  * one answer for the account. Pairing on the PC's Wi-Fi does not need it.
  */
 
+/** A message's key. */
 const WHAT =
-  "kryo.to keeps which of your PCs are open (name, system, app version), their games and what is running, and their downloads. From here and kryo.to/remote you can then send a game to a PC, start and stop games, pause, resume, cancel or clear downloads, and take games off a PC, from anywhere."
+  'mobile.remote.what'
 
 /** The question, or the switch: `compact` for Settings, where it is a setting. */
 export function RemoteConsentCard({ compact = false }: { compact?: boolean }) {
+  const t = useT()
   const { remote, setRemote, toast, signedIn } = useApp()
   const [saving, setSaving] = useState(false)
   if (!signedIn || !remote) return null
@@ -24,12 +27,12 @@ export function RemoteConsentCard({ compact = false }: { compact?: boolean }) {
       await setRemote(enabled)
       // Turning it off deletes what the PCs reported, so only turning it on
       // can be taken back. Away from Settings, the toast says where it lives.
-      toast(enabled ? 'Remote is on.' : 'Remote is off.', {
+      toast(enabled ? t('mobile.remote.remoteIsOn') : t('mobile.remote.remoteIsOff'), {
         undo: enabled ? () => choose(false) : undefined,
         setting: compact ? undefined : 'remote',
       })
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save that.')
+      toast(e instanceof Error ? e.message : t('mobile.remote.couldNotSaveThat'))
     } finally {
       setSaving(false)
     }
@@ -39,12 +42,12 @@ export function RemoteConsentCard({ compact = false }: { compact?: boolean }) {
     return (
       <div className="grid gap-2">
         <div className="grid gap-0.5">
-          <span className="text-xs font-bold text-foreground">Remote, away from home</span>
-          <Caption>{remote.enabled ? 'On for your account' : 'Off'}</Caption>
+          <span className="text-xs font-bold text-foreground">{t('settings.phone.remoteAwayFromHome')}</span>
+          <Caption>{remote.enabled ? t('mobile.remote.onForYourAccount') : t('game.properties.off')}</Caption>
         </div>
-        <Note>{remote.enabled ? WHAT : 'Nothing about your PCs goes to kryo.to, and the phone reaches your PC only on its Wi-Fi.'}</Note>
+        <Note>{remote.enabled ? t(WHAT) : t('mobile.remote.nothingAboutYourPcsGoes')}</Note>
         <Button size="sm" variant={remote.enabled ? 'outline' : 'primary'} disabled={saving} onClick={() => void choose(!remote.enabled)}>
-          {saving ? 'Saving...' : remote.enabled ? 'Turn off Remote' : 'Turn on Remote'}
+          {saving ? t('mobile.remote.saving') : remote.enabled ? t('settings.phone.turnOffRemote') : t('settings.phone.turnOnRemote')}
         </Button>
       </div>
     )
@@ -53,14 +56,14 @@ export function RemoteConsentCard({ compact = false }: { compact?: boolean }) {
   if (remote.enabled) return null
   return (
     <div className="grid gap-2">
-      <span className="text-xs font-bold text-foreground">{remote.decided ? 'Remote is off' : 'Turn on Remote?'}</span>
-      <Note>Reach your PCs away from home. A PC paired on your Wi-Fi works either way.</Note>
+      <span className="text-xs font-bold text-foreground">{remote.decided ? t('settings.phone.remoteIsOff') : t('mobile.remote.turnOnRemote')}</span>
+      <Note>{t('mobile.remote.reachYourPcsAwayFrom')}</Note>
       <details className="group text-[11px] text-muted-foreground">
-        <summary className="cursor-pointer list-none font-bold uppercase tracking-wider [&::-webkit-details-marker]:hidden">What it shares</summary>
-        <p className="mt-2 leading-relaxed">{WHAT} You can turn it off again in Settings, under Your PC and Remote, or on kryo.to.</p>
+        <summary className="cursor-pointer list-none font-bold uppercase tracking-wider [&::-webkit-details-marker]:hidden">{t('mobile.remote.whatItShares')}</summary>
+        <p className="mt-2 leading-relaxed">{t(WHAT)} {t('mobile.remote.offAgain')}</p>
       </details>
       <Button disabled={saving} onClick={() => void choose(true)}>
-        {saving ? 'Saving...' : 'Turn on Remote'}
+        {saving ? t('mobile.remote.saving') : t('settings.phone.turnOnRemote')}
       </Button>
     </div>
   )

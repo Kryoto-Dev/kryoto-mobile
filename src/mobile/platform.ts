@@ -5,15 +5,16 @@ import { store, type Links } from '@/mobile/storage'
 import type { PhoneSnapshot } from '@/mobile/types'
 import { API } from '@/mobile/auth'
 
+/** What each switch is, its name and the line under it (message keys). */
 export const MOBILE_NOTIFICATIONS = [
-  ['chat', 'Chat messages', 'Tells you a message is waiting while the app is closed. Who wrote it and what it says stay encrypted.'],
-  ['complete', 'Download finished', ''],
-  ['failed', 'Download needs attention', ''],
-  ['live', 'Follow active downloads', 'Android shows a small ongoing notification while one runs.'],
-  ['requests', 'Your requests', ''],
-  ['community', 'Replies and friends', 'Replies, mentions, friends, collections and support.'],
-  ['news', 'Kryoto news', ''],
-  ['account', 'Your account', 'Security alerts and supporter reminders.'],
+  ['chat', 'mobile.phone.chat', 'mobile.phone.chatHint'],
+  ['complete', 'mobile.phone.complete', ''],
+  ['failed', 'mobile.phone.failed', ''],
+  ['live', 'mobile.phone.live', 'mobile.phone.liveHint'],
+  ['requests', 'mobile.notify.group.requests', ''],
+  ['community', 'mobile.phone.community', 'mobile.phone.communityHint'],
+  ['news', 'mobile.phone.news', ''],
+  ['account', 'shell.cloudSaves.yourAccount', 'mobile.phone.accountHint'],
 ] as const
 export type MobilePrefs = Record<(typeof MOBILE_NOTIFICATIONS)[number][0], boolean>
 

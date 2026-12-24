@@ -1,4 +1,4 @@
-// A copy of kryo.to lib/notifications.ts (origin/main 0e8af86): the notification types, channels and
+// A copy of kryo.to lib/notifications.ts (rc/next-update, December 2026): the notification types, channels and
 // groups the settings grid draws. The site file has no imports, so it is taken whole; copy it again when
 // the site adds a type. The server re-applies its own rules on every save, so a stale copy only mis-draws the grid.
 
@@ -64,6 +64,7 @@ export const NOTIFICATION_TYPES = [
   'game.writeup',
   'mention',
   'reaction',
+  'kryos.gift',
   'writeup.top',
   'collection.invite',
   'suggestion.resolved',
@@ -135,7 +136,7 @@ export type NotificationTypeMeta = {
   label: string
   description: string
   /** Grouping in the settings grid. */
-  group: 'Your requests' | 'The board' | 'Community' | 'Testing' | 'Account' | 'Staff'
+  group: 'Your requests' | 'News' | 'Community' | 'Testing' | 'Account' | 'Staff'
   /** Channels switched on for a new account. */
   defaults: NotificationChannel[]
   /**
@@ -143,6 +144,12 @@ export type NotificationTypeMeta = {
    * actively harmful - an account takeover you never hear about.
    */
   forced?: NotificationChannel[]
+  /**
+   * Nothing sends it any more (votes, signal and cold requests went with the
+   * public board, requests/0032). Kept so old notifications still render;
+   * left out of the settings.
+   */
+  retired?: true
 }
 
 export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> = {
@@ -166,6 +173,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     description: 'Enough people backed it that it entered the queue.',
     group: 'Your requests',
     defaults: ['inapp', 'push', 'discord'],
+    retired: true,
   },
   'friend.request': {
     label: 'Someone sends you a friend request',
@@ -180,7 +188,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     defaults: ['inapp', 'push'],
   },
   'request.claimed': {
-    label: 'Somebody claims your request',
+    label: 'Somebody starts on your request',
     description: 'An uploader picked it up to build. Not built yet.',
     group: 'Your requests',
     defaults: ['inapp', 'push'],
@@ -203,13 +211,13 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   },
   'request.declined': {
     label: 'Your request is declined',
-    description: 'Staff closed it, with a reason.',
+    description: 'Staff declined it, with a reason. It stays under your requests.',
     group: 'Your requests',
     defaults: ['inapp', 'push', 'discord'],
   },
   'request.reopened': {
     label: 'A declined request comes back',
-    description: 'One you opened or backed is put back on the board, or asked for again and accepted.',
+    description: 'One you asked for is back on our list, or asked for again and accepted.',
     group: 'Your requests',
     defaults: ['inapp', 'push', 'discord'],
   },
@@ -218,10 +226,11 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     description: 'Its heat decayed away and it dropped off the live board.',
     group: 'Your requests',
     defaults: ['inapp', 'push', 'discord'],
+    retired: true,
   },
   'request.on_hold': {
-    label: 'Your request goes on hold',
-    description: 'Accepted, but too big to build right now. It keeps its heat and frees your slot.',
+    label: 'Your request has to wait',
+    description: 'It waits for its release, for files, or for a way past its DRM. It stays on our list.',
     group: 'Your requests',
     defaults: ['inapp', 'push'],
   },
@@ -231,12 +240,14 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
       'Each new backer. Chatty on a popular request, so this is on-site only by default.',
     group: 'Your requests',
     defaults: ['inapp'],
+    retired: true,
   },
   'request.boost': {
     label: 'Requests looking for a boost',
     description: 'A request asks for help when you have at least five signal left. At most once a day.',
-    group: 'The board',
+    group: 'News',
     defaults: ['inapp', 'push', 'discord'],
+    retired: true,
   },
   'comment.reply': {
     label: 'Someone replies to you',
@@ -267,6 +278,12 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
     description: 'A reaction on your comment, post, collection, profile, request or art. Once per person per thing, gathered into one.',
     group: 'Community',
     defaults: ['inapp'],
+  },
+  'kryos.gift': {
+    label: 'Someone gives you Kryos',
+    description: 'Another player sends you Kryos, with their note if they wrote one.',
+    group: 'Community',
+    defaults: ['inapp', 'push'],
   },
   // Arrives in the reactions' row (lib/reactions-db.ts tellTopWriteup); this is only whether, and where.
   'writeup.top': {
@@ -314,26 +331,27 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   'blog.published': {
     label: 'New blog post',
     description: 'Site news and write-ups as they go live.',
-    group: 'The board',
+    group: 'News',
     defaults: ['inapp'],
   },
   'changelog.released': {
     label: 'Site updates',
     description: 'What shipped in each release.',
-    group: 'The board',
+    group: 'News',
     defaults: ['inapp'],
   },
   'site.announcement': {
     label: 'Announcements',
     description: 'News from the Kryoto team, like a new donation goal. Rare.',
-    group: 'The board',
+    group: 'News',
     defaults: ['inapp', 'push'],
   },
   'signal.refilled': {
     label: 'Your signal refills',
     description: 'The weekly reminder that you have votes to spend again.',
-    group: 'The board',
+    group: 'News',
     defaults: [],
+    retired: true,
   },
   'team.application': {
     label: 'Your team application',
@@ -428,7 +446,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
   'upload.takeover': {
     label: 'Somebody takes over your upload',
     description: 'Staff published a game you were building, or had submitted, in your place.',
-    group: 'The board',
+    group: 'News',
     defaults: ['inapp', 'push', 'discord'],
   },
   'upload.broken': {
@@ -473,7 +491,7 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationTypeMeta> =
 
 export const NOTIFICATION_GROUPS: NotificationTypeMeta['group'][] = [
   'Your requests',
-  'The board',
+  'News',
   'Community',
   'Testing',
   'Account',

@@ -17,6 +17,7 @@ import { AppearanceTab } from '@/mobile/account/settings/Appearance'
 import { NotificationsTab } from '@/mobile/account/settings/Notifications'
 import { SecurityTab } from '@/mobile/account/settings/Security'
 import { SupportTab } from '@/mobile/account/settings/Support'
+import { useT } from '@/i18n'
 
 // Chat's settings need the encrypted engine, which loads with chat (App.tsx).
 const ChatSettingsScreen = lazy(() => import('@/mobile/Chat').then((m) => ({ default: m.ChatSettingsScreen })))
@@ -28,25 +29,27 @@ const ChatSettingsScreen = lazy(() => import('@/mobile/Chat').then((m) => ({ def
  * the site and the other apps follow.
  */
 
+/** Message keys. */
 const TITLE: Record<SettingsSection, string> = {
-  phone: 'Notifications on this phone',
-  chat: 'Chat and calls',
-  account: 'Account',
-  appearance: 'Appearance',
-  notifications: 'Notifications',
-  security: 'Security',
-  donations: 'Kryos and perks',
+  phone: 'mobile.settings.notificationsOnThisPhone',
+  chat: 'mobile.settings.chatAndCalls',
+  account: 'mobile.settings.account',
+  appearance: 'settings.page.appearance',
+  notifications: 'shell.menu.notifications',
+  security: 'settings.page.security',
+  donations: 'shell.menu.perks',
 }
 
 /** The account's pages need it signed in; the phone's own do not. */
 const ACCOUNT_PAGES: ReadonlySet<SettingsSection> = new Set(['account', 'appearance', 'notifications', 'security', 'donations'])
 
 export function SettingsPage({ section }: { section?: SettingsSection }) {
+  const t = useT()
   const { back, token, me, signIn } = useApp()
   if (!section) return <SettingsHome />
   const page = (body: ReactNode) => (
     <div className="flex min-h-full flex-col">
-      <PageHeader title={TITLE[section]} onBack={back} />
+      <PageHeader title={t(TITLE[section])} onBack={back} />
       <div className="grid gap-5 px-4 pb-8 pt-4">{body}</div>
     </div>
   )
@@ -56,9 +59,9 @@ export function SettingsPage({ section }: { section?: SettingsSection }) {
       <>
         <LookOptions />
         <Block>
-          <Note>Theme, palette, corners, motion and the rest of how Kryoto looks are on your kryo.to account.</Note>
+          <Note>{t('mobile.settings.themePaletteCornersMotionAnd')}</Note>
           <Button variant="primary" onClick={signIn}>
-            Sign in with kryo.to
+            {t('chat.web.signIn')}
           </Button>
         </Block>
       </>,
@@ -66,14 +69,14 @@ export function SettingsPage({ section }: { section?: SettingsSection }) {
   }
   if (ACCOUNT_PAGES.has(section) && !token) {
     return page(
-      <Notice title="Sign in first" body="These settings belong to your kryo.to account.">
+      <Notice title={t('mobile.settings.signInFirst')} body={t('mobile.settings.theseSettingsBelongToYour')}>
         <Button variant="primary" onClick={signIn}>
-          Sign in with kryo.to
+          {t('chat.web.signIn')}
         </Button>
       </Notice>,
     )
   }
-  if (ACCOUNT_PAGES.has(section) && !me) return page(<Busy label="Loading your account" />)
+  if (ACCOUNT_PAGES.has(section) && !me) return page(<Busy label={t('mobile.settings.loadingYourAccount')} />)
   switch (section) {
     case 'phone':
       return page(<PhoneNotifications />)
@@ -97,6 +100,7 @@ export function SettingsPage({ section }: { section?: SettingsSection }) {
 }
 
 function SettingsHome() {
+  const t = useT()
   const { back, push, me, signedIn, signIn, toast } = useApp()
   const open = (section: SettingsSection) => push({ kind: 'settings', section })
 
@@ -104,13 +108,13 @@ function SettingsHome() {
     try {
       const code = parseSignInCode(
         await scanQr({
-          title: 'Sign in on kryo.to',
-          hint: 'Hold the phone steady over the QR code kryo.to shows.',
-          steps: ['Open kryo.to on the other device and choose Sign in.', 'Choose Sign in with your phone.', 'Scan the code it shows.'],
+          title: t('mobile.settings.signInOnKryoTo'),
+          hint: t('mobile.settings.holdThePhoneSteadyOver'),
+          steps: [t('mobile.settings.openKryoToOnThe'), t('mobile.settings.chooseSignInWithYour'), t('mobile.settings.scanTheCodeItShows')],
         }),
       )
       if (!code) {
-        toast('That is not a kryo.to sign-in code. Scan the QR code under Sign in with your phone on kryo.to.')
+        toast(t('mobile.settings.thatIsNotAKryo'))
         return
       }
       push({ kind: 'approve', code })
@@ -121,45 +125,45 @@ function SettingsHome() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <PageHeader title="Settings" onBack={back} />
+      <PageHeader title={t('shell.menu.settings')} onBack={back} />
       <div className="grid gap-7 px-4 pb-8 pt-4">
-        <Section title="This phone">
-          <LinkRow icon={<Bell />} label="Notifications on this phone" hint="Downloads, chat and news, even with the app closed." onClick={() => open('phone')} />
+        <Section title={t('mobile.settings.thisPhone')}>
+          <LinkRow icon={<Bell />} label={t('mobile.settings.notificationsOnThisPhone')} hint={t('mobile.settings.downloadsChatAndNewsEven')} onClick={() => open('phone')} />
           {/* Signed in, adult art is the account's choice: Appearance below. */}
           {signedIn ? null : <AdultArtSetting />}
-          {signedIn ? null : <LinkRow icon={<Palette />} label="Appearance" hint="Design, text size, density and contrast." onClick={() => open('appearance')} />}
+          {signedIn ? null : <LinkRow icon={<Palette />} label={t('settings.page.appearance')} hint={t('mobile.settings.designTextSizeDensityAnd')} onClick={() => open('appearance')} />}
           <AppUpdates />
         </Section>
 
-        <Section title="Your PC and Remote">
+        <Section title={t('mobile.settings.yourPcAndRemote')}>
           <YourPc />
         </Section>
 
         {socialOn(me) ? (
-          <Section title="Friends">
-            <LinkRow icon={<MessageCircle />} label="Chat and calls" hint="Chat on this phone, read receipts, what notifications show, your microphone." onClick={() => open('chat')} />
+          <Section title={t('friends.page.groupFriends')}>
+            <LinkRow icon={<MessageCircle />} label={t('mobile.settings.chatAndCalls')} hint={t('mobile.settings.chatOnThisPhoneRead')} onClick={() => open('chat')} />
             <SameGameSetting />
           </Section>
         ) : null}
 
-        <Section title="Your kryo.to account">
+        <Section title={t('mobile.settings.yourKryoToAccount')}>
           {signedIn ? (
             <>
-              <Note>Saved to your account, so kryo.to and your other Kryoto apps follow.</Note>
-              <LinkRow icon={<PenLine />} label="Edit profile" hint="Picture, banner, name, bio and who can see your profile." onClick={() => push({ kind: 'editProfile' })} />
-              <LinkRow icon={<User />} label="Account" hint="Email, the die, Fluxer and Discord." onClick={() => open('account')} />
-              <LinkRow icon={<Palette />} label="Appearance" hint="Design, text size, theme, palette, corners, motion and adult games." onClick={() => open('appearance')} />
-              <LinkRow icon={<BellRing />} label="Notifications" hint="How kryo.to reaches you: on the site, by email, in a browser, on Fluxer." onClick={() => open('notifications')} />
-              <LinkRow icon={<Shield />} label="Security" hint="Password, recovery code, signed-in devices, deleting the account." onClick={() => open('security')} />
-              <LinkRow icon={<Heart />} label="Kryos and perks" hint="Claim a donation, your name on the donor board, achievements saved to your account." onClick={() => open('donations')} />
-              {isTauri() ? <LinkRow icon={<QrCode />} label="Sign in on another device" hint="Scan the QR code under Sign in with your phone on kryo.to's sign-in page. Works for Kryoto Desktop too." onClick={() => void scanSignIn()} /> : null}
-              <LinkRow icon={<LifeBuoy />} label="Support" hint="Get help with a game or your account, and your tickets." external onClick={() => void openExternal(`${API}/support`)} />
+              <Note>{t('mobile.settings.savedToYourAccountSo')}</Note>
+              <LinkRow icon={<PenLine />} label={t('mobile.settings.editProfile')} hint={t('mobile.settings.pictureBannerNameBioAnd')} onClick={() => push({ kind: 'editProfile' })} />
+              <LinkRow icon={<User />} label={t('mobile.settings.account')} hint={t('mobile.settings.emailTheDieFluxerAnd')} onClick={() => open('account')} />
+              <LinkRow icon={<Palette />} label={t('settings.page.appearance')} hint={t('mobile.settings.designTextSizeThemePalette')} onClick={() => open('appearance')} />
+              <LinkRow icon={<BellRing />} label={t('shell.menu.notifications')} hint={t('mobile.settings.howKryoToReachesYou')} onClick={() => open('notifications')} />
+              <LinkRow icon={<Shield />} label={t('settings.page.security')} hint={t('mobile.settings.passwordRecoveryCodeSignedIn')} onClick={() => open('security')} />
+              <LinkRow icon={<Heart />} label={t('shell.menu.perks')} hint={t('mobile.settings.claimADonationYourName')} onClick={() => open('donations')} />
+              {isTauri() ? <LinkRow icon={<QrCode />} label={t('mobile.settings.signInOnAnotherDevice')} hint={t('mobile.settings.scanTheQrCodeUnder')} onClick={() => void scanSignIn()} /> : null}
+              <LinkRow icon={<LifeBuoy />} label={t('shell.menu.support')} hint={t('mobile.settings.getHelpWithAGame')} external onClick={() => void openExternal(`${API}/support`)} />
             </>
           ) : (
             <Block>
-              <Note>Your profile, how it looks, notifications and security are on your kryo.to account.</Note>
+              <Note>{t('mobile.settings.yourProfileHowItLooks')}</Note>
               <Button variant="primary" onClick={signIn}>
-                Sign in with kryo.to
+                {t('chat.web.signIn')}
               </Button>
             </Block>
           )}
@@ -173,27 +177,28 @@ function SettingsHome() {
 
 /** The phone's update check (Kryoto Mobile Preview: newer Preview builds, from the `preview` pre-release). */
 function AppUpdates() {
+  const t = useT()
   const { toast, fail } = useApp()
   const [updating, setUpdating] = useState<string | null>(null)
-  if (!isTauri()) return <Note>Installed version {__APP_VERSION__}.</Note>
+  if (!isTauri()) return <Note>{t('mobile.settings.installedVersionDot', { version: __APP_VERSION__ })}</Note>
   return (
     <Block>
       <div className="grid gap-0.5">
-        <span className="text-xs font-bold text-foreground">App updates</span>
-        <Caption>Installed version {__APP_VERSION__}</Caption>
+        <span className="text-xs font-bold text-foreground">{t('mobile.settings.appUpdates')}</span>
+        <Caption>{t('mobile.settings.installedVersion', { version: __APP_VERSION__ })}</Caption>
       </div>
-      <Note>Updates keep your account and PC connections.</Note>
+      <Note>{t('mobile.settings.updatesKeepYourAccountAnd')}</Note>
       <Button
         disabled={!!updating}
         onClick={() => {
-          setUpdating('Checking...')
+          setUpdating(t('chat.security.checking'))
           void mobileAction<{ available: boolean; version: string }>('checkUpdate')
             .then(async (u) => {
               if (!u.available) {
-                toast('You have the newest version.')
+                toast(t('update.newest'))
                 return
               }
-              setUpdating(`Downloading ${u.version}...`)
+              setUpdating(t('mobile.settings.downloadingVersion', { version: u.version }))
               await mobileAction('installUpdate')
             })
             .catch((e: unknown) => toast(fail(e)))
@@ -201,7 +206,7 @@ function AppUpdates() {
         }}
       >
         <Download className="size-3" />
-        {updating ?? 'Check for updates'}
+        {updating ?? t('update.check')}
       </Button>
     </Block>
   )
@@ -209,6 +214,7 @@ function AppUpdates() {
 
 /** The linked PC, how it is reached, and Remote for the account. */
 function YourPc() {
+  const t = useT()
   const { links, setLinks, link, push, toast, signedIn } = useApp()
   const { state, route } = link
   const linked = !!(links.lan || links.relay)
@@ -216,43 +222,43 @@ function YourPc() {
   // What the last answer actually came through; before the first one, what is set up.
   const how =
     state === 'offline'
-      ? 'Not connected right now'
+      ? t('mobile.settings.notConnectedRightNow')
       : route === 'lan'
-        ? 'Local: on this Wi-Fi'
+        ? t('mobile.settings.localOnThisWiFi')
         : route === 'relay'
-          ? 'Remote: through kryo.to'
+          ? t('mobile.settings.remoteThroughKryoTo')
           : links.lan
-            ? 'Local: on this Wi-Fi'
-            : 'Remote: through kryo.to'
+            ? t('mobile.settings.localOnThisWiFi')
+            : t('mobile.settings.remoteThroughKryoTo')
   return (
     <Block>
       {linked ? (
         <>
           <div className="grid gap-0.5">
-            <span className="text-xs font-bold text-foreground">{pcName || 'Your PC'}</span>
+            <span className="text-xs font-bold text-foreground">{pcName || t('mobile.settings.yourPc')}</span>
             <Caption>{how}</Caption>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => push({ kind: 'connect' })}>
-              Change connection
+              {t('mobile.library.changeConnection')}
             </Button>
             <Button
               size="sm"
               variant="danger"
               onClick={() => {
                 setLinks({})
-                toast(`Forgot ${pcName || 'your PC'}.`, { undo: () => setLinks(links) })
+                toast(t('mobile.settings.forgot', { name: pcName || t('mobile.yourPc') }), { undo: () => setLinks(links) })
               }}
             >
-              Forget PC
+              {t('mobile.settings.forgetPc')}
             </Button>
           </div>
         </>
       ) : (
         <>
-          <Note>No PC is connected. Connect one to send games to it and start them from here.</Note>
+          <Note>{t('mobile.settings.noPcIsConnectedConnect')}</Note>
           <Button size="sm" onClick={() => push({ kind: 'connect' })}>
-            Connect a PC
+            {t('mobile.settings.connectAPc')}
           </Button>
         </>
       )}
@@ -267,6 +273,7 @@ function YourPc() {
 
 /** This app's own alerts: Android's permission, then each kind of alert. They do not change what kryo.to sends elsewhere. */
 function PhoneNotifications() {
+  const t = useT()
   const { token, push, toast, fail } = useApp()
   const [prefs, setPrefs] = useState(notificationPrefs)
   const [status, setStatus] = useState<MobileStatus | null>(null)
@@ -285,17 +292,17 @@ function PhoneNotifications() {
   return (
     <>
       <div id={anchorId('phone-notifications')} className="grid gap-3">
-        <Note>What Kryoto Mobile shows on this phone, even while it is closed. Android may hold some back to save battery.</Note>
+        <Note>{t('mobile.settings.whatKryotoMobileShowsOn')}</Note>
         {isTauri() ? (
           <div className="flex flex-wrap gap-2">
             {status && !status.notifications ? (
               <Button variant="primary" onClick={() => mobileAction<MobileStatus>('enable').then(setStatus).catch((e: unknown) => toast(fail(e)))}>
-                Allow notifications
+                {t('mobile.settings.allowNotifications')}
               </Button>
             ) : null}
             <Button onClick={() => mobileAction('settings').catch((e: unknown) => toast(fail(e)))}>
               <SettingsIcon className="size-3" />
-              Android settings
+              {t('mobile.settings.androidSettings')}
             </Button>
           </div>
         ) : null}
@@ -308,14 +315,14 @@ function PhoneNotifications() {
                 setPrefs(next)
                 saveNotificationPrefs(next)
               }}
-              label={title}
+              label={t(title)}
             />
-            {hint ? <Note>{hint}</Note> : null}
+            {hint ? <Note>{t(hint)}</Note> : null}
           </div>
         ))}
-        {!token ? <Note>Sign in for requests, community, news and account notifications. Downloads from your PC work with Wi-Fi pairing too.</Note> : null}
+        {!token ? <Note>{t('mobile.settings.signInForRequestsCommunity')}</Note> : null}
       </div>
-      {token ? <LinkRow label="How kryo.to reaches you" hint="On the site, by email, in a browser, on Fluxer: your account's notification settings." onClick={() => push({ kind: 'settings', section: 'notifications' })} /> : null}
+      {token ? <LinkRow label={t('mobile.settings.howKryoToReachesYou2')} hint={t('mobile.settings.onTheSiteByEmail')} onClick={() => push({ kind: 'settings', section: 'notifications' })} /> : null}
     </>
   )
 }

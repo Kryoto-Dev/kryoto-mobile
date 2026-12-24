@@ -6,6 +6,7 @@ import { hasTextZoom, setTextZoom } from '@/mobile/bars'
 import { useApp } from '@/mobile/context'
 import { request } from '@/mobile/net'
 import { Note, Sheet } from '@/mobile/parts'
+import { useT } from '@/i18n'
 
 /**
  * The design the phone draws and Shelf's four options, the same five settings
@@ -169,7 +170,7 @@ export function followAccount(signedIn: string | null, me: Me | null) {
 }
 
 /** The words a failed save leaves (kryo.to's). */
-export const NOT_SAVED = 'Changed here, but not saved to your account. Try again.'
+export const NOT_SAVED = 'mobile.look.changedHereButNotSaved'
 
 /**
  * Change the design or an option: shown at once, kept on this phone, and,
@@ -221,56 +222,57 @@ const TEXT_LABEL: Record<TextSize, string> = { 90: '90%', 100: '100%', 112: '112
  * a small preview drawn with the live look, and saves by itself.
  */
 export function LookOptions() {
+  const t = useT()
   const { signedIn, toast, fail, reloadMe } = useApp()
   const look = useLook()
-  const shelfOnly = look.design === 'classic' ? ' (New design only)' : ''
+  const shelfOnly = look.design === 'classic' ? ` ${t('settings.look.newOnly')}` : ''
   const pick = (patch: Partial<LookPrefs>) => {
     void chooseLook(patch)
       .then(() => (signedIn ? reloadMe().catch(() => {}) : undefined))
       .catch((e: unknown) => {
         void fail(e)
-        toast(NOT_SAVED)
+        toast(t(NOT_SAVED))
       })
   }
   return (
     <>
-      <Section title="Design" anchor="design">
+      <Section title={t('settings.look.design')} anchor="design">
         <Segmented
-          label="Design"
+          label={t('settings.look.design')}
           value={look.design}
           options={[
-            { value: 'shelf', label: 'New' },
-            { value: 'classic', label: 'Classic' },
+            { value: 'shelf', label: t('settings.look.designNew') },
+            { value: 'classic', label: t('settings.look.classic') },
           ]}
           onChange={(design) => pick({ design })}
         />
         <Note>
-          {look.design === 'shelf' ? 'The new Kryoto look. Default.' : 'Classic: how Kryoto looked before.'}{' '}
-          {signedIn ? 'Follows your kryo.to account to every app.' : 'Kept on this phone until you sign in.'}
+          {look.design === 'shelf' ? t('settings.look.theNewKryotoLookDefault') : t('mobile.look.classicHowKryotoLookedBefore')}{' '}
+          {signedIn ? t('settings.look.followsAccount') : t('mobile.look.keptOnThisPhoneUntil')}
         </Note>
         <LookPreview />
       </Section>
-      <Section title="Text size" anchor="text-size" hint="Larger or smaller words everywhere in the app, on top of your phone's own font size.">
-        <Segmented label="Text size" value={String(look.textSize)} options={TEXT_SIZES.map((s) => ({ value: String(s), label: TEXT_LABEL[s] }))} onChange={(v) => pick({ textSize: Number(v) as TextSize })} />
+      <Section title={t('settings.look.textSize')} anchor="text-size" hint={t('mobile.look.largerOrSmallerWordsEverywhere')}>
+        <Segmented label={t('settings.look.textSize')} value={String(look.textSize)} options={TEXT_SIZES.map((s) => ({ value: String(s), label: TEXT_LABEL[s] }))} onChange={(v) => pick({ textSize: Number(v) as TextSize })} />
       </Section>
-      <Section title={`Density${shelfOnly}`} anchor="density" hint="Compact fits more on the screen: tighter spacing and smaller cards. Buttons stay as easy to press.">
+      <Section title={`${t('settings.look.density')}${shelfOnly}`} anchor="density" hint={t('mobile.look.compactFitsMoreOnThe')}>
         <Segmented
-          label="Density"
+          label={t('settings.look.density')}
           value={look.density}
           options={[
-            { value: 'comfortable', label: 'Comfortable' },
-            { value: 'compact', label: 'Compact' },
+            { value: 'comfortable', label: t('settings.look.comfortable') },
+            { value: 'compact', label: t('settings.look.compact') },
           ]}
           onChange={(density) => pick({ density })}
         />
       </Section>
-      <Section title={`Contrast${shelfOnly}`} anchor="contrast" hint="More makes edges, secondary words and the focus ring stronger.">
+      <Section title={`${t('settings.look.contrast')}${shelfOnly}`} anchor="contrast" hint={t('mobile.look.moreMakesEdgesSecondaryWords')}>
         <Segmented
-          label="Contrast"
+          label={t('settings.look.contrast')}
           value={look.contrast}
           options={[
-            { value: 'standard', label: 'Standard' },
-            { value: 'more', label: 'More' },
+            { value: 'standard', label: t('settings.look.standard') },
+            { value: 'more', label: t('settings.look.contrastMore') },
           ]}
           onChange={(contrast) => pick({ contrast })}
         />
@@ -323,6 +325,7 @@ function noticeSeen(): boolean {
  * another sheet, and never on Classic.
  */
 export function DesignNotice({ ready, me }: { ready: boolean; me: Me | null }) {
+  const t = useT()
   const { toast, fail } = useApp()
   const look = useLook()
   const [open, setOpen] = useState(false)
@@ -344,17 +347,17 @@ export function DesignNotice({ ready, me }: { ready: boolean; me: Me | null }) {
     if (design)
       void chooseLook({ design }).catch((e: unknown) => {
         void fail(e)
-        toast(NOT_SAVED)
+        toast(t(NOT_SAVED))
       })
   }
   return (
-    <Sheet open={open} onClose={() => close()} title="Kryoto has a new look">
+    <Sheet open={open} onClose={() => close()} title={t('mobile.look.kryotoHasANewLook')}>
       <div className="grid gap-3 px-1 pb-1">
-        <Note>The new Kryoto look. Default. Classic: how Kryoto looked before. You can change it any time in Settings, Appearance.</Note>
+        <Note>{t('mobile.look.theNewKryotoLookDefault')}</Note>
         <div className="grid grid-cols-2 gap-2">
-          <Button onClick={() => close('classic')}>Use Classic</Button>
+          <Button onClick={() => close('classic')}>{t('mobile.look.useClassic')}</Button>
           <Button variant="primary" onClick={() => close('shelf')}>
-            Keep the new look
+            {t('mobile.look.keepTheNewLook')}
           </Button>
         </div>
       </div>

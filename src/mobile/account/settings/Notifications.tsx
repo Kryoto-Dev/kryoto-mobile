@@ -7,6 +7,7 @@ import { useApp } from '@/mobile/context'
 import { LinkRow, Notice } from '@/mobile/parts'
 import { acct, FLUXER_INVITE_URL } from '@/mobile/account/api'
 import { LinkOut, Panel, SaveBar, Status } from '@/mobile/account/forms'
+import { useI18n } from '@/i18n'
 import {
   CHANNEL_LABEL,
   NOTIFICATION_CHANNELS,
@@ -21,12 +22,23 @@ import {
 } from '@/mobile/account/settings/notification-meta'
 
 
+/** The groups' names as messages; the list above names them in English. */
+const GROUP_KEY: Record<(typeof NOTIFICATION_GROUPS)[number], string> = {
+  'Your requests': 'mobile.notify.group.requests',
+  News: 'mobile.notify.group.news',
+  Community: 'mobile.notify.group.community',
+  Testing: 'mobile.notify.group.testing',
+  Account: 'mobile.notify.group.account',
+  Staff: 'mobile.notify.group.staff',
+}
+
 /** What each channel is, as seen from the phone. */
+/** Message keys. */
 const CHANNEL_HINT: Record<NotificationChannel, string> = {
-  inapp: 'The bell on kryo.to and Notifications in this app.',
-  email: 'Security alerts only. Everything else goes to the other channels.',
-  push: 'A notification from a browser you allowed on kryo.to, even with the tab closed. This phone has its own: Notifications on this phone.',
-  discord: 'A direct message from the K// Bot on Fluxer.',
+  inapp: 'mobile.notify.theBellOnKryoTo',
+  email: 'mobile.notify.securityAlertsOnlyEverythingElse',
+  push: 'mobile.notify.aNotificationFromABrowser',
+  discord: 'mobile.notify.aDirectMessageFromThe',
 }
 
 type Availability = Record<NotificationChannel, boolean>
@@ -39,6 +51,7 @@ type Loaded = { prefs: NotificationPrefs; available: Availability; emailVerified
  * this phone's own notifications live on their own screen.
  */
 export function NotificationsTab() {
+  const { t, has } = useI18n()
   const { token, push, fail } = useApp()
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -95,7 +108,7 @@ export function NotificationsTab() {
       setSavedPrefs(r.prefs)
       const available = r.available
       if (available) setData((d) => (d ? { ...d, available } : d))
-      setStatus({ msg: 'Notification settings saved.', ok: true })
+      setStatus({ msg: t('mobile.notify.notificationSettingsSaved'), ok: true })
     } catch (e) {
       setStatus({ msg: fail(e), ok: false })
     } finally {
@@ -108,7 +121,7 @@ export function NotificationsTab() {
     setTestStatus(null)
     try {
       const r = await acct<{ message?: string }>(token, '/api/notifications/test', { method: 'POST' })
-      setTestStatus({ msg: r.message ?? 'Sent.', ok: true })
+      setTestStatus({ msg: r.message ?? t('mobile.notify.sent'), ok: true })
     } catch (e) {
       setTestStatus({ msg: fail(e), ok: false })
     } finally {
@@ -117,17 +130,17 @@ export function NotificationsTab() {
   }
 
   // This phone's own alerts are a setting of the app, kept with This phone in Settings.
-  const phoneRow = <LinkRow label="Notifications on this phone" hint="What Android shows from Kryoto Mobile, even with the app closed." onClick={() => push({ kind: 'settings', section: 'phone' })} />
+  const phoneRow = <LinkRow label={t('mobile.settings.notificationsOnThisPhone')} hint={t('mobile.notify.whatAndroidShowsFromKryoto')} onClick={() => push({ kind: 'settings', section: 'phone' })} />
 
   if (!data || !prefs) {
     return (
       <>
         {phoneRow}
         {error ? (
-          <Notice title="Couldn't load your notification settings" body={error} retry={load} />
+          <Notice title={t('mobile.notify.couldntLoadYourNotificationSettings')} body={error} retry={load} />
         ) : (
           <p className="flex items-center gap-2 py-6 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            <Busy className="size-3" /> Loading preferences
+            <Busy className="size-3" /> {t('mobile.notify.loadingPreferences')}
           </p>
         )}
       </>
@@ -135,68 +148,72 @@ export function NotificationsTab() {
   }
 
   const { available, emailVerified, staff } = data
+  // A type newer than its message keeps the words of its own file, as on kryo.to.
+  const kept = (key: string, own: string) => (has(key) ? t(key) : own)
+  const channelWord = (channel: NotificationChannel) => kept(`mobile.notify.channel.${channel}`, CHANNEL_LABEL[channel])
 
   return (
     <>
-      <p className="text-xs leading-relaxed text-muted-foreground">Choose how Kryoto reaches you. Changes are saved with the bar at the bottom of the screen.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{t('mobile.notify.chooseHowKryotoReachesYou')}</p>
       {phoneRow}
 
       {discordChoice ? (
         <Modal
-          title="Enable Fluxer DMs"
+          title={t('mobile.notify.enableFluxerDms')}
           onClose={() => setDiscordChoice(null)}
           footer={
             <>
               <Button variant="ghost" onClick={() => setDiscordChoice(null)}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button variant="primary" disabled={!available.discord} onClick={enableDiscord}>
-                I joined, enable DMs
+                {t('mobile.notify.iJoinedEnableDms')}
               </Button>
             </>
           }
         >
-          <p className="text-xs leading-relaxed text-muted-foreground">Join the Kryoto Fluxer community so our bot can message you, then allow direct messages from community members.</p>
-          <p className="text-xs leading-relaxed text-foreground">Use the same Fluxer account you linked to Kryoto.</p>
-          {!available.discord ? <LinkOut label="Link your Fluxer account first" url={`${API}/api/auth/fluxer?next=/settings`} /> : null}
-          <LinkOut label="Join the Kryoto Fluxer" url={FLUXER_INVITE_URL} />
+          <p className="text-xs leading-relaxed text-muted-foreground">{t('mobile.notify.joinTheKryotoFluxerCommunity')}</p>
+          <p className="text-xs leading-relaxed text-foreground">{t('mobile.notify.useTheSameFluxerAccount')}</p>
+          {!available.discord ? <LinkOut label={t('mobile.notify.linkYourFluxerAccountFirst')} url={`${API}/api/auth/fluxer?next=/settings`} /> : null}
+          <LinkOut label={t('mobile.notify.joinTheKryotoFluxer')} url={FLUXER_INVITE_URL} />
         </Modal>
       ) : null}
 
       <div className="grid gap-2">
         {NOTIFICATION_CHANNELS.map((channel) => {
           const ok = available[channel]
-          const why = channel === 'email' && !emailVerified ? 'Verify your email address first.' : channel === 'discord' && !ok ? 'No Fluxer account linked.' : !ok ? 'Not configured on this server.' : CHANNEL_HINT[channel]
+          const why = channel === 'email' && !emailVerified ? t('mobile.notify.verifyYourEmailAddressFirst') : channel === 'discord' && !ok ? t('mobile.notify.noFluxerAccountLinked') : !ok ? t('mobile.notify.notConfiguredOnThisServer') : t(CHANNEL_HINT[channel])
           return (
             <div key={channel} className={cn('kryo-radius border p-3', ok ? 'border-border' : 'border-dashed border-border/60')}>
               <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-foreground">
-                {CHANNEL_LABEL[channel]}
-                {!ok ? <span className="font-normal text-muted-foreground">unavailable</span> : null}
+                {channelWord(channel)}
+                {!ok ? <span className="font-normal text-muted-foreground">{t('mobile.notify.unavailable')}</span> : null}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
                 {why}
-                {channel === 'discord' ? ' Join the Kryoto Fluxer and allow direct messages from community members.' : ''}
+                {channel === 'discord' ? ` ${t('mobile.notify.joinTheKryotoFluxerAnd')}` : ''}
               </p>
             </div>
           )
         })}
-        <LinkOut label="Join the Kryoto Fluxer" url={FLUXER_INVITE_URL} />
-        {!available.discord ? <LinkOut label="Link your Fluxer account" url={`${API}/api/auth/fluxer?next=/settings`} /> : null}
+        <LinkOut label={t('mobile.notify.joinTheKryotoFluxer')} url={FLUXER_INVITE_URL} />
+        {!available.discord ? <LinkOut label={t('mobile.notify.linkYourFluxerAccount')} url={`${API}/api/auth/fluxer?next=/settings`} /> : null}
       </div>
 
       {NOTIFICATION_GROUPS.filter((group) => group !== 'Staff' || staff).map((group) => {
-        const types = NOTIFICATION_TYPES.filter((t) => NOTIFICATION_META[t].group === group)
+        const types = NOTIFICATION_TYPES.filter((t) => NOTIFICATION_META[t].group === group && !NOTIFICATION_META[t].retired)
         if (types.length === 0) return null
         return (
-          <Panel key={group} title={group}>
+          <Panel key={group} title={kept(GROUP_KEY[group], group)}>
             <div className="grid gap-3">
               {types.map((type) => {
                 const meta = NOTIFICATION_META[type]
+                const label = kept(`mobile.notify.type.${type}.label`, meta.label)
                 const on = prefs[type] ?? []
                 return (
                   <div key={type} className="grid gap-1.5 border-b border-border pb-3 last:border-b-0 last:pb-0">
-                    <p className="text-xs text-foreground">{meta.label}</p>
-                    <p className="text-[11px] leading-relaxed text-muted-foreground">{meta.description}</p>
+                    <p className="text-xs text-foreground">{label}</p>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">{kept(`mobile.notify.type.${type}.description`, meta.description)}</p>
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {NOTIFICATION_CHANNELS.filter((channel) => isChannelAllowed(type, channel)).map((channel) => {
                         const checked = on.includes(channel)
@@ -207,7 +224,7 @@ export function NotificationsTab() {
                             type="button"
                             role="switch"
                             aria-checked={checked}
-                            aria-label={`${meta.label} via ${CHANNEL_LABEL[channel]}`}
+                            aria-label={t('mobile.notify.via', { type: label, channel: channelWord(channel) })}
                             disabled={locked}
                             onClick={() => toggle(type, channel)}
                             className={cn(
@@ -219,12 +236,12 @@ export function NotificationsTab() {
                             )}
                           >
                             {locked ? <Lock className="size-3" aria-hidden /> : null}
-                            {CHANNEL_LABEL[channel]}
+                            {channelWord(channel)}
                           </button>
                         )
                       })}
                     </div>
-                    {isForced(type, 'email') ? <p className="text-[11px] text-muted-foreground">Always on. Security mail cannot be switched off.</p> : null}
+                    {isForced(type, 'email') ? <p className="text-[11px] text-muted-foreground">{t('mobile.notify.alwaysOnSecurityMailCannot')}</p> : null}
                   </div>
                 )
               })}
@@ -237,10 +254,10 @@ export function NotificationsTab() {
         <div>
           <Button disabled={testing} onClick={() => void sendTest()}>
             {testing ? <Busy className="size-3" /> : <BellRing className="size-3" />}
-            Send me a test
+            {t('mobile.notify.sendMeATest')}
           </Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">Goes out over every channel you have switched on for security alerts.</p>
+        <p className="text-[11px] text-muted-foreground">{t('mobile.notify.goesOutOverEveryChannel')}</p>
         <Status msg={testStatus?.msg} ok={testStatus?.ok} />
       </div>
 

@@ -202,7 +202,7 @@ export function Chip({ active, onClick, icon, children }: { active?: boolean; on
  */
 export function LinkRow({ label, hint, onClick, external, badge, icon }: { label: ReactNode; hint?: ReactNode; onClick: () => void; external?: boolean; badge?: number; icon?: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="m-row kryo-radius flex w-full items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-left text-xs text-foreground">
+    <button type="button" onClick={onClick} className="m-row kryo-radius flex w-full items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-start text-xs text-foreground">
       <span className="flex min-w-0 items-center gap-2.5">
         {icon ? <span className="shrink-0 text-muted-foreground [&>svg]:size-4">{icon}</span> : null}
         <span className="grid min-w-0 gap-0.5">
@@ -212,7 +212,7 @@ export function LinkRow({ label, hint, onClick, external, badge, icon }: { label
       </span>
       <span className="flex shrink-0 items-center gap-2">
         {badge ? <CountBadge count={badge} label={`${badge} new`} /> : null}
-        {external ? <ExternalLink aria-label="Opens kryo.to" className="size-4 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 text-muted-foreground" />}
+        {external ? <ExternalLink aria-label="Opens kryo.to" className="size-4 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 text-muted-foreground rtl:-scale-x-100" />}
       </span>
     </button>
   )
@@ -238,7 +238,7 @@ export function PageHeader({ title, onBack, right }: { title: string; onBack: ()
       <TopInset />
       <header className="m-header sticky top-[var(--sat)] z-30 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background/85 px-3 backdrop-blur-md">
         <IconButton label="Back" onClick={onBack}>
-          <ArrowLeft className="size-4" />
+          <ArrowLeft className="size-4 rtl:-scale-x-100" />
         </IconButton>
         <h1 className="m-header__title min-w-0 grow truncate text-xs font-bold uppercase tracking-[0.2em] text-foreground">{title}</h1>
         {right}
@@ -367,7 +367,7 @@ export function SheetRow({ active, danger, onClick, children }: { active?: boole
       type="button"
       onClick={onClick}
       data-active={active || undefined}
-      className={cn('m-sheet-row kryo-pill flex min-h-11 items-center justify-between gap-3 px-4 py-1.5 text-left text-xs uppercase tracking-wider', active ? 'bg-primary text-primary-foreground' : danger ? 'text-destructive' : 'text-foreground')}
+      className={cn('m-sheet-row kryo-pill flex min-h-11 items-center justify-between gap-3 px-4 py-1.5 text-start text-xs uppercase tracking-wider', active ? 'bg-primary text-primary-foreground' : danger ? 'text-destructive' : 'text-foreground')}
     >
       {children}
     </button>
@@ -417,9 +417,9 @@ export function Toast({ message, onDone }: { message: ToastMessage | null; onDon
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--sab)+5rem)] z-[60] grid justify-items-center px-4">
       <div className="m-toast kryo-pop kryo-radius pointer-events-auto flex max-w-sm items-stretch overflow-hidden border border-border bg-popover text-xs text-foreground shadow-2xl shadow-black/60" role="status">
         {open ? (
-          <button type="button" className="min-w-0 px-4 py-2.5 text-left [overflow-wrap:anywhere] active:bg-secondary" onClick={() => { onDone(); open() }}>
+          <button type="button" className="min-w-0 px-4 py-2.5 text-start [overflow-wrap:anywhere] active:bg-secondary" onClick={() => { onDone(); open() }}>
             {text}
-            <ArrowRight aria-hidden className="ml-1 inline size-3 align-[-2px] opacity-60" />
+            <ArrowRight aria-hidden className="ms-1 inline size-3 align-[-2px] rtl:-scale-x-100 opacity-60" />
           </button>
         ) : (
           <p className="min-w-0 px-4 py-2.5 text-center [overflow-wrap:anywhere]">{text}</p>

@@ -22,6 +22,7 @@ import { ScanCancelled, scanQr } from '@/mobile/scan'
 import type { PhoneGame } from '@/mobile/types'
 import { mobileAction } from '@/mobile/platform'
 import { useI18n, useT } from '@/i18n'
+import { languageInfo } from '@/i18n/languages'
 
 /** Message keys. */
 const SORT_LABEL: Record<SortMode, string> = {
@@ -138,7 +139,7 @@ export function Library({ downloadsRequest = 0 }: { downloadsRequest?: number } 
             <Caption>
               {t('mobile.library.countOnName', { count: snapshot.games.length - hiddenCount, name: snapshot.name })}
               {state === 'live' && route ? (
-                <span className="text-muted-foreground"> · {route === 'lan' ? 'local' : 'remote'}</span>
+                <span className="text-muted-foreground"> · {t(route === 'lan' ? 'mobile.library.local' : 'mobile.library.remote')}</span>
               ) : null}
             </Caption>
           </div>
@@ -162,8 +163,8 @@ export function Library({ downloadsRequest = 0 }: { downloadsRequest?: number } 
         <div className="kryo-pill relative grid grid-cols-2 gap-1 border border-border bg-card p-1">
           <span
             aria-hidden
-            className="kryo-pill absolute inset-y-1 left-1 w-[calc((100%-0.75rem)/2)] bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
-            style={{ transform: games ? 'none' : 'translateX(calc(100% + 0.25rem))' }}
+            className="kryo-pill absolute inset-y-1 start-1 w-[calc((100%-0.75rem)/2)] bg-primary transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            style={{ transform: games ? 'none' : `translateX(calc(${languageInfo(language)?.dir === 'rtl' ? -1 : 1} * (100% + 0.25rem)))` }}
           />
           {(['games', 'downloads'] as const).map((s) => (
             <button
@@ -182,8 +183,8 @@ export function Library({ downloadsRequest = 0 }: { downloadsRequest?: number } 
         </div>
         {games ? (
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('mobile.library.filterThisLibrary')} className={cn(inputCls, 'h-10 pl-9')} />
+            <Search className="pointer-events-none absolute start-3.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('mobile.library.filterThisLibrary')} className={cn(inputCls, 'h-10 ps-9')} />
           </div>
         ) : null}
       </header>
@@ -203,7 +204,7 @@ export function Library({ downloadsRequest = 0 }: { downloadsRequest?: number } 
           <ul className="grid grid-cols-2 gap-3">
             {shown.map((g) => (
               <li key={g.id}>
-                <button type="button" onClick={() => push({ kind: 'lib', id: g.id })} className="grid w-full gap-1.5 text-left">
+                <button type="button" onClick={() => push({ kind: 'lib', id: g.id })} className="grid w-full gap-1.5 text-start">
                   <div className="relative">
                     <Poster src={g.cover} title={g.title} nsfw={g.nsfw} />
                     {running.has(g.id) ? <span aria-label={t('shell.menu.running')} className="m-live absolute right-2 top-2 size-2.5 rounded-full bg-success shadow shadow-black/60" /> : null}
@@ -218,7 +219,7 @@ export function Library({ downloadsRequest = 0 }: { downloadsRequest?: number } 
           <ul className="grid gap-2">
             {shown.map((g) => (
               <li key={g.id} className="kryo-radius flex items-center gap-3 border border-border bg-card p-2">
-                <button type="button" onClick={() => push({ kind: 'lib', id: g.id })} className="flex min-w-0 grow items-center gap-3 text-left">
+                <button type="button" onClick={() => push({ kind: 'lib', id: g.id })} className="flex min-w-0 grow items-center gap-3 text-start">
                   <Poster src={g.header ?? g.cover} title={g.title} nsfw={g.nsfw} ratio="aspect-video" className="w-24 shrink-0" />
                   <span className="grid min-w-0 grid-cols-1 gap-0.5">
                     <span className="flex min-w-0 items-center gap-1.5">
@@ -443,7 +444,7 @@ export function Connect({ onDone }: { onDone?: () => void }) {
         </Button>
       ) : null}
       <Button onClick={() => setManual(!manual)} aria-expanded={manual}>
-        {manual ? <ArrowLeft className="size-4" /> : <ChevronRight className="size-4" />}
+        {manual ? <ArrowLeft className="size-4 rtl:-scale-x-100" /> : <ChevronRight className="size-4 rtl:-scale-x-100" />}
         {manual ? t('settings.phone.backToQrCode') : t('settings.phone.enterDetailsManually')}
       </Button>
       {manual ? <Block title={t('mobile.library.enterItByHand')} className="kryo-slide">
@@ -605,7 +606,7 @@ function Machines({ token, onPick, fail }: { token: string; onPick(m: AccountMac
     <ul className="grid gap-2">
       {machines.map((m) => (
         <li key={`${m.kind}:${m.id}`}>
-          <button type="button" onClick={() => onPick(m)} className="kryo-radius flex w-full items-center gap-3 border border-border p-3 text-left">
+          <button type="button" onClick={() => onPick(m)} className="kryo-radius flex w-full items-center gap-3 border border-border p-3 text-start">
             {m.kind === 'forge' ? <Hammer className="size-4 shrink-0 text-muted-foreground" /> : <Monitor className="size-4 shrink-0 text-muted-foreground" />}
             <span className="grid min-w-0 grow gap-0.5">
               <span className={cn('truncate text-xs font-bold', m.reachable ? 'text-foreground' : 'text-foreground/70')}>{m.name}</span>

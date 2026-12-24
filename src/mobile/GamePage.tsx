@@ -83,7 +83,7 @@ export function ProblemSheet({ open, onClose, slug }: { open: boolean; onClose: 
         }}
       >
         {t('mobile.game.theBuildIsOutOf')}
-        <ChevronRight className="size-3.5" aria-hidden />
+        <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden />
       </SheetRow>
     </Sheet>
   )

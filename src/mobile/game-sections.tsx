@@ -230,7 +230,7 @@ function ReplyQuote({ quote }: { quote: NonNullable<Comment['replyTo']> }) {
       <button
         type="button"
         onClick={() => document.getElementById(`comment-${quote.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-        className="min-w-0 truncate text-left focus-visible:outline-2 focus-visible:outline-primary"
+        className="min-w-0 truncate text-start focus-visible:outline-2 focus-visible:outline-primary"
         aria-label={t('mobile.game.goToTheCommentThis')}
       >
         {quote.excerpt ? <RichText text={quote.excerpt} /> : <span className="italic">{t('mobile.game.attachment')}</span>}

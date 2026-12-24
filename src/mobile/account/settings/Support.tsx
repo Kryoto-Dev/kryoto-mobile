@@ -498,7 +498,7 @@ function AchievementsPanel() {
                   <Trophy className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                   <div className="min-w-0">
                     {g.slug ? (
-                      <button type="button" onClick={() => push({ kind: 'game', slug: g.slug as string })} className="text-left text-foreground underline-offset-2 hover:underline">
+                      <button type="button" onClick={() => push({ kind: 'game', slug: g.slug as string })} className="text-start text-foreground underline-offset-2 hover:underline">
                         {g.title}
                       </button>
                     ) : (

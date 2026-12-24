@@ -315,9 +315,9 @@ function PhoneNotifications() {
                 setPrefs(next)
                 saveNotificationPrefs(next)
               }}
-              label={title}
+              label={t(title)}
             />
-            {hint ? <Note>{hint}</Note> : null}
+            {hint ? <Note>{t(hint)}</Note> : null}
           </div>
         ))}
         {!token ? <Note>{t('mobile.settings.signInForRequestsCommunity')}</Note> : null}

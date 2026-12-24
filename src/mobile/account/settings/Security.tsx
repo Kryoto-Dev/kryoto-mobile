@@ -267,7 +267,7 @@ function SessionsPanel() {
               <div className="min-w-0">
                 <p className="break-words text-foreground">
                   {s.deviceName || s.lastUserAgent || t('mobile.security.unknownDevice')}
-                  {s.current ? <span className="kryo-pill ml-2 bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">{t('chat.security.thisDevice')}</span> : null}
+                  {s.current ? <span className="kryo-pill ms-2 bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">{t('chat.security.thisDevice')}</span> : null}
                 </p>
                 <p className="mt-1 text-muted-foreground">
                   {s.lastIp ?? t('mobile.security.unknownIp')} · {t('mobile.security.active', { when: new Date(s.lastActiveAt).toLocaleString() })}

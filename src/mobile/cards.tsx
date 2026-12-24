@@ -35,7 +35,7 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
   const liked = game.rating >= 70
   const { t } = useI18n()
   return (
-    <button type="button" onClick={onOpen} className="m-gamecard kryo-radius flex w-full flex-col overflow-hidden border border-border bg-card text-left">
+    <button type="button" onClick={onOpen} className="m-gamecard kryo-radius flex w-full flex-col overflow-hidden border border-border bg-card text-start">
       <div className="m-gamecard__art relative border-b border-border">
         <Poster src={game.cover} title={game.title} nsfw={!!game.nsfw} ratio="aspect-video" className="!rounded-none !border-0" />
         {game.nsfw ? <span className={badge}>NSFW</span> : game.verified ? (
@@ -123,7 +123,7 @@ export function UploadCard({ upload, onOpen }: { upload: UploadSlot; onOpen?: ()
       </div>
     </>
   )
-  const box = 'm-gamecard m-gamecard--arriving kryo-radius flex w-full flex-col overflow-hidden border border-dashed border-border bg-card text-left'
+  const box = 'm-gamecard m-gamecard--arriving kryo-radius flex w-full flex-col overflow-hidden border border-dashed border-border bg-card text-start'
   if (upload.slug && onOpen) {
     return (
       <button type="button" onClick={onOpen} className={box} aria-label={`${upload.title || 'A game'}, coming soon. Follow it and comment.`}>

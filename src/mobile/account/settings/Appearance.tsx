@@ -279,7 +279,7 @@ export function AppearanceTab() {
               {SEASONS.map((s) => (
                 <div key={s.id} className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0">
                   <Check checked={!seasons.disabled.includes(s.id)} onChange={(on) => toggleSeason(s.id, on)} label={t(s.label)} />
-                  <p className="pl-[1.625rem] text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="ps-[1.625rem] text-[11px] leading-relaxed text-muted-foreground">
                     {t(s.schedule)}. {t(s.description)}
                   </p>
                 </div>

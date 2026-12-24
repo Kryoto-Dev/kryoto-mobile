@@ -10,6 +10,8 @@ import type { PhoneLook } from '@/mobile/types'
 import { acct } from '@/mobile/account/api'
 import { FieldRow, Panel, SaveBar, Status } from '@/mobile/account/forms'
 import { LookOptions } from '@/mobile/design'
+import { useT } from '@/i18n'
+import type { Translator } from '@/i18n/core'
 
 /*
  * Choices and wording come from kryo.to: lib/palette.ts (PALETTE_OPTIONS),
@@ -25,50 +27,50 @@ type Nsfw = 'hide' | 'blur' | 'show'
 type Motion = 'full' | 'reduced'
 
 const THEMES: { value: Theme; label: string; hint: string }[] = [
-  { value: 'system', label: 'System', hint: "Follow this device's light or dark setting." },
-  { value: 'light', label: 'Light', hint: 'Always use the light mode.' },
-  { value: 'dark', label: 'Dark', hint: 'Always use the dark mode.' },
+  { value: 'system', label: 'settings.look.system', hint: 'mobile.look.followThisDevicesLightOr' },
+  { value: 'light', label: 'settings.look.light', hint: 'mobile.look.alwaysUseTheLightMode' },
+  { value: 'dark', label: 'settings.look.dark', hint: 'mobile.look.alwaysUseTheDarkMode' },
 ]
 const PALETTES = [
-  { value: 'monochrome', label: 'Monochrome', hint: 'Black, white and grey.' },
-  { value: 'oled', label: 'Black', hint: 'Near-black backgrounds in dark mode.' },
-  { value: 'amber', label: 'Amber', hint: 'Amber and brown.' },
-  { value: 'emerald', label: 'Green', hint: 'Green text and backgrounds.' },
-  { value: 'nord', label: 'Slate', hint: 'Muted blue and grey.' },
-  { value: 'sepia', label: 'Sepia', hint: 'Brown and cream.' },
-  { value: 'blossom', label: 'Pink', hint: 'Pink and mauve.' },
+  { value: 'monochrome', label: 'mobile.look.monochrome', hint: 'mobile.look.blackWhiteAndGrey' },
+  { value: 'oled', label: 'mobile.look.black', hint: 'mobile.look.nearBlackBackgroundsInDark' },
+  { value: 'amber', label: 'mobile.look.amber', hint: 'mobile.look.amberAndBrown' },
+  { value: 'emerald', label: 'mobile.look.green', hint: 'mobile.look.greenTextAndBackgrounds' },
+  { value: 'nord', label: 'mobile.look.slate', hint: 'mobile.look.mutedBlueAndGrey' },
+  { value: 'sepia', label: 'mobile.look.sepia', hint: 'mobile.look.brownAndCream' },
+  { value: 'blossom', label: 'mobile.look.pink', hint: 'mobile.look.pinkAndMauve' },
 ] as const
 const TYPEFACES = [
-  { value: 'regular', label: 'Teletext', hint: 'The pixel font. Default.' },
-  { value: 'mono', label: 'Mono', hint: 'Geist Mono.' },
+  { value: 'regular', label: 'Teletext', hint: 'mobile.look.thePixelFontDefault' },
+  { value: 'mono', label: 'Mono', hint: 'mobile.look.monoHint' },
 ] as const
 const RADII = [
-  { value: 'sharp', label: 'Sharp', hint: 'Square corners.' },
-  { value: 'soft', label: 'Soft', hint: 'Slightly rounded corners.' },
-  { value: 'rounded', label: 'Rounded', hint: 'Rounded corners.' },
-  { value: 'round', label: 'Round', hint: 'Rounder corners and pill-shaped buttons.' },
-  { value: 'pill', label: 'Pill', hint: 'The roundest corners and buttons. Default.' },
+  { value: 'sharp', label: 'mobile.look.sharp', hint: 'mobile.look.squareCorners' },
+  { value: 'soft', label: 'mobile.look.soft', hint: 'Slightly rounded corners.' },
+  { value: 'rounded', label: 'mobile.look.rounded', hint: 'mobile.look.roundedCorners' },
+  { value: 'round', label: 'mobile.look.round', hint: 'mobile.look.rounderCornersAndPillShaped' },
+  { value: 'pill', label: 'mobile.look.pill', hint: 'mobile.look.theRoundestCornersAndButtons' },
 ] as const
 const MOTIONS: { value: Motion; label: string; hint: string }[] = [
-  { value: 'full', label: 'Full', hint: 'Enable transitions and button animations.' },
-  { value: 'reduced', label: 'Reduced', hint: 'Fewer animations on kryo.to, in Kryoto Desktop and on this phone.' },
+  { value: 'full', label: 'settings.page.full', hint: 'mobile.look.enableTransitionsAndButtonAnimations' },
+  { value: 'reduced', label: 'mobile.look.reduced', hint: 'mobile.look.fewerAnimationsOnKryoTo' },
 ]
 const NSFW: { value: Nsfw; label: string; hint: string }[] = [
-  { value: 'hide', label: 'Hide', hint: 'Adult games are left off the site for you: the board, Browse, search, recommendations, collections and profiles. Their own pages say they are hidden.' },
-  { value: 'blur', label: 'Blur', hint: "Covers are blurred everywhere, and a game's page asks before it shows anything." },
-  { value: 'show', label: 'Show', hint: 'Adult games and their covers show like any other, with no blur or warning.' },
+  { value: 'hide', label: 'game.discord.hide', hint: 'mobile.look.adultGamesAreLeftOff' },
+  { value: 'blur', label: 'mobile.look.blur', hint: 'mobile.look.coversAreBlurredEverywhereAnd' },
+  { value: 'show', label: 'game.discord.show', hint: 'mobile.look.adultGamesAndTheirCovers' },
 ]
 const SEASON_MODES = [
-  { value: 'auto', label: 'Automatic each year' },
-  { value: 'off', label: 'Off' },
+  { value: 'auto', label: 'mobile.look.automaticEachYear' },
+  { value: 'off', label: 'game.properties.off' },
 ] as const
 const SEASONS = [
-  { id: 'halloween', label: 'Halloween', schedule: 'October 1 to 31, every year', description: 'Pumpkin orange, cobwebs and a jack-o-lantern throughout October.' },
-  { id: 'christmas', label: 'Christmas', schedule: 'December 1 to 26, every year', description: 'Evergreen accents, warm lights and falling snow.' },
-  { id: 'new-year', label: 'New Year', schedule: 'December 27 to January 7, every year', description: 'A countdown to midnight, an animated ASCII greeting and a burst of colorful confetti.' },
-  { id: 'valentine', label: "Valentine's Day", schedule: 'February 10 to 14, every year', description: 'Rose accents and floating hearts.' },
-  { id: 'easter', label: 'Easter', schedule: 'Good Friday to Easter Monday, every year', description: 'Fresh spring colors and drifting flowers.' },
-  { id: 'winter', label: 'Winter', schedule: 'January 8 to February 9, every year', description: 'Icy blue accents and soft snowfall.' },
+  { id: 'halloween', label: 'mobile.look.halloween', schedule: 'mobile.look.october1To31Every', description: 'mobile.look.pumpkinOrangeCobwebsAndA' },
+  { id: 'christmas', label: 'mobile.look.christmas', schedule: 'mobile.look.december1To26Every', description: 'mobile.look.evergreenAccentsWarmLightsAnd' },
+  { id: 'new-year', label: 'mobile.look.newYear', schedule: 'mobile.look.december27ToJanuary7', description: 'mobile.look.aCountdownToMidnightAn' },
+  { id: 'valentine', label: 'mobile.look.valentinesDay', schedule: 'mobile.look.february10To14Every', description: 'mobile.look.roseAccentsAndFloatingHearts' },
+  { id: 'easter', label: 'mobile.look.easter', schedule: 'mobile.look.goodFridayToEasterMonday', description: 'mobile.look.freshSpringColorsAndDrifting' },
+  { id: 'winter', label: 'mobile.look.winter', schedule: 'mobile.look.january8ToFebruary9', description: 'mobile.look.icyBlueAccentsAndSoft' },
 ] as const
 
 type Look = { theme: Theme; palette: string; typeface: string; radius: string; motion: Motion; nsfw: Nsfw }
@@ -97,7 +99,13 @@ function toPhoneLook(look: Look, seasons: Seasons | null): PhoneLook {
   return { theme: dark ? 'dark' : 'light', palette: look.palette, radius: look.radius, font: look.typeface === 'mono' ? 'mono' : 'teletext', season, reducedMotion: look.motion === 'reduced' }
 }
 
-const hintOf = <T extends { value: string; hint: string }>(options: readonly T[], value: string) => options.find((o) => o.value === value)?.hint
+/** A list's options with their words: `label` and `hint` in the lists above are message keys, or a font's own name. */
+const worded = <V extends string>(t: Translator['t'], options: readonly { value: V; label: string }[]) => options.map((o) => ({ value: o.value, label: t(o.label) }))
+
+const hintOf = <O extends { value: string; hint: string }>(t: Translator['t'], options: readonly O[], value: string) => {
+  const hint = options.find((o) => o.value === value)?.hint
+  return hint ? t(hint) : undefined
+}
 
 /**
  * Kryoto's language on the K// account, the same setting as kryo.to's and
@@ -151,6 +159,7 @@ function LanguagePanel() {
 
 /** Settings > Appearance: what the account looks like everywhere, saved to kryo.to and applied on this phone. */
 export function AppearanceTab() {
+  const t = useT()
   const { token, me, link, reloadMe, fail } = useApp()
 
   const [saved, setSaved] = useState<Look>(() => lookFromMe(me))
@@ -245,33 +254,33 @@ export function AppearanceTab() {
       dirtyRef.current = false
       await reloadMe().catch(() => {})
     }
-    setStatus(failure ? { msg: failure, ok: false } : { msg: 'Appearance saved to your K// account.', ok: true })
+    setStatus(failure ? { msg: failure, ok: false } : { msg: t('mobile.look.appearanceSavedToYourK'), ok: true })
     setBusy(false)
   }
 
   return (
     <>
-      <p className="text-xs leading-relaxed text-muted-foreground">Choose how Kryoto looks everywhere you use this K// account.</p>
-      {link.snapshot?.look ? <p className="text-[11px] leading-relaxed text-muted-foreground">While this phone is linked to your PC, it follows the PC&rsquo;s look.</p> : null}
+      <p className="text-xs leading-relaxed text-muted-foreground">{t('mobile.look.chooseHowKryotoLooksEverywhere')}</p>
+      {link.snapshot?.look ? <p className="text-[11px] leading-relaxed text-muted-foreground">{t('mobile.look.whileThisPhoneIsLinked')}</p> : null}
 
       <LanguagePanel />
 
       {/* Design and its options apply and save at once; the rest below waits for Save. */}
       <LookOptions />
 
-      <Panel title="Seasonal styles">
+      <Panel title={t('mobile.look.seasonalStyles')}>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Each style arrives on its own dates and your usual appearance returns afterwards. Only one style runs at a time. Turn seasonal styles off any time; they stay off until you enable them again.
+          {t('mobile.look.eachStyleArrivesOnIts')}
         </p>
         {seasons ? (
           <>
-            <Segmented label="Seasonal styles" value={seasons.mode} options={SEASON_MODES.map((m) => ({ value: m.value, label: m.label }))} onChange={setSeasonMode} />
+            <Segmented label={t('mobile.look.seasonalStyles')} value={seasons.mode} options={worded(t, SEASON_MODES)} onChange={setSeasonMode} />
             <div className="grid gap-3">
               {SEASONS.map((s) => (
                 <div key={s.id} className="grid gap-1 border-b border-border pb-3 last:border-b-0 last:pb-0">
-                  <Check checked={!seasons.disabled.includes(s.id)} onChange={(on) => toggleSeason(s.id, on)} label={s.label} />
+                  <Check checked={!seasons.disabled.includes(s.id)} onChange={(on) => toggleSeason(s.id, on)} label={t(s.label)} />
                   <p className="pl-[1.625rem] text-[11px] leading-relaxed text-muted-foreground">
-                    {s.schedule}. {s.description}
+                    {t(s.schedule)}. {t(s.description)}
                   </p>
                 </div>
               ))}
@@ -281,29 +290,29 @@ export function AppearanceTab() {
           <Status msg={seasonError} />
         ) : (
           <p className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <Busy className="size-3" /> Loading your seasonal styles
+            <Busy className="size-3" /> {t('mobile.look.loadingYourSeasonalStyles')}
           </p>
         )}
       </Panel>
 
-      <Panel title="Look">
-        <FieldRow label="Mode" hint={hintOf(THEMES, look.theme)}>
-          <Segmented label="Mode" value={look.theme} options={THEMES} onChange={(v) => set('theme', v)} />
+      <Panel title={t('mobile.look.look')}>
+        <FieldRow label={t('settings.look.mode')} hint={hintOf(t, THEMES, look.theme)}>
+          <Segmented label={t('settings.look.mode')} value={look.theme} options={worded(t, THEMES)} onChange={(v) => set('theme', v)} />
         </FieldRow>
-        <FieldRow label="Palette" hint={hintOf(PALETTES, look.palette)}>
-          <Segmented label="Palette" value={look.palette} options={PALETTES.map((p) => ({ value: p.value, label: p.label }))} onChange={(v) => set('palette', v)} />
+        <FieldRow label={t('mobile.look.palette')} hint={hintOf(t, PALETTES, look.palette)}>
+          <Segmented label={t('mobile.look.palette')} value={look.palette} options={worded(t, PALETTES)} onChange={(v) => set('palette', v)} />
         </FieldRow>
-        <FieldRow label="Typeface" hint={hintOf(TYPEFACES, look.typeface)}>
-          <Segmented label="Typeface" value={look.typeface} options={TYPEFACES.map((t) => ({ value: t.value, label: t.label }))} onChange={(v) => set('typeface', v)} />
+        <FieldRow label={t('mobile.look.typeface')} hint={hintOf(t, TYPEFACES, look.typeface)}>
+          <Segmented label={t('mobile.look.typeface')} value={look.typeface} options={TYPEFACES.map((f) => ({ value: f.value, label: f.label }))} onChange={(v) => set('typeface', v)} />
         </FieldRow>
-        <FieldRow label="Corners" hint={hintOf(RADII, look.radius)}>
-          <Segmented label="Corners" value={look.radius} options={RADII.map((r) => ({ value: r.value, label: r.label }))} onChange={(v) => set('radius', v)} />
+        <FieldRow label={t('mobile.look.corners')} hint={hintOf(t, RADII, look.radius)}>
+          <Segmented label={t('mobile.look.corners')} value={look.radius} options={worded(t, RADII)} onChange={(v) => set('radius', v)} />
         </FieldRow>
-        <FieldRow label="Motion" hint={hintOf(MOTIONS, look.motion)}>
-          <Segmented label="Motion" value={look.motion} options={MOTIONS} onChange={(v) => set('motion', v)} />
+        <FieldRow label={t('settings.page.motion')} hint={hintOf(t, MOTIONS, look.motion)}>
+          <Segmented label={t('settings.page.motion')} value={look.motion} options={worded(t, MOTIONS)} onChange={(v) => set('motion', v)} />
         </FieldRow>
-        <FieldRow label="Adult / NSFW games" hint={hintOf(NSFW, look.nsfw)}>
-          <Segmented label="Adult games" value={look.nsfw} options={NSFW} onChange={(v) => set('nsfw', v)} />
+        <FieldRow label={t('mobile.look.adultNsfwGames')} hint={hintOf(t, NSFW, look.nsfw)}>
+          <Segmented label={t('mobile.look.adultGames')} value={look.nsfw} options={worded(t, NSFW)} onChange={(v) => set('nsfw', v)} />
         </FieldRow>
       </Panel>
 

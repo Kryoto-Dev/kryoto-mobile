@@ -5,9 +5,12 @@ import { API } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
 import { acct } from '@/mobile/account/api'
 import { FieldRow, LinkOut, Panel, Status, TextField } from '@/mobile/account/forms'
+import { T, useT } from '@/i18n'
+import { useAgo } from '@/mobile/format'
 
 /** The Security tab: password, recovery code, signed-in devices, Forge remote and account deletion. */
 export function SecurityTab() {
+  const t = useT()
   const { me, token } = useApp()
   if (!token || !me) return null
   const hasPassword = me.hasPassword === true
@@ -15,11 +18,11 @@ export function SecurityTab() {
   return (
     <div className="grid gap-5">
       <PasswordPanel hasPassword={hasPassword} hasEmail={hasEmail} username={me.username} />
-      <Panel title="Two-step sign-in">
+      <Panel title={t('mobile.security.twoStepSignIn')}>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {me.twoFactor?.enabled ? 'On: signing in also asks for a code from your authenticator app.' : 'Ask for a code from an authenticator app as well as your password.'} It is set up on kryo.to, where the QR code for your authenticator is shown.
+          {t(me.twoFactor?.enabled ? 'mobile.security.twoStepOn' : 'mobile.security.twoStepOff')} {t('mobile.security.twoStepWhere')}
         </p>
-        <LinkOut label={me.twoFactor?.enabled ? 'Two-step sign-in on kryo.to' : 'Set up two-step sign-in on kryo.to'} url={`${API}/settings#two-factor`} />
+        <LinkOut label={me.twoFactor?.enabled ? t('mobile.security.twoStepSignInOn') : t('mobile.security.setUpTwoStepSign')} url={`${API}/settings#two-factor`} />
       </Panel>
       <RecoveryPanel hasPassword={hasPassword} />
       <SessionsPanel />
@@ -32,6 +35,7 @@ export function SecurityTab() {
 /* ── Password (components/auth/settings-client.tsx PasswordSection) ── */
 
 function PasswordPanel({ hasPassword, hasEmail, username }: { hasPassword: boolean; hasEmail: boolean; username: string }) {
+  const t = useT()
   const { token, reloadMe, fail } = useApp()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -43,24 +47,22 @@ function PasswordPanel({ hasPassword, hasEmail, username }: { hasPassword: boole
     setStatus(null)
     try {
       await acct(token, '/api/account/password', { method: 'POST', body: hasPassword ? { currentPassword: current, newPassword: next } : { newPassword: next } })
-      setStatus({ msg: hasPassword ? 'Password changed. Other sessions signed out.' : 'Password set. You can sign in with it from now on.', ok: true })
+      setStatus({ msg: hasPassword ? t('mobile.security.passwordChangedOtherSessionsSigned') : t('mobile.security.passwordSetYouCanSign'), ok: true })
       setCurrent('')
       setNext('')
       await reloadMe()
     } catch (e) {
-      setStatus({ msg: fail(e) || 'Change failed.', ok: false })
+      setStatus({ msg: fail(e) || t('mobile.security.changeFailed'), ok: false })
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Panel title={hasPassword ? 'Password' : 'Set a password'}>
+    <Panel title={hasPassword ? t('mobile.security.password') : t('mobile.security.setAPassword')}>
       {!hasPassword ? (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          This account was opened with Discord and has no password, so Discord is currently the only way into it. Set one and you can sign in with <span className="text-foreground">{username}</span>
-          {hasEmail ? ' or your email address' : ''} instead.
-          {hasEmail ? '' : ' Add an email on the Account tab too, or a lost password cannot be reset.'}
+          <T k={hasEmail ? 'mobile.security.discordOnlyWithEmail' : 'mobile.security.discordOnly'} vars={{ username }} tags={{ b: (c) => <span className="text-foreground">{c}</span> }} />
         </p>
       ) : null}
       <form
@@ -71,17 +73,17 @@ function PasswordPanel({ hasPassword, hasEmail, username }: { hasPassword: boole
         }}
       >
         {hasPassword ? (
-          <FieldRow label="Current password">
-            <TextField type="password" autoComplete="current-password" value={current} onChange={setCurrent} label="Current password" />
+          <FieldRow label={t('mobile.security.currentPassword')}>
+            <TextField type="password" autoComplete="current-password" value={current} onChange={setCurrent} label={t('mobile.security.currentPassword')} />
           </FieldRow>
         ) : null}
-        <FieldRow label="New password" hint="At least 8 characters">
-          <TextField type="password" autoComplete="new-password" value={next} onChange={setNext} label="New password" />
+        <FieldRow label={t('mobile.security.newPassword')} hint={t('mobile.security.atLeast8Characters')}>
+          <TextField type="password" autoComplete="new-password" value={next} onChange={setNext} label={t('mobile.security.newPassword')} />
         </FieldRow>
         <Status msg={status?.msg} ok={status?.ok} />
         <div>
           <Button variant="primary" type="submit" disabled={busy || !next || (hasPassword && !current)}>
-            {busy ? 'Saving...' : hasPassword ? 'Change password' : 'Set password'}
+            {busy ? t('mobile.remote.saving') : hasPassword ? t('mobile.security.changePassword') : t('mobile.security.setPassword')}
           </Button>
         </div>
       </form>
@@ -94,6 +96,7 @@ function PasswordPanel({ hasPassword, hasEmail, username }: { hasPassword: boole
 type RecoveryState = { hasCode: boolean; setAt: string | null; lastUsedAt: string | null }
 
 function RecoveryPanel({ hasPassword }: { hasPassword: boolean }) {
+  const t = useT()
   const { token, toast, fail } = useApp()
   const [state, setState] = useState<RecoveryState | null>(null)
   const [password, setPassword] = useState('')
@@ -120,9 +123,9 @@ function RecoveryPanel({ hasPassword }: { hasPassword: boolean }) {
       setCode(data.recoveryCode)
       setPassword('')
       setState({ hasCode: true, setAt: new Date().toISOString(), lastUsedAt: null })
-      toast('New code. The old one no longer works.')
+      toast(t('mobile.security.newCodeTheOldOne'))
     } catch (e) {
-      setStatus(fail(e) || 'Could not generate a code.')
+      setStatus(fail(e) || t('mobile.security.couldNotGenerateACode'))
     } finally {
       setBusy(false)
     }
@@ -131,42 +134,44 @@ function RecoveryPanel({ hasPassword }: { hasPassword: boolean }) {
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      toast('Recovery code copied.')
+      toast(t('mobile.security.recoveryCodeCopied'))
     } catch {
-      toast('Could not copy. Select the code and copy it by hand.')
+      toast(t('mobile.security.couldNotCopySelectThe'))
     }
   }
 
   return (
-    <Panel title="Recovery code">
-      <p className="text-xs leading-relaxed text-muted-foreground">A one-time way back into your account if you lose your password.</p>
+    <Panel title={t('chat.setup.recoveryCode')}>
+      <p className="text-xs leading-relaxed text-muted-foreground">{t('mobile.security.aOneTimeWayBack')}</p>
 
       {state?.lastUsedAt ? (
         <p className="kryo-radius border border-border px-3 py-2 text-xs text-foreground">
-          Your code was used to recover this account on {state.lastUsedAt.slice(0, 10)}. If that was not you, change your password now and generate a new code.
+          {t('mobile.security.recoveryUsed', { day: state.lastUsedAt.slice(0, 10) })}
         </p>
       ) : null}
 
       {code ? (
         <div className="kryo-radius border border-primary bg-primary/5 p-4">
-          <Caption className="text-primary">Shown once</Caption>
+          <Caption className="text-primary">{t('mobile.security.shownOnce')}</Caption>
           <p className="mt-2 break-all font-mono text-base font-bold tracking-[0.1em] text-foreground select-text">{code}</p>
           <div className="mt-3">
             <Button size="sm" onClick={() => void copy(code)}>
-              Copy it
+              {t('mobile.security.copyIt')}
             </Button>
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-destructive">Save it somewhere you will still have it. Nobody can show it to you again, including us.</p>
+          <p className="mt-3 text-xs leading-relaxed text-destructive">{t('mobile.security.saveItSomewhereYouWill')}</p>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
           {state === null
             ? status
               ? ''
-              : 'Checking...'
+              : t('chat.security.checking')
             : state.hasCode
-              ? `A code is set${state.setAt ? ` (since ${state.setAt.slice(0, 10)})` : ''}. Generating a new one replaces it.`
-              : 'No code is set on this account yet.'}
+              ? state.setAt
+                ? t('mobile.security.codeSetSince', { day: state.setAt.slice(0, 10) })
+                : t('mobile.security.codeSet')
+              : t('mobile.security.noCodeIsSetOn')}
         </p>
       )}
 
@@ -178,14 +183,14 @@ function RecoveryPanel({ hasPassword }: { hasPassword: boolean }) {
         }}
       >
         {hasPassword ? (
-          <FieldRow label="Your password" hint="Confirms it is you">
-            <TextField type="password" autoComplete="current-password" value={password} onChange={setPassword} label="Your password" />
+          <FieldRow label={t('mobile.security.yourPassword')} hint={t('mobile.security.confirmsItIsYou')}>
+            <TextField type="password" autoComplete="current-password" value={password} onChange={setPassword} label={t('mobile.security.yourPassword')} />
           </FieldRow>
         ) : null}
         <Status msg={status} />
         <div>
           <Button variant="primary" type="submit" disabled={busy || state === null || (hasPassword && !password)}>
-            {busy ? 'Working...' : state?.hasCode ? 'Replace my code' : 'Generate a code'}
+            {busy ? t('chat.setup.working') : state?.hasCode ? t('mobile.security.replaceMyCode') : t('mobile.security.generateACode')}
           </Button>
         </div>
       </form>
@@ -206,6 +211,7 @@ type SessionInfo = {
 }
 
 function SessionsPanel() {
+  const t = useT()
   const { token, fail } = useApp()
   const [sessions, setSessions] = useState<SessionInfo[]>([])
   const [loading, setLoading] = useState(true)
@@ -248,11 +254,11 @@ function SessionsPanel() {
   }
 
   return (
-    <Panel title="Devices">
-      <p className="text-xs leading-relaxed text-muted-foreground">Revoke any signed-in browser or device you do not recognise.</p>
+    <Panel title={t('shell.settings.devices')}>
+      <p className="text-xs leading-relaxed text-muted-foreground">{t('mobile.security.revokeAnySignedInBrowser')}</p>
       {loading ? (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Busy className="size-3.5" /> Loading...
+          <Busy className="size-3.5" /> {t('chat.setup.loading')}
         </p>
       ) : (
         <ul className="kryo-radius divide-y divide-border overflow-hidden border border-border">
@@ -260,11 +266,11 @@ function SessionsPanel() {
             <li key={s.id} className="flex items-center justify-between gap-3 p-3 text-xs">
               <div className="min-w-0">
                 <p className="break-words text-foreground">
-                  {s.deviceName || s.lastUserAgent || 'Unknown device'}
-                  {s.current ? <span className="kryo-pill ml-2 bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">this device</span> : null}
+                  {s.deviceName || s.lastUserAgent || t('mobile.security.unknownDevice')}
+                  {s.current ? <span className="kryo-pill ml-2 bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">{t('chat.security.thisDevice')}</span> : null}
                 </p>
                 <p className="mt-1 text-muted-foreground">
-                  {s.lastIp ?? 'unknown ip'} · active {new Date(s.lastActiveAt).toLocaleString()}
+                  {s.lastIp ?? t('mobile.security.unknownIp')} · {t('mobile.security.active', { when: new Date(s.lastActiveAt).toLocaleString() })}
                 </p>
               </div>
               {!s.current ? (
@@ -272,9 +278,9 @@ function SessionsPanel() {
                   size="sm"
                   variant="danger"
                   disabled={busy !== null}
-                  onClick={() => mutate(s.id, (prev) => prev.filter((x) => x.id !== s.id), `/api/auth/sessions?id=${encodeURIComponent(s.id)}`, null, 'Could not revoke that session.')}
+                  onClick={() => mutate(s.id, (prev) => prev.filter((x) => x.id !== s.id), `/api/auth/sessions?id=${encodeURIComponent(s.id)}`, null, t('mobile.security.couldNotRevokeThatSession'))}
                 >
-                  Revoke
+                  {t('mobile.security.revoke')}
                 </Button>
               ) : null}
             </li>
@@ -286,9 +292,9 @@ function SessionsPanel() {
           <Button
             variant="danger"
             disabled={busy !== null}
-            onClick={() => mutate('others', (prev) => prev.filter((x) => x.current), '/api/auth/sessions?scope=others', 'Signed out of your other sessions.', 'Could not sign out other sessions.')}
+            onClick={() => mutate('others', (prev) => prev.filter((x) => x.current), '/api/auth/sessions?scope=others', t('mobile.security.signedOutOfYourOther'), t('mobile.security.couldNotSignOutOther'))}
           >
-            Sign out everywhere else
+            {t('mobile.security.signOutEverywhereElse')}
           </Button>
         </div>
       ) : null}
@@ -301,19 +307,9 @@ function SessionsPanel() {
 
 type Agent = { agentId: string; name: string; kind: string; version: string; platform: string; lastSeenAt: string; online: boolean }
 
-/** The web's own relative time for "last seen". */
-function ago(iso: string): string {
-  const seconds = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
-  if (seconds < 10) return 'just now'
-  if (seconds < 60) return `${seconds}s ago`
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  return `${Math.round(hours / 24)}d ago`
-}
-
 function ForgeRemotePanel() {
+  const t = useT()
+  const ago = useAgo()
   const { token, fail } = useApp()
   const [agents, setAgents] = useState<Agent[] | null>(null)
   const [hidden, setHidden] = useState(false)
@@ -352,17 +348,17 @@ function ForgeRemotePanel() {
   if (hidden || agents === null) return null
 
   return (
-    <Panel title="Forge remote">
+    <Panel title={t('mobile.security.forgeRemote')}>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Kryoto Forge reports what it is building while it is open and signed in to this account, so you can watch a build from a phone. Nothing is reported when it is closed.
+        {t('mobile.security.kryotoForgeReportsWhatIt')}
       </p>
-      <LinkOut label="Open the remote" url={`${API}/remote?mode=forge`} />
+      <LinkOut label={t('mobile.security.openTheRemote')} url={`${API}/remote?mode=forge`} />
       <Status msg={status} />
       {agents.length === 0 ? (
         <div className="kryo-radius border border-border bg-card px-3 py-3">
-          <p className="text-xs font-bold text-foreground">No machines yet.</p>
+          <p className="text-xs font-bold text-foreground">{t('mobile.security.noMachinesYet')}</p>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            Open Kryoto Forge on the machine you build on and sign in to this account. It appears here within a few seconds. Signing Forge in is a QR code now, so a machine you reach over SSH needs no password typed into it.
+            {t('mobile.security.openKryotoForgeOnThe')}
           </p>
         </div>
       ) : (
@@ -375,12 +371,12 @@ function ForgeRemotePanel() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-bold text-foreground">{a.name}</p>
                 <p className="truncate text-[10px] text-muted-foreground">
-                  {a.online ? 'online now' : `last seen ${ago(a.lastSeenAt)}`}
+                  {a.online ? t('mobile.security.onlineNow') : t('mobile.security.lastSeen', { when: ago(a.lastSeenAt) })}
                   {a.version ? ` · Forge ${a.version}` : ''}
                   {a.platform ? ` · ${a.platform}` : ''}
                 </p>
               </div>
-              <IconButton label={`Forget ${a.name}`} disabled={removing === a.agentId} onClick={() => void forget(a.agentId)}>
+              <IconButton label={t('mobile.security.forgetName', { name: a.name })} disabled={removing === a.agentId} onClick={() => void forget(a.agentId)}>
                 <Trash2 className="size-3.5" />
               </IconButton>
             </li>
@@ -388,7 +384,7 @@ function ForgeRemotePanel() {
         </ul>
       )}
       {agents.length > 0 ? (
-        <p className="text-[10px] leading-relaxed text-muted-foreground">Forgetting a machine only removes it from this list. It comes back on its own the next time that copy of Forge runs.</p>
+        <p className="text-[10px] leading-relaxed text-muted-foreground">{t('mobile.security.forgettingAMachineOnlyRemoves')}</p>
       ) : null}
     </Panel>
   )
@@ -397,6 +393,7 @@ function ForgeRemotePanel() {
 /* ── Delete account (DangerSection) ── */
 
 function DangerPanel({ hasPassword, hasEmail }: { hasPassword: boolean; hasEmail: boolean }) {
+  const t = useT()
   const { token, toast, signOut, fail } = useApp()
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
@@ -417,10 +414,10 @@ function DangerPanel({ hasPassword, hasEmail }: { hasPassword: boolean; hasEmail
     setStatus(null)
     try {
       await acct(token, '/api/account/delete', { method: 'POST', body: { password, confirm } })
-      toast('Your account is gone.')
+      toast(t('mobile.security.yourAccountIsGone'))
       signOut()
     } catch (e) {
-      setStatus(fail(e) || 'Could not delete the account.')
+      setStatus(fail(e) || t('mobile.security.couldNotDeleteTheAccount'))
       setBusy(false)
     }
   }
@@ -428,35 +425,34 @@ function DangerPanel({ hasPassword, hasEmail }: { hasPassword: boolean; hasEmail
   const ready = confirm.trim().toUpperCase() === 'DELETE' && (!hasPassword || password.length > 0)
 
   return (
-    <Panel title="Delete account">
+    <Panel title={t('mobile.security.deleteAccount')}>
       <div className="kryo-radius flex gap-2.5 border border-destructive/40 bg-destructive/5 p-3 text-xs leading-relaxed text-foreground">
         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
         <div className="grid gap-2">
           <p>
-            This permanently removes your profile, library, notifications and sessions.{' '}
-            {hasEmail ? 'There is no undo.' : 'There is no undo and no email on this account, so nobody can restore it for you.'}
+            {t(hasEmail ? 'mobile.security.deleteWarning' : 'mobile.security.deleteWarningNoEmail')}
           </p>
-          <p className="text-muted-foreground">Requests and comments remain. This connection cannot create another account for 30 days.</p>
+          <p className="text-muted-foreground">{t('mobile.security.requestsAndCommentsRemainThis')}</p>
         </div>
       </div>
       <div>
         <Button variant="danger" onClick={() => setOpen(true)}>
-          Delete my account
+          {t('mobile.security.deleteMyAccount')}
         </Button>
       </div>
 
       {open ? (
         <Modal
-          title="Delete account"
+          title={t('mobile.security.deleteAccount')}
           onClose={close}
           footer={
             <>
               <Button variant="ghost" disabled={busy} onClick={close}>
-                Keep it
+                {t('mobile.library.keepIt')}
               </Button>
               <Button variant="danger" disabled={busy || !ready} onClick={() => void destroy()}>
                 {busy ? <Busy className="size-3" /> : null}
-                Delete my account
+                {t('mobile.security.deleteMyAccount')}
               </Button>
             </>
           }
@@ -469,12 +465,12 @@ function DangerPanel({ hasPassword, hasEmail }: { hasPassword: boolean; hasEmail
             }}
           >
             {hasPassword ? (
-              <FieldRow label="Your password">
-                <TextField type="password" autoComplete="current-password" value={password} onChange={setPassword} label="Your password" />
+              <FieldRow label={t('mobile.security.yourPassword')}>
+                <TextField type="password" autoComplete="current-password" value={password} onChange={setPassword} label={t('mobile.security.yourPassword')} />
               </FieldRow>
             ) : null}
-            <FieldRow label="Type DELETE to confirm">
-              <TextField value={confirm} onChange={setConfirm} placeholder="DELETE" label="Type DELETE to confirm" />
+            <FieldRow label={t('mobile.security.typeDeleteToConfirm')}>
+              <TextField value={confirm} onChange={setConfirm} placeholder="DELETE" label={t('mobile.security.typeDeleteToConfirm')} />
             </FieldRow>
             <Status msg={status} />
           </form>

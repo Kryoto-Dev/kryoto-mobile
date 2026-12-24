@@ -18,13 +18,14 @@ import { RichText } from '@/rich/RichText'
 
 /** A sideways strip of game covers, the list each one is in over its corner. */
 function Covers({ entries, onOpen }: { entries: SavedEntry[]; onOpen: (slug: string) => void }) {
+  const t = useT()
   return (
     <Strip>
       {entries.map((e) => (
         <button key={e.slug} type="button" onClick={() => onOpen(e.slug)} className="grid w-28 shrink-0 content-start gap-1.5 text-left">
           <div className="relative">
             <Poster src={e.cover || null} title={e.title || e.slug} nsfw={e.nsfw} />
-            <span className="kryo-pill absolute left-1.5 top-1.5 bg-background px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground">{STATUS_LABEL[e.status]}</span>
+            <span className="kryo-pill absolute left-1.5 top-1.5 bg-background px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground">{t(STATUS_LABEL[e.status])}</span>
           </div>
           <span className="line-clamp-2 text-xs font-bold text-foreground">{e.title || e.slug}</span>
         </button>
@@ -312,7 +313,7 @@ export function Profile() {
         {snapshot ? (
           <Section title="Play time">
               <dl className="grid grid-cols-2 gap-2">
-                <Stat label="Played in all" value={formatPlaytime(stats.total)} />
+                <Stat label="Played in all" value={formatPlaytime(t, stats.total)} />
                 <Stat label="Games" value={String(stats.played)} />
               </dl>
               {stats.top.length ? (
@@ -321,7 +322,7 @@ export function Profile() {
                     <div key={g.id} className="grid gap-1.5">
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="truncate text-xs text-foreground">{g.title}</span>
-                        <span className="shrink-0 text-xs font-bold text-foreground">{formatPlaytime(g.playtimeSeconds)}</span>
+                        <span className="shrink-0 text-xs font-bold text-foreground">{formatPlaytime(t, g.playtimeSeconds)}</span>
                       </div>
                       <div className="kryo-pill h-1 overflow-hidden bg-secondary">
                         <div className="kryo-pill h-full bg-primary" style={{ width: `${Math.max((g.playtimeSeconds / stats.longest) * 100, 2)}%` }} />

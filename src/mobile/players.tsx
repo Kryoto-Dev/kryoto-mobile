@@ -10,6 +10,8 @@ import { MOBILE_CHAT_WITH, useApp } from '@/mobile/context'
 import { Avatar, ProfileLink, TeamName } from '@/mobile/identity'
 import { request } from '@/mobile/net'
 import { Block, Note, Sheet } from '@/mobile/parts'
+import { useI18n, useT } from '@/i18n'
+import { intlLocale } from '@/i18n/core'
 
 /**
  * Playing now, Played and Find players on a game's page (suggestion #133),
@@ -50,14 +52,15 @@ type Data = {
   mine: { post: LookingPost | null; canPost: boolean; why: string | null } | null
 }
 
-/** kryo.to's words before a post goes up (lib/looking.ts `LOOKING_CONSENT`). */
-const LOOKING_CONSENT = 'This posts your name and this game on kryo.to and in #looking-to-play on our Fluxer.'
+/** kryo.to's words before a post goes up (lib/looking.ts `LOOKING_CONSENT`) and how long it stays: a message's key. */
+const LOOKING_CONSENT = 'mobile.players.consent'
 const NOTE_MAX = 140
 
 const playersUrl = (slug: string, cursor?: string) =>
   `${API}/api/games/${encodeURIComponent(slug)}/players${cursor ? `?list=played&cursor=${encodeURIComponent(cursor)}` : ''}`
 
 export function Players({ slug }: { slug: string }) {
+  const { t, language } = useI18n()
   const { token, me, toast, fail } = useApp()
   const on = !token || !!me?.features?.looking_to_play
   const [data, setData] = useState<Data | null>(null)
@@ -100,19 +103,19 @@ export function Players({ slug }: { slug: string }) {
   const addFriend = (p: Player) =>
     void act(
       () => request(`${API}/api/friends/requests`, { method: 'POST', token, body: { username: p.username } }),
-      (r) => (r.status === 'friends' ? `You and ${p.displayName || p.username} are friends now.` : 'Friend request sent.'),
+      (r) => (r.status === 'friends' ? t('mobile.players.nowFriends', { name: p.displayName || p.username }) : t('library.players.requestSent')),
     )
   const post = async () => {
     const ok = await act(
       () => request(`${API}/api/games/${encodeURIComponent(slug)}/looking`, { method: 'POST', token, body: { note: note.trim() || undefined, showFluxer } }),
-      'Your post is up for two hours.',
+      t('library.players.postUp'),
     )
     if (ok) {
       setComposing(false)
       setNote('')
     }
   }
-  const withdraw = () => void act(() => request(`${API}/api/games/${encodeURIComponent(slug)}/looking`, { method: 'DELETE', token }), 'Taken down.')
+  const withdraw = () => void act(() => request(`${API}/api/games/${encodeURIComponent(slug)}/looking`, { method: 'DELETE', token }), t('library.players.takenDown'))
   async function morePlayed() {
     const next = data?.played?.next
     if (!next) return
@@ -133,9 +136,14 @@ export function Players({ slug }: { slug: string }) {
       <Block>
         <Note className="flex items-center gap-2">
           <Users className="size-3.5" aria-hidden />
-          {data.online ? `${counts.playingNow} playing now · ` : ''}
-          {counts.players.toLocaleString('en')} {counts.players === 1 ? 'player' : 'players'}
-          {data.online && data.postCount ? ` · ${data.postCount} looking to play` : ''}. Sign in to see who.
+          {[
+            data.online ? t('library.players.countPlaying', { count: counts.playingNow }) : null,
+            t('library.players.countPlayers', { count: counts.players }),
+            data.online && data.postCount ? t('library.players.countLooking', { count: data.postCount }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          . {t('library.players.signIn')}
         </Note>
       </Block>
     )
@@ -150,18 +158,18 @@ export function Players({ slug }: { slug: string }) {
         <span className="grid min-w-0">
           <span className="truncate text-sm font-bold text-foreground">
             <TeamName username={p.username}>{nameOf(p)}</TeamName>
-            {p.friend ? <span className="ml-2 text-[10px] font-normal uppercase tracking-wider text-primary">friend</span> : null}
+            {p.friend ? <span className="ml-2 text-[10px] font-normal uppercase tracking-wider text-primary">{t('library.players.friend')}</span> : null}
           </span>
           {detail ? <span className="truncate text-[11px] text-muted-foreground">{detail}</span> : null}
         </span>
       </ProfileLink>
       {p.canMessage ? (
-        <Button size="sm" variant="ghost" aria-label={`Message ${nameOf(p)}`} onClick={() => message(p.username)}>
+        <Button size="sm" variant="ghost" aria-label={t('library.players.message', { name: nameOf(p) })} onClick={() => message(p.username)}>
           <MessageSquare className="size-4" aria-hidden />
         </Button>
       ) : null}
       {p.canAddFriend ? (
-        <Button size="sm" variant="ghost" disabled={busy} aria-label={`Add ${nameOf(p)} as a friend`} onClick={() => addFriend(p)}>
+        <Button size="sm" variant="ghost" disabled={busy} aria-label={t('mobile.players.addFriend', { name: nameOf(p) })} onClick={() => addFriend(p)}>
           <UserPlus className="size-4" aria-hidden />
         </Button>
       ) : null}
@@ -170,22 +178,22 @@ export function Players({ slug }: { slug: string }) {
   const mine = data.mine
 
   return (
-    <Block title="Players">
+    <Block title={t('library.players.players')}>
       {data.online && data.playingNow ? (
         <div>
-          <Caption>Playing now · {counts.playingNow}</Caption>
+          <Caption>{t('library.players.playingNow', { count: counts.playingNow })}</Caption>
           {data.playingNow.people.length ? (
-            <ul className="divide-y divide-border">{data.playingNow.people.map((p) => row(p, p.since && now ? `for ${sinceText(p.since, now)}` : ''))}</ul>
+            <ul className="divide-y divide-border">{data.playingNow.people.map((p) => row(p, p.since && now ? t('library.players.forTime', { time: sinceText(t, p.since, now) }) : ''))}</ul>
           ) : (
-            <Note>{counts.playingNow ? 'Nobody you can see is playing right now.' : 'Nobody is playing right now.'}</Note>
+            <Note>{counts.playingNow ? t('library.players.nobodyYouSee') : t('library.players.nobody')}</Note>
           )}
-          {data.playingNow.more ? <Note>and {data.playingNow.more} more</Note> : null}
+          {data.playingNow.more ? <Note>{t('library.players.andMore', { count: data.playingNow.more })}</Note> : null}
         </div>
       ) : null}
 
       {data.online ? (
         <div className="grid gap-2">
-          <Caption>Looking to play</Caption>
+          <Caption>{t('friends.page.lookingToPlay')}</Caption>
           {data.posts.length ? (
             <ul className="divide-y divide-border">
               {data.posts.map((lp) => (
@@ -197,13 +205,13 @@ export function Players({ slug }: { slug: string }) {
                         <TeamName username={lp.person.username}>{nameOf(lp.person)}</TeamName>
                       </span>
                     </ProfileLink>
-                    <span className="text-[11px] text-muted-foreground">{now ? agoText(lp.createdAt, now) : ''}</span>
+                    <span className="text-[11px] text-muted-foreground">{now ? agoText(t, lp.createdAt, now) : ''}</span>
                     {lp.mine ? null : (
                       <>
-                        <Button size="sm" variant="ghost" aria-label="Message on Kryoto" onClick={() => message(lp.person.username)}>
+                        <Button size="sm" variant="ghost" aria-label={t('library.players.messageHere')} onClick={() => message(lp.person.username)}>
                           <MessageSquare className="size-4" aria-hidden />
                         </Button>
-                        <Button size="sm" variant="ghost" aria-label="Report this post" onClick={() => setReporting(lp.id)}>
+                        <Button size="sm" variant="ghost" aria-label={t('library.players.reportPost')} onClick={() => setReporting(lp.id)}>
                           <Flag className="size-4" aria-hidden />
                         </Button>
                       </>
@@ -215,36 +223,36 @@ export function Players({ slug }: { slug: string }) {
               ))}
             </ul>
           ) : (
-            <Note>Nobody is looking for players right now.</Note>
+            <Note>{t('library.players.nobodyLooking')}</Note>
           )}
           {mine?.post && mine.post.game.slug === slug ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Note>Your post is up until {new Date(mine.post.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</Note>
+              <Note>{t('library.players.postUntil', { time: new Date(mine.post.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })}</Note>
               <Button size="sm" variant="ghost" disabled={busy} onClick={withdraw}>
-                Take it down
+                {t('library.players.takeItDown')}
               </Button>
             </div>
           ) : composing ? (
             <div className="kryo-radius grid gap-2 border border-border p-3">
-              <Caption>Note (optional)</Caption>
-              <RichTextarea value={note} onValueChange={setNote} maxLength={NOTE_MAX} rows={2} placeholder="Need two more for a run tonight" aria-label="Note" className="kryo-radius block w-full resize-none border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-foreground" />
-              <Check checked={showFluxer} onChange={setShowFluxer} label="Show my Fluxer name, when my Fluxer is linked to kryo.to" />
-              <Note>{LOOKING_CONSENT} It comes down by itself after two hours.</Note>
+              <Caption>{t('library.players.noteOptional')}</Caption>
+              <RichTextarea value={note} onValueChange={setNote} maxLength={NOTE_MAX} rows={2} placeholder={t('library.players.notePlaceholder')} aria-label={t('library.players.note')} className="kryo-radius block w-full resize-none border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-foreground" />
+              <Check checked={showFluxer} onChange={setShowFluxer} label={t('library.players.showFluxer')} />
+              <Note>{t(LOOKING_CONSENT)}</Note>
               <div className="flex gap-2">
                 <Button variant="primary" busy={busy} onClick={() => void post()}>
-                  Post it
+                  {t('library.players.postIt')}
                 </Button>
                 <Button variant="ghost" onClick={() => setComposing(false)}>
-                  Cancel
+                  {t('common.cancel')}
                 </Button>
               </div>
             </div>
           ) : mine?.canPost ? (
             <div className="grid gap-1">
               <Button variant="primary" className="w-fit" onClick={() => setComposing(true)}>
-                <Users className="size-4" aria-hidden /> Find players
+                <Users className="size-4" aria-hidden /> {t('library.players.findPlayers')}
               </Button>
-              {mine.post ? <Note>This takes down your post on {mine.post.game.title}.</Note> : null}
+              {mine.post ? <Note>{t('library.players.takesDown', { title: mine.post.game.title })}</Note> : null}
             </div>
           ) : mine?.why ? (
             <Note>{mine.why}</Note>
@@ -254,19 +262,19 @@ export function Players({ slug }: { slug: string }) {
 
       {data.played?.people.length ? (
         <div>
-          <Caption>Played · {counts.players.toLocaleString('en')}</Caption>
+          <Caption>{t('library.players.played', { count: counts.players.toLocaleString(intlLocale(language)) })}</Caption>
           <ul className="divide-y divide-border">
-            {data.played.people.map((p) => row(p, `${p.hours != null ? hoursText(p.hours) : ''}${p.lastPlayedAt && now ? `, ${agoText(p.lastPlayedAt, now)}` : ''}`))}
+            {data.played.people.map((p) => row(p, `${p.hours != null ? hoursText(t, p.hours) : ''}${p.lastPlayedAt && now ? `, ${agoText(t, p.lastPlayedAt, now)}` : ''}`))}
           </ul>
           {data.played.next ? (
             <Button size="sm" variant="ghost" className="mt-1" onClick={() => void morePlayed()}>
-              Show more
+              {t('library.players.showMore')}
             </Button>
           ) : null}
         </div>
       ) : null}
 
-      <Note>Who shows here is up to each player: Settings, Friends, Show me to others playing the same game.</Note>
+      <Note>{t('mobile.players.whoShowsHereIsUp')}</Note>
       <ReportPost id={reporting} onClose={() => setReporting(null)} />
     </Block>
   )
@@ -274,6 +282,7 @@ export function Players({ slug }: { slug: string }) {
 
 /** Reporting a Find players post: it becomes a support ticket, like a comment report. */
 function ReportPost({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const t = useT()
   const { token, toast, fail } = useApp()
   const [reason, setReason] = useState<ReportReason>('spam')
   const [note, setNote] = useState('')
@@ -283,7 +292,7 @@ function ReportPost({ id, onClose }: { id: string | null; onClose: () => void })
     setBusy(true)
     try {
       await request(`${API}/api/looking/${encodeURIComponent(id)}/report`, { method: 'POST', token, body: { reason, note: note.trim() || undefined } })
-      toast('Report sent. Staff will look at it.')
+      toast(t('library.players.reported'))
       setNote('')
       onClose()
     } catch (e) {
@@ -293,13 +302,13 @@ function ReportPost({ id, onClose }: { id: string | null; onClose: () => void })
     }
   }
   return (
-    <Sheet open={!!id} onClose={onClose} title="Report this post">
+    <Sheet open={!!id} onClose={onClose} title={t('library.players.reportPost')}>
       <div className="grid gap-3 px-1 pb-2">
-        <Note>It goes to Kryoto staff as a support ticket. Whoever posted it is not told.</Note>
-        <Dropdown value={reason} onChange={setReason} options={[...REPORT_REASONS]} label="Reason" />
-        <RichTextarea value={note} onValueChange={setNote} maxLength={500} rows={2} placeholder="Anything staff should know (optional)" aria-label="Note for staff" className="kryo-radius block w-full resize-none border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-foreground" />
+        <Note>{t('library.players.reportIntro')}</Note>
+        <Dropdown value={reason} onChange={setReason} options={[...REPORT_REASONS]} label={t('friends.report.reason')} />
+        <RichTextarea value={note} onValueChange={setNote} maxLength={500} rows={2} placeholder={t('friends.report.notePlaceholder')} aria-label={t('friends.report.noteLabel')} className="kryo-radius block w-full resize-none border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-foreground" />
         <Button variant="danger" busy={busy} onClick={() => void send()}>
-          Send report
+          {t('friends.report.send')}
         </Button>
       </div>
     </Sheet>
@@ -307,14 +316,16 @@ function ReportPost({ id, onClose }: { id: string | null; onClose: () => void })
 }
 
 type SameGameTo = 'everyone' | 'friends' | 'nobody'
+/** `label` is a message's key. */
 const SAME_GAME: { value: SameGameTo; label: string }[] = [
-  { value: 'everyone', label: 'Everyone' },
-  { value: 'friends', label: 'Friends' },
-  { value: 'nobody', label: 'Nobody' },
+  { value: 'everyone', label: 'library.players.everyone' },
+  { value: 'friends', label: 'friends.page.groupFriends' },
+  { value: 'nobody', label: 'library.players.nobodyChoice' },
 ]
 
 /** "Show me to others playing the same game": kryo.to's `sameGameTo` (/api/privacy/social), in Settings > Friends. */
 export function SameGameSetting() {
+  const t = useT()
   const { token, me, toast, fail } = useApp()
   const [value, setValue] = useState<SameGameTo | null>(null)
   const on = !!token && !!me?.features?.looking_to_play
@@ -344,9 +355,9 @@ export function SameGameSetting() {
   }
   return (
     <Block>
-      <Caption>Show me to others playing the same game</Caption>
-      <Segmented label="Show me to others playing the same game" value={value} options={SAME_GAME} onChange={(v) => void pick(v)} />
-      <Note>Who sees you in Playing now and Played on a game's page. Anonymous and private profiles never show, nor games you hid.</Note>
+      <Caption>{t('library.players.showMe')}</Caption>
+      <Segmented label={t('library.players.showMe')} value={value} options={SAME_GAME.map((o) => ({ ...o, label: t(o.label) }))} onChange={(v) => void pick(v)} />
+      <Note>{t('mobile.players.whoSeesYouInPlaying')}</Note>
     </Block>
   )
 }

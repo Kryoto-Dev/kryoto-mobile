@@ -240,8 +240,10 @@ try {
 
   const seen = await page.evaluate(async () => {
     const { seenAt } = await import('/src/mobile/format.ts')
+    const { createTranslator } = await import('/src/i18n/core.ts')
+    const words = createTranslator('en', null, (await import('/src/i18n/messages/en/mobile.json')).default)
     const now = new Date(2026, 10, 28, 10, 0).getTime()
-    return [seenAt(new Date(2026, 10, 28, 9, 12).getTime(), now), seenAt(new Date(2026, 10, 27, 23, 50).getTime(), now), seenAt(new Date(2026, 10, 24, 9, 12).getTime(), now), seenAt(new Date(2026, 9, 2, 9, 12).getTime(), now), seenAt(new Date(2025, 9, 2, 9, 12).getTime(), now)]
+    return [seenAt(words, new Date(2026, 10, 28, 9, 12).getTime(), now), seenAt(words, new Date(2026, 10, 27, 23, 50).getTime(), now), seenAt(words, new Date(2026, 10, 24, 9, 12).getTime(), now), seenAt(words, new Date(2026, 9, 2, 9, 12).getTime(), now), seenAt(words, new Date(2025, 9, 2, 9, 12).getTime(), now)]
   })
   assert.ok(!/yesterday|on /.test(seen[0]), seen[0])
   assert.match(seen[1], /yesterday$/)

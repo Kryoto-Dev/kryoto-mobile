@@ -6,22 +6,25 @@ import { useDesign } from '@/lib/design'
 import { Art } from '@/library/Art'
 import { NameProgress } from '@/ui/NameProgress'
 import { formatBytes, formatLeft } from '@/lib/downloads'
+import type { Translator } from '@/i18n/core'
 import { useApp } from '@/mobile/context'
 import type { DownloadAction } from '@/mobile/link'
 import { Note, Notice, PlayButton, Poster, Sheet, SheetRow } from '@/mobile/parts'
 import type { DownloadStatus, PhoneDownload } from '@/mobile/types'
 import { useLiveReceived } from '@/mobile/live-progress'
+import { useT } from '@/i18n'
 
+/** Message keys. */
 const LABEL: Record<DownloadStatus, string> = {
-  queued: 'Waiting in line',
-  resolving: 'Finding the file',
-  downloading: 'Downloading',
-  paused: 'Paused',
-  verifying: 'Checking the file',
-  extracting: 'Installing',
-  installed: 'Installed',
-  failed: 'Failed',
-  canceled: 'Canceled',
+  queued: 'mobile.downloads.waitingInLine',
+  resolving: 'mobile.downloads.findingTheFile',
+  downloading: 'bigpicture.screensaver.downloading',
+  paused: 'downloads.preloads.paused',
+  verifying: 'downloads.phase.checkingFile',
+  extracting: 'bigpicture.screensaver.installing',
+  installed: 'downloads.page.installed',
+  failed: 'bigpicture.setup.failed',
+  canceled: 'settings.runtimes.canceled',
 }
 
 /** Doing something on the PC right now. */
@@ -41,23 +44,24 @@ function progress(d: PhoneDownload, received: number): number | null {
   return d.total ? Math.min(1, received / d.total) : null
 }
 
-function detail(d: PhoneDownload, received: number): string {
+function detail(t: Translator['t'], d: PhoneDownload, received: number): string {
   if (d.status === 'downloading') {
-    const parts = [d.total ? `${formatBytes(received)} of ${formatBytes(d.total)}` : formatBytes(received)]
+    const parts = [d.total ? t('downloads.page.sizeOf', { received: formatBytes(received), total: formatBytes(d.total) }) : formatBytes(received)]
     if (d.speed) parts.push(`${formatBytes(d.speed)}/s`)
-    if (d.speed && d.total) parts.push(formatLeft((d.total - received) / d.speed))
+    if (d.speed && d.total) parts.push(formatLeft(t, (d.total - received) / d.speed))
     return parts.join(' - ')
   }
-  if (d.status === 'paused' && d.total) return `${formatBytes(received)} of ${formatBytes(d.total)}`
+  if (d.status === 'paused' && d.total) return t('downloads.page.sizeOf', { received: formatBytes(received), total: formatBytes(d.total) })
   if (d.status === 'installed' && d.total) return formatBytes(d.total)
   return ''
 }
 
 function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, onAct, onCancel }: { d: PhoneDownload; offline: boolean; pending: boolean; canPlay: boolean; playing: boolean; starting: boolean; onPlay(): void; onStop(): void; onAct(a: DownloadAction): void; onCancel(): void }) {
+  const t = useT()
   // A closed PC moves nothing, whatever it last said.
   const live = useLiveReceived(offline ? { ...d, speed: 0 } : d)
   const fraction = progress(d, live)
-  const line = detail(d, live)
+  const line = detail(t, d, live)
   const note = d.status === 'failed' ? d.error : d.notice
   const off = offline || pending
   // The new design draws the real progress into the game itself, as Desktop's
@@ -86,7 +90,7 @@ function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, 
           ) : (
             <span className="truncate text-xs font-bold text-foreground">{d.title}</span>
           )}
-          <span className={cn('text-[10px] uppercase tracking-wider', d.status === 'failed' ? 'text-destructive' : WORKING.has(d.status) ? 'm-working text-primary' : 'text-muted-foreground')}>{LABEL[d.status]}</span>
+          <span className={cn('text-[10px] uppercase tracking-wider', d.status === 'failed' ? 'text-destructive' : WORKING.has(d.status) ? 'm-working text-primary' : 'text-muted-foreground')}>{t(LABEL[d.status])}</span>
           {line ? <Caption className="normal-case tracking-normal">{line}</Caption> : null}
         </div>
       </div>
@@ -96,24 +100,24 @@ function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, 
         {d.status === 'queued' || WORKING.has(d.status) ? (
           <Button size="sm" disabled={off || d.status === 'verifying' || d.status === 'extracting'} onClick={() => onAct('pause')}>
             <Pause className="size-3" />
-            Pause
+            {t('downloads.preloads.pause')}
           </Button>
         ) : null}
         {d.status === 'paused' || d.status === 'failed' ? (
           <Button size="sm" variant="primary" disabled={off} onClick={() => onAct('resume')}>
             {d.status === 'failed' ? <RotateCw className="size-3" /> : <Play className="size-3" />}
-            {d.status === 'failed' ? 'Retry' : 'Resume'}
+            {d.status === 'failed' ? t('mobile.downloads.retry') : t('downloads.preloads.resume')}
           </Button>
         ) : null}
         {OPEN.has(d.status) ? (
           <Button size="sm" variant="danger" disabled={off || d.status === 'extracting'} onClick={onCancel}>
             <X className="size-3" />
-            Cancel
+            {t('common.cancel')}
           </Button>
         ) : (
           <Button size="sm" disabled={off} onClick={() => onAct('remove')}>
             <Trash2 className="size-3" />
-            Clear
+            {t('library.sidebar.clear')}
           </Button>
         )}
         {d.status === 'installed' && canPlay ? <PlayButton running={playing} starting={starting} offline={offline} onPlay={onPlay} onStop={onStop} size="sm" /> : null}
@@ -124,6 +128,7 @@ function Row({ d, offline, pending, canPlay, playing, starting, onPlay, onStop, 
 
 /** The PC's downloads: what is coming, and what finished, with pause, resume, cancel and clear. */
 export function Downloads() {
+  const t = useT()
   const { link } = useApp()
   const { snapshot, state, control, play, stop, starting } = link
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
@@ -174,12 +179,12 @@ export function Downloads() {
   return (
     <div className="grid gap-4">
       {!open.length && !done.length ? (
-        <Notice title="No downloads" body={`Press Download on a game in the Store and it starts on ${snapshot?.name ?? 'your PC'}.`} />
+        <Notice title={t('downloads.page.none')} body={t('mobile.downloads.noneHow', { name: snapshot?.name || t('mobile.yourPc') })} />
       ) : null}
       {open.length ? (
         <section className="m-panel grid gap-2">
           <div className="flex items-baseline justify-between gap-2">
-            <Caption className="font-bold text-foreground/80">In progress ({open.length})</Caption>
+            <Caption className="font-bold text-foreground/80">{t('mobile.downloads.inProgressCount', { count: open.length })}</Caption>
             {speed ? <Caption>{formatBytes(speed)}/s</Caption> : null}
           </div>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">{rows(open)}</ul>
@@ -188,17 +193,17 @@ export function Downloads() {
       {done.length ? (
         <section className="m-panel grid gap-2">
           <div className="flex items-center justify-between gap-2">
-            <Caption className="font-bold text-foreground/80">Finished ({done.length})</Caption>
+            <Caption className="font-bold text-foreground/80">{t('mobile.downloads.finishedCount', { count: done.length })}</Caption>
             <Button size="sm" disabled={offline || clearing} onClick={() => void clearAll()}>
               <Trash2 className="size-3" />
-              {clearing ? 'Clearing...' : 'Clear all'}
+              {clearing ? t('mobile.downloads.clearing') : t('downloads.page.clearAll')}
             </Button>
           </div>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">{rows(done)}</ul>
         </section>
       ) : null}
-      <Sheet open={!!asking} onClose={() => setAsking(null)} title={asking ? `Cancel ${asking.title}?` : 'Cancel'}>
-        <Note className="px-1 pb-2">What is already downloaded is deleted from the PC.</Note>
+      <Sheet open={!!asking} onClose={() => setAsking(null)} title={asking ? t('mobile.downloads.cancelTitle', { title: asking.title }) : t('common.cancel')}>
+        <Note className="px-1 pb-2">{t('mobile.downloads.whatIsAlreadyDownloadedIs')}</Note>
         <SheetRow
           onClick={() => {
             const d = asking
@@ -206,10 +211,10 @@ export function Downloads() {
             if (d) void act(d, 'cancel')
           }}
         >
-          Cancel the download
+          {t('mobile.downloads.cancelTheDownload')}
         </SheetRow>
         <SheetRow active onClick={() => setAsking(null)}>
-          Keep it
+          {t('mobile.library.keepIt')}
         </SheetRow>
       </Sheet>
     </div>

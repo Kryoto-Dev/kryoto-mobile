@@ -41,7 +41,7 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
         {game.nsfw ? <span className={badge}>NSFW</span> : game.verified ? (
           <span className={cn(badge, 'inline-flex items-center gap-1 pl-1')}>
             <VerifiedShield className="text-[11px]" />
-            Verified
+            {t('mobile.game.verified')}
           </span>
         ) : null}
       </div>
@@ -61,7 +61,7 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
           <div className="mt-auto" />
         )}
         <div className="m-gamecard__meta grid gap-1 border-t border-border pt-2 text-[10px] text-muted-foreground">
-          <span className="truncate">{game.developer || 'Unknown'}</span>
+          <span className="truncate">{game.developer || t('mobile.library.unknown')}</span>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             {fresh ? (
               <span className="kryo-ascii-art text-[9px] tracking-wider text-foreground">
@@ -76,7 +76,7 @@ export function CatalogGameCard({ game, onOpen }: { game: CatalogCard; onOpen: (
               // ("96% · 1.2K"), as on kryo.to's cards; the whole number is read aloud.
               <span className="flex items-center gap-1 text-foreground">
                 <Triangle aria-hidden className={liked ? 'size-3 fill-current' : 'size-3 rotate-180'} />
-                {game.rating}%<span className="sr-only">{liked ? ' positive' : ' mixed'}</span>
+                {game.rating}%<span className="sr-only">{` ${t(liked ? 'mobile.cards.positive' : 'mobile.cards.mixed')}`}</span>
                 {game.reviews ? (
                   <>
                     <span aria-hidden className="text-muted-foreground">· {compactCount(game.reviews)}</span>

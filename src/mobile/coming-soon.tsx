@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { RevealArt, TitleBar } from '@/mobile/blur'
 import { comingSoon as loadComingSoon, type ComingSoon } from '@/mobile/catalog'
 import { useApp } from '@/mobile/context'
-import { ago } from '@/mobile/format'
+import { useAgo } from '@/mobile/format'
 import { Comments } from '@/mobile/game-sections'
 import { ProfileLink, TeamName } from '@/mobile/identity'
 import { Note, PageHeader } from '@/mobile/parts'
@@ -67,6 +67,7 @@ export function ComingSoonPage({ slug, data, onLive }: { slug: string; data: Com
   const at = STEPS.indexOf(slot.phase)
   const overall = Math.round(Math.min(Math.max(d.reveal, 0), 1) * 100)
   const word = useLoadingWord(slot)
+  const ago = useAgo()
 
   return (
     <div className="flex min-h-full flex-col">

@@ -1,27 +1,37 @@
+import { useI18n } from '@/i18n'
+import { intlLocale, type Translator } from '@/i18n/core'
+
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
+/** `ago` in the app's language. */
+export function useAgo(): (iso: string | null | undefined) => string {
+  const { t, language } = useI18n()
+  return (iso) => ago(t, language, iso)
+}
+
 /** "9 hours ago", "3 days ago", or the date for anything older than two months. */
-export function ago(iso: string | null | undefined, now = Date.now()): string {
+function ago(t: Translator['t'], language: string, iso: string | null | undefined, now = Date.now()): string {
   const at = iso ? Date.parse(iso) : NaN
   if (!Number.isFinite(at)) return ''
   const ms = Math.max(0, now - at)
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
-  if (ms < MINUTE) return 'just now'
+  const rtf = new Intl.RelativeTimeFormat(intlLocale(language), { numeric: 'auto' })
+  if (ms < MINUTE) return t('library.ago.now')
   if (ms < HOUR) return rtf.format(-Math.floor(ms / MINUTE), 'minute')
   if (ms < DAY) return rtf.format(-Math.floor(ms / HOUR), 'hour')
   if (ms < 60 * DAY) return rtf.format(-Math.floor(ms / DAY), 'day')
-  return new Date(at).toLocaleDateString('en', { year: 'numeric', month: 'short', day: 'numeric' })
+  return new Date(at).toLocaleDateString(intlLocale(language), { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 /**
  * When something was last seen, to follow "at": "9:12 PM" today, "9:12 PM
  * yesterday", "9:12 PM on Monday" this week, "9:12 PM on 24 Nov" before
  * that, with the year once it is not this year's (KB-0398: the time alone
- * read as today after a day had passed).
+ * read as today after a day had passed). The clock is the phone's own (12 or
+ * 24 hours), the day in the app's language.
  */
-export function seenAt(ms: number, now = Date.now()): string {
+export function seenAt({ t, language }: Pick<Translator, 't' | 'language'>, ms: number, now = Date.now()): string {
   const at = new Date(ms)
   const time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -29,10 +39,10 @@ export function seenAt(ms: number, now = Date.now()): string {
   // Calendar days, not 24-hour spans: 11 PM yesterday is "yesterday" at 1 AM.
   const daysAgo = Math.round((day(today) - day(at)) / DAY)
   if (daysAgo <= 0) return time
-  if (daysAgo === 1) return `${time} yesterday`
-  if (daysAgo < 7) return `${time} on ${at.toLocaleDateString([], { weekday: 'long' })}`
-  const date = at.toLocaleDateString([], { day: 'numeric', month: 'short', ...(at.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
-  return `${time} on ${date}`
+  if (daysAgo === 1) return t('mobile.time.yesterday', { time })
+  if (daysAgo < 7) return t('mobile.time.onDay', { time, day: at.toLocaleDateString(intlLocale(language), { weekday: 'long' }) })
+  const date = at.toLocaleDateString(intlLocale(language), { day: 'numeric', month: 'short', ...(at.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
+  return t('mobile.time.onDay', { time, day: date })
 }
 
 /** `4:07`, `1:04:07`: how long something has been going. */
@@ -65,11 +75,11 @@ export function requirementLines(html: string | undefined): string[] {
     .filter((line) => line && !/^(minimum|recommended)\s*:?\s*$/i.test(line))
 }
 
-/** Steam's wording for a share of positive reviews. */
+/** Steam's wording for a share of positive reviews: a message's key. */
 export function reviewVerdict(percent: number): string {
-  if (percent >= 95) return 'Overwhelmingly positive'
-  if (percent >= 80) return 'Very positive'
-  if (percent >= 70) return 'Mostly positive'
-  if (percent >= 40) return 'Mixed'
-  return 'Mostly negative'
+  if (percent >= 95) return 'mobile.game.verdict.overwhelming'
+  if (percent >= 80) return 'mobile.game.verdict.veryPositive'
+  if (percent >= 70) return 'mobile.game.verdict.mostlyPositive'
+  if (percent >= 40) return 'mobile.game.verdict.mixed'
+  return 'mobile.game.verdict.mostlyNegative'
 }

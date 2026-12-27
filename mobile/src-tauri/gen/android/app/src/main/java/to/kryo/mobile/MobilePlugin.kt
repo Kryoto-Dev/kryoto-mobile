@@ -19,6 +19,7 @@ import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import org.json.JSONObject
@@ -246,6 +247,16 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
         } else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))
         activity.startActivity(intent)
         invoke.resolve()
+    }
+
+    /** The ABIs this phone runs, best first (`Build.SUPPORTED_ABIS`): which of a release's APKs it takes. */
+    @Command
+    fun supportedAbis(invoke: Invoke) {
+        val abis = JSArray()
+        for (abi in Build.SUPPORTED_ABIS) abis.put(abi)
+        val result = JSObject()
+        result.put("abis", abis)
+        invoke.resolve(result)
     }
 
     @Command

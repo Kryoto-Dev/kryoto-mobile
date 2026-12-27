@@ -1,7 +1,8 @@
 //! Kryoto Mobile's update from the Kryoto Nodes, for when GitHub (the normal
 //! source, MobileUpdater.kt) does not answer (kryoto-node docs/CONTRACT.md,
 //! decisions 19 to 21). `nodes.rs` finds the newest valid signed directory and
-//! `apps.mobile.android` in its catalog root; only when that version is newer
+//! `apps.mobile.android-<abi>` in its catalog root, for the phone's ABIs in
+//! `Build.SUPPORTED_ABIS` order (decision 29); only when that version is newer
 //! than this app, the APK comes from the nodes over pinned TLS and is checked
 //! against its SHA-256 and size. Then Kotlin's `installUpdateFile` runs the
 //! same checks as a GitHub update (package, newer version, the installed app's
@@ -9,8 +10,7 @@
 //! deleted and never installed.
 //!
 //! Kryoto Mobile Preview has no nodes update: the catalog has no Preview
-//! channel. And the catalog's one `android` APK is the arm64-v8a build, so
-//! only an arm64 build of the app takes it.
+//! channel.
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -44,14 +44,26 @@ pub struct NodesUpdate {
     notes: String,
 }
 
-/// The catalog platforms this build can install: `android` is the arm64-v8a
-/// APK (kryo.to lib/nodes/apps.ts), so only an arm64 build asks for it.
-fn platforms_for(arch: &str) -> Vec<String> {
-    if arch == "aarch64" {
-        vec!["android".into()]
-    } else {
-        Vec::new()
+/// The APKs a release has, one per ABI (CONTRACT.md, decision 29).
+const ABIS: &[&str] = &["arm64-v8a", "armeabi-v7a", "x86_64"];
+
+/// The catalog platforms this phone can install, best first: its
+/// `Build.SUPPORTED_ABIS` that a release has an APK for, as `android-<abi>`.
+fn platforms_for(abis: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for abi in abis {
+        let p = format!("android-{abi}");
+        if ABIS.contains(&abi.as_str()) && !out.contains(&p) {
+            out.push(p);
+        }
     }
+    out
+}
+
+/// The phone's ABIs, best first, from Android.
+async fn supported_abis(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
+    let answer = crate::platform::plugin(app, "supportedAbis", serde_json::json!({})).await?;
+    Ok(answer["abis"].as_array().map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default())
 }
 
 /// kryo.to, or in a debug build the local site it was built against.
@@ -96,7 +108,7 @@ pub async fn nodes_update(app: tauri::AppHandle, install: bool) -> Result<NodesU
     }
     let running = app.package_info().version.to_string();
     let none = NodesUpdate { available: false, version: running.clone(), notes: String::new() };
-    let platforms = platforms_for(std::env::consts::ARCH);
+    let platforms = platforms_for(&supported_abis(&app).await?);
     if platforms.is_empty() {
         return Ok(none);
     }
@@ -124,11 +136,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_an_arm64_build_takes_the_android_apk() {
-        assert_eq!(platforms_for("aarch64"), vec!["android".to_string()]);
-        assert!(platforms_for("arm").is_empty());
-        assert!(platforms_for("x86_64").is_empty());
-        assert!(platforms_for("x86").is_empty());
+    fn asks_for_the_phones_abis_in_androids_order() {
+        let abis = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(platforms_for(&abis(&["arm64-v8a", "armeabi-v7a", "armeabi"])), abis(&["android-arm64-v8a", "android-armeabi-v7a"]));
+        assert_eq!(platforms_for(&abis(&["x86_64", "x86", "arm64-v8a"])), abis(&["android-x86_64", "android-arm64-v8a"]));
+        assert!(platforms_for(&abis(&["x86", "mips"])).is_empty());
+        assert!(platforms_for(&[]).is_empty());
     }
 
     #[test]

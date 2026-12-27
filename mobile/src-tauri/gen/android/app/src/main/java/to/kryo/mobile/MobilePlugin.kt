@@ -19,6 +19,7 @@ import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import org.json.JSONObject
@@ -47,6 +48,11 @@ class ChatPushArgs {
 @InvokeArg
 class SiteArgs {
     var url: String = ""
+}
+
+@InvokeArg
+class UpdateFileArgs {
+    var path: String = ""
 }
 
 @InvokeArg
@@ -243,6 +249,16 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve()
     }
 
+    /** The ABIs this phone runs, best first (`Build.SUPPORTED_ABIS`): which of a release's APKs it takes. */
+    @Command
+    fun supportedAbis(invoke: Invoke) {
+        val abis = JSArray()
+        for (abi in Build.SUPPORTED_ABIS) abis.put(abi)
+        val result = JSObject()
+        result.put("abis", abis)
+        invoke.resolve(result)
+    }
+
     @Command
     fun checkUpdate(invoke: Invoke) {
         executor.execute {
@@ -253,6 +269,18 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun installUpdate(invoke: Invoke) {
+        install(invoke) { MobileUpdater.prepareInstall(activity) }
+    }
+
+    /** An update the app fetched from the Kryoto Nodes. Asked for by Rust (update_nodes.rs), never by the page. */
+    @Command
+    fun installUpdateFile(invoke: Invoke) {
+        val path = invoke.parseArgs(UpdateFileArgs::class.java).path
+        install(invoke) { MobileUpdater.prepareInstallFile(activity, path) }
+    }
+
+    /** Android's "install unknown apps" for Kryoto first, then the checked APK's install screen. */
+    private fun install(invoke: Invoke, prepare: () -> Intent) {
         if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) {
             activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))
             invoke.reject("Allow updates from Kryoto, then tap Install update again.")
@@ -260,7 +288,7 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
         }
         executor.execute {
             try {
-                val intent = MobileUpdater.prepareInstall(activity)
+                val intent = prepare()
                 activity.runOnUiThread { activity.startActivity(intent); invoke.resolve() }
             } catch (e: Exception) { invoke.reject(e.message ?: "The update could not be installed.") }
         }

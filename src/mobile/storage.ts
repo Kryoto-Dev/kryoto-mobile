@@ -18,6 +18,7 @@ const KEYS = {
   look: 'kryoto.mobile.look',
   notifications: 'kryoto.mobile.notifications',
   chatHere: 'kryo.chat.here',
+  nodes: 'kryoto.mobile.nodes',
 } as const
 
 function read(key: string): string | null {
@@ -100,4 +101,8 @@ export const store = {
   /** When Later was pressed on this version's update prompt, in ms. */
   updateLater: (version: string): number => Number(read(`kryoto.mobile.update.${version}`) ?? 0),
   setUpdateLater: (version: string) => write(`kryoto.mobile.update.${version}`, String(Date.now())),
+
+  /** App updates may come from the Kryoto Nodes when GitHub does not answer. On unless switched off. */
+  nodes: (): boolean => read(KEYS.nodes) !== '0',
+  setNodes: (on: boolean) => write(KEYS.nodes, on ? null : '0'),
 }

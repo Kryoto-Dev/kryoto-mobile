@@ -380,8 +380,15 @@ export function SheetRow({ active, danger, onClick, children }: { active?: boole
   )
 }
 
-/** Calls `onSeen` whenever the sentinel scrolls into view. */
-export function Sentinel({ onSeen, disabled }: { onSeen: () => void; disabled?: boolean }) {
+/**
+ * Calls `onSeen` whenever the sentinel scrolls into view, and again after the
+ * list has grown (`at`) while it is still in view. An observer only speaks when
+ * the sentinel crosses the edge: when the player is already at the bottom as
+ * the next cards land (a slow frame, a fling), it never left, so Browse stopped
+ * one page short of the end (49 Rhythm games, 48 shown) until they scrolled up
+ * and back. A new observer says where the sentinel is now.
+ */
+export function Sentinel({ onSeen, disabled, at }: { onSeen: () => void; disabled?: boolean; at?: number }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const latest = useRef(onSeen)
   latest.current = onSeen
@@ -391,7 +398,7 @@ export function Sentinel({ onSeen, disabled }: { onSeen: () => void; disabled?: 
     const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && latest.current(), { rootMargin: '600px' })
     io.observe(el)
     return () => io.disconnect()
-  }, [disabled])
+  }, [disabled, at])
   return <div ref={ref} className="h-px" />
 }
 

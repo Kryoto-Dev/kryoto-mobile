@@ -141,7 +141,7 @@ export function Browse() {
       ) : !list.length ? (
         <Notice title={t('mobile.browse.noGames')} body={t('mobile.browse.nothingMatchesThisFilter')} />
       ) : null}
-      <Sentinel disabled={shown >= list.length} onSeen={() => setShown((n) => n + PAGE)} />
+      <Sentinel disabled={shown >= list.length} at={shown} onSeen={() => setShown((n) => n + PAGE)} />
     </div>
   )
 }

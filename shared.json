@@ -1,13 +1,7 @@
 {
   "source": "https://github.com/Kryoto-Dev/kryoto-desktop.git",
-  "ref": "6d03250f4ff659e1fc8c1cd9b105df6ffab43f50",
-  "worktree": [
-    "friends/ChatPane.tsx",
-    "friends/ChatSecurity.tsx",
-    "friends/ChatSetup.tsx",
-    "friends/FriendsPage.tsx",
-    "ui/index.tsx"
-  ],
+  "ref": "d342411800c67255a4d4f33ac77aaaa8a4f8ca6c",
+  "worktree": [],
   "paths": [
     "env.d.ts",
     "boot/SplashScene.tsx",

@@ -2,7 +2,6 @@ package to.kryo.mobile
 
 import android.content.pm.PackageManager
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -43,7 +42,7 @@ class MainActivity : TauriActivity() {
   // still shrinks the view, so the field being typed in stays in sight.
   private fun trackSystemBars() {
     val content = findViewById<View>(android.R.id.content)
-    content.setBackgroundColor(Color.BLACK)
+    content.setBackgroundColor(getColor(R.color.kryo_night))
     ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
       val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
       val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom

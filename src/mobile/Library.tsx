@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PixelSplash } from '@/ui/pixel-icons-motion'
 import { ArrowDownUp, ArrowLeft, ChevronRight, CircleHelp, Download, EyeOff, Gamepad2, Hammer, LayoutGrid, List, Monitor, ScanLine, Search, Store as StoreIcon, Trash2 } from '@/ui/pixel-icons'
 import { Button, Caption, Stat, Tag, inputCls } from '@/ui'
 import { cn } from '@/lib/utils'
@@ -14,6 +13,7 @@ import { RemoteConsentCard } from '@/mobile/remote'
 import { clock, seenAt } from '@/mobile/format'
 import { Block, Busy, Note, Notice, PageHeader, PlayButton, Poster, Sheet, SheetRow, TopInset } from '@/mobile/parts'
 import { Downloads, openCount } from '@/mobile/Downloads'
+import { ConnectArt } from '@/mobile/ConnectArt'
 import { AchievementsCard } from '@/mobile/Achievements'
 import { Writeups } from '@/mobile/game-sections'
 import { ProblemSheet } from '@/mobile/GamePage'
@@ -433,7 +433,7 @@ export function Connect({ onDone }: { onDone?: () => void }) {
   return (
     <div className="grid gap-4">
       <div className="grid justify-items-center gap-1 text-center">
-        <PixelSplash icon="MonitorSmartphone" className="mb-1 size-20 text-foreground" />
+        <ConnectArt className="mb-4 mt-2 text-foreground" />
         <p className="text-sm font-bold text-foreground">{t('mobile.library.connectToYourPc')}</p>
         <Note className="mx-auto max-w-xs">{t('mobile.library.inKryotoDesktopOpenSettings')}</Note>
       </div>

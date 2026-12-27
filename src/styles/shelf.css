@@ -22,7 +22,7 @@
 
    Monochrome: no hue in the chrome; a state is an icon, a word and lightness.
    Motion is ASCII only: no shimmer, sweep, ripple, sparks or glow; a picture's
-   reveal is a plain fade or unblur. Glass is CSS only.
+   reveal is its cells switching on. No glass.
 --------------------------------------------------------------------------- */
 @import './shelf-tokens.css';
 
@@ -58,8 +58,20 @@
   font-size: var(--shelf-type-eyebrow-size);
   line-height: var(--shelf-type-eyebrow-line);
   font-weight: var(--shelf-type-eyebrow-weight);
-  letter-spacing: var(--shelf-type-eyebrow-tracking);
-  color: var(--muted-foreground);
+  /* Sentence case and full ink, as every other name on the screen. */
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--foreground);
+}
+/* Nothing under 11px: what Classic sets in tiny capitals reads as words here. */
+:root[data-design='shelf'] .text-\[9px\] {
+  font-size: 11px;
+}
+:root[data-design='shelf'] .text-\[10px\] {
+  font-size: 12px;
+}
+:root[data-design='shelf'] .text-\[11px\] {
+  font-size: 13px;
 }
 :root[data-design='shelf'] .k-caption {
   font-size: var(--shelf-type-caption-size);
@@ -216,8 +228,9 @@
   color: var(--primary-foreground);
 }
 :root[data-design='shelf'] .k-stat__value {
-  font-size: 1.0625rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.625rem;
+  font-weight: 700;
 }
 /* A filter or choice (parts.tsx Chip): outlined, the chosen one filled in ink.
    Ink is the palette's primary, as on Classic, so a season's tint shows the
@@ -266,7 +279,7 @@
 
 :root[data-design='shelf'] .k-card,
 :root[data-design='shelf'] .m-block {
-  border-radius: var(--shelf-radius-lg);
+  border-radius: var(--shelf-radius-card);
   padding: var(--m-pad);
   gap: var(--m-gap);
   box-shadow: var(--shelf-shadow-1);
@@ -682,17 +695,22 @@
 :root[data-design='shelf'] :is(.k-pic[data-state='failed'], .k-art--failed) {
   background: var(--muted);
 }
-/* A picture arriving: a plain fade and unblur, nothing more. */
+/* A picture arriving: its cells switch on in four turns (motion.css holds which
+   cell has which turn), never out of a blur. The mask is gone once it is whole,
+   so a page of covers scrolls with none, and an adult cover's own blur
+   (blur.tsx, lib/adult.ts) is never touched. */
 :root[data-design='shelf'] img.kryo-fade,
 :root[data-design='shelf'] main img:not([data-blur]) {
-  animation: shelf-unblur var(--shelf-dur-img) var(--shelf-ease-spring) both;
+  mask-size: 80px 96px;
+  animation: shelf-cells 360ms step-end backwards;
 }
-/* No end frame: it ends on the picture's own filter, so an adult cover's blur
-   (blur.tsx, lib/adult.ts) is what stays, never `filter: none` held over it. */
-@keyframes shelf-unblur {
-  from { opacity: 0; filter: blur(12px); }
+@keyframes shelf-cells {
+  0% { mask-image: var(--kx-cells-0); }
+  25% { mask-image: var(--kx-cells-0), var(--kx-cells-1); }
+  50% { mask-image: var(--kx-cells-0), var(--kx-cells-1), var(--kx-cells-2); }
+  75% { mask-image: var(--kx-cells-0), var(--kx-cells-1), var(--kx-cells-2), var(--kx-cells-3); }
 }
-/* Not yet loaded: hidden under its box, then the unblur above. */
+/* Not yet loaded: hidden under its box, then the cells above. */
 :root[data-design='shelf'] .k-pic img.opacity-0 {
   animation: none;
 }
@@ -718,6 +736,106 @@ img[data-failed] {
 /* The open tab's icon does not spin and bounce: the ink pill moving says it. */
 :root[data-design='shelf'] :is(button[aria-current='page'], .m-tab-on) svg {
   animation: none;
+}
+
+/* A curve that settles, never one that overshoots. */
+:root[data-design='shelf'] {
+  --m-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Cells: progress, lamps, and what is not here yet ───── */
+
+/* Progress in square cells, as Kryoto Node draws it: 6px and a gap of one. */
+:root[data-design='shelf'] :is(.k-bar__track, .m-meter) {
+  height: 7px;
+  min-height: 7px;
+  border-radius: 0;
+  mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 7px);
+}
+/* The cells are the edge: no dissolving front inside them. */
+:root[data-design='shelf'] :is(.k-bar__track, .m-meter) .kx-fill:not(.kx-fill--run) {
+  mask-image: none;
+}
+/* The same square in the screens shared with Desktop (friends, chat): `k-live` is
+   ink, `k-lamp` keeps its own colour, `k-presence` sits on a picture. */
+:root[data-design='shelf'] :is(.k-live, .k-lamp) {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 0;
+  animation: none;
+}
+:root[data-design='shelf'] .k-live {
+  background: var(--foreground);
+}
+:root[data-design='shelf'] .k-presence {
+  border-radius: 0;
+}
+/* The lamp: a square in ink, steady. Something runs; nothing is wrong. */
+:root[data-design='shelf'] .m-live {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--foreground);
+  animation: none;
+}
+/* On a cover it needs its own edge to stand on any art. */
+:root[data-design='shelf'] .m-live.absolute {
+  box-shadow: 0 0 0 3px var(--background);
+}
+/* The place of something that is still on its way. */
+.m-trace {
+  display: block;
+  background: color-mix(in oklab, var(--foreground) 10%, var(--card));
+}
+.m-trace-cells {
+  background: color-mix(in oklab, var(--foreground) 7%, var(--card));
+  mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 8px), repeating-linear-gradient(0deg, #000 0 7px, transparent 7px 8px);
+  mask-composite: intersect;
+}
+/* The three cells between the PC and the phone (ConnectArt.tsx), one after the other. */
+@keyframes m-link-cell {
+  0% { opacity: 1; }
+  34% { opacity: 0.28; }
+}
+.m-link-cell {
+  opacity: 0.28;
+  animation: m-link-cell 1.3s step-end infinite;
+}
+:root[data-motion='reduced'] .m-link-cell {
+  opacity: 1;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-link-cell {
+    opacity: 1;
+    animation: none;
+  }
+}
+/* Welcome's covers: whole at the top, then fewer and fewer of their cells, none
+   left where the logo stands (its middle is at 42% of the screen). */
+.m-welcome-wall {
+  height: 34%;
+  mask-image:
+    linear-gradient(#000 48%, transparent 0),
+    linear-gradient(#000 96%, transparent 0), var(--kx-cells-0),
+    linear-gradient(#000 84%, transparent 0), var(--kx-cells-1),
+    linear-gradient(#000 72%, transparent 0), var(--kx-cells-2),
+    linear-gradient(#000 60%, transparent 0), var(--kx-cells-3);
+  mask-size: 100% 100%, 100% 100%, 160px 192px, 100% 100%, 160px 192px, 100% 100%, 160px 192px, 100% 100%, 160px 192px;
+  mask-composite: add, intersect;
+  animation: m-welcome-wall 700ms steps(12) backwards;
+}
+@keyframes m-welcome-wall {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+
+/* ── Panels: their own grey says where they end ─────────── */
+
+/* On the Black palette a panel is as black as the page, so it keeps its line. */
+:root[data-design='shelf']:not([data-palette='oled']) :is(.k-card, .m-block, .m-row, .m-gamecard:not(.m-gamecard--arriving)) {
+  border-color: transparent;
 }
 
 /* ── Settings > Appearance: the live preview ────────────── */

@@ -216,7 +216,7 @@ export function GamePage({ slug }: { slug: string }) {
                 <div className="flex flex-wrap gap-1.5">
                   {g.verification === 'verified' ? (
                     <Tag className="border-success/50 text-success">
-                      <VerifiedShield className="text-[12px]" />
+                      <VerifiedShield label={t('mobile.badge.postedOnItsWay')} className="text-[12px]" />
                       {t('mobile.game.verified')}
                     </Tag>
                   ) : null}

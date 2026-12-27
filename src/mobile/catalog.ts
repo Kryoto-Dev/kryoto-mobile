@@ -336,7 +336,7 @@ export async function setSaved(token: string, game: Pick<GameFull, 'slug' | 'tit
 
 export type SavedCounts = Record<SavedStatus | 'total', number>
 
-export type SavedEntry = { slug: string; status: SavedStatus; title?: string; cover?: string | null; nsfw?: boolean; updatedAt?: string }
+export type SavedEntry = { slug: string; status: SavedStatus; title?: string; cover?: string | null; /** The tall one, where kryo.to has it; `cover` is wide. */ coverVertical?: string | null; nsfw?: boolean; updatedAt?: string }
 
 export async function savedLibrary(token: string): Promise<{ counts: Partial<SavedCounts>; entries: SavedEntry[]; hidden: string[] }> {
   const { json } = await request<{ counts?: Partial<SavedCounts>; entries?: SavedEntry[]; hidden?: string[] }>(`${API}/api/account/library`, { token })

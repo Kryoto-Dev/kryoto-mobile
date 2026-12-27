@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react'
-import { useT } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 /**
@@ -119,13 +118,11 @@ const frame = { viewBox: '0 0 12 12', width: '1em', height: '1em', style: SIZE, 
  */
 export function ProgressSeed({
   className,
-  label: given,
+  label = 'Posted while this game was on its way',
 }: {
   className?: string
   label?: string
 }) {
-  const t = useT()
-  const label = given ?? t('mobile.badge.postedOnItsWay')
   return (
     <span title={label} className={cn('kryo-px kryo-px-seed inline-flex shrink-0 text-primary', className)}>
       <svg {...frame}>
@@ -145,9 +142,7 @@ export function ProgressSeed({
  * The Kryoto team gem. `label` is what a screen reader hears and the tooltip
  * says; `decorative` drops both, for a gem inside a chip that names itself.
  */
-export function TeamGem({ className, label: given, decorative = false }: { className?: string; label?: string; decorative?: boolean }) {
-  const t = useT()
-  const label = given ?? t('mobile.badge.teamMember')
+export function TeamGem({ className, label = 'Kryoto team member', decorative = false }: { className?: string; label?: string; decorative?: boolean }) {
   return (
     <span title={decorative ? undefined : label} className={cn('kryo-px kryo-px-gem inline-flex shrink-0 text-primary', className)}>
       <svg {...frame}>
@@ -199,9 +194,8 @@ export function VerifiedShield({ className, label, still = false }: { className?
  * with a bang where the check would be.
  */
 export function ContributorShield({ verified, className, label }: { verified: boolean; className?: string; label?: string }) {
-  const t = useT()
-  if (verified) return <VerifiedShield className={className} label={label ?? t('mobile.badge.verifiedMember')} />
-  const text = label ?? t('mobile.badge.unverifiedMember')
+  if (verified) return <VerifiedShield className={className} label={label ?? 'Verified community member'} />
+  const text = label ?? 'Unverified community member'
   return (
     <span title={text} className={cn('kryo-px kryo-px-shield inline-flex shrink-0 text-destructive', className)}>
       <Shield mark={SHIELD_LAYERS.bang} light={0.35} />

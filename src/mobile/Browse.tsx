@@ -10,6 +10,7 @@ import { GenreIcon } from '@/mobile/genre-icons'
 import { wordsOf } from '@/mobile/said'
 import { useUploadSlots } from '@/mobile/upload'
 import { useT } from '@/i18n'
+import { useDesign } from '@/lib/design'
 
 /** How many games Browse draws at first, and each time the end comes into view. */
 const PAGE = 24
@@ -22,6 +23,25 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: 'az', label: 'mobile.browse.sortAz' },
 ]
 
+/** The first games' places while the catalog is on its way: the same cards with nothing in them, so none of them moves when it comes. */
+function Waiting() {
+  return (
+    <ul aria-hidden className="grid grid-cols-2 gap-3">
+      {[72, 54, 86, 60, 78, 48].map((width, i) => (
+        <li key={i} className="m-gamecard kryo-radius overflow-hidden border border-border bg-card">
+          <div className="m-trace-cells aspect-video" />
+          <div className="grid gap-2 p-2.5">
+            <span className="m-trace h-3.5" style={{ width: `${width}%` }} />
+            <span className="m-trace h-3 w-full" />
+            <span className="m-trace h-3 w-2/3" />
+            <span className="m-trace mt-6 h-3 w-1/2" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
  * Browse games, as kryo.to draws it: the whole catalog (filtered and sorted
  * here), with the games still arriving first, their names filling in as they
@@ -29,6 +49,7 @@ const SORTS: { id: Sort; label: string }[] = [
  */
 export function Browse() {
   const t = useT()
+  const design = useDesign()
   const { push } = useApp()
   const catalog = useCatalog()
   // The account's Hide leaves adult games out, as kryo.to's Browse does.
@@ -116,7 +137,7 @@ export function Browse() {
       {catalog.error ? (
         <Notice title={t('mobile.browse.couldNotLoadGames')} body={wordsOf(t, catalog.error)} retry={() => void loadCatalog(true)} />
       ) : !catalog.cards.length ? (
-        <Busy />
+        design === 'shelf' ? <Waiting /> : <Busy />
       ) : !list.length ? (
         <Notice title={t('mobile.browse.noGames')} body={t('mobile.browse.nothingMatchesThisFilter')} />
       ) : null}

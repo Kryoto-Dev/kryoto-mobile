@@ -26,7 +26,7 @@ function Covers({ entries, onOpen }: { entries: SavedEntry[]; onOpen: (slug: str
       {entries.map((e) => (
         <button key={e.slug} type="button" onClick={() => onOpen(e.slug)} className="grid w-28 shrink-0 content-start gap-1.5 text-start">
           <div className="relative">
-            <Poster src={e.cover || null} title={e.title || e.slug} nsfw={e.nsfw} />
+            <Poster src={e.coverVertical || e.cover || null} title={e.title || e.slug} nsfw={e.nsfw} />
             <span className="kryo-pill absolute left-1.5 top-1.5 bg-background px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-foreground">{t(STATUS_LABEL[e.status])}</span>
           </div>
           <span className="line-clamp-2 text-xs font-bold text-foreground">{e.title || e.slug}</span>
@@ -326,8 +326,8 @@ export function Profile() {
                         <span className="truncate text-xs text-foreground">{g.title}</span>
                         <span className="shrink-0 text-xs font-bold text-foreground">{formatPlaytime(t, g.playtimeSeconds)}</span>
                       </div>
-                      <div className="kryo-pill h-1 overflow-hidden bg-secondary">
-                        <div className="kryo-pill h-full bg-primary" style={{ width: `${Math.max((g.playtimeSeconds / stats.longest) * 100, 2)}%` }} />
+                      <div className="m-meter kryo-pill h-1 overflow-hidden bg-secondary">
+                        <div className="m-meter__fill kryo-pill h-full bg-primary" style={{ width: `${Math.max((g.playtimeSeconds / stats.longest) * 100, 2)}%` }} />
                       </div>
                     </div>
                   ))}

@@ -2,6 +2,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { useDesign } from '@/lib/design'
 import { Face } from '@/ui/Face'
+import { useT } from '@/i18n'
 import { TeamGem } from '@/mobile/pixel-badges'
 import { API, openExternal } from '@/mobile/auth'
 
@@ -42,15 +43,16 @@ const serverSnapshot = () => EMPTY
 
 /** Canonical usernames only; hidden identities and account-less labels pass null. */
 export function TeamName({ username, children }: { username: string | null | undefined; children: ReactNode }) {
+  const t = useT()
   const team = useSyncExternalStore(username ? subscribe : none, snapshot, serverSnapshot)
-  return <>{children}{username && team.has(username.toLowerCase()) ? <TeamGem className="ms-[0.3em] align-[-0.08em]" /> : null}</>
+  return <>{children}{username && team.has(username.toLowerCase()) ? <TeamGem label={t('mobile.badge.teamMember')} className="ms-[0.3em] align-[-0.08em]" /> : null}</>
 }
 
 /** Use around an identity, beside its actions, so a name never nests a link inside a button. */
-export function ProfileLink({ username, children, className, onProfile }: { username: string | null | undefined; children: ReactNode; className?: string; onProfile?: () => void }) {
+export function ProfileLink({ username, children, className, label, onProfile }: { username: string | null | undefined; children: ReactNode; className?: string; /** What it is called, when it shows a picture only. */ label?: string; onProfile?: () => void }) {
   if (!username) return <span className={className}>{children}</span>
   const url = `${API}/user/${encodeURIComponent(username)}`
-  return <a href={url} className={cn('focus-visible:outline-2 focus-visible:outline-primary', className)} onClick={event => { event.preventDefault(); if (onProfile) onProfile(); else void openExternal(url) }}>{children}</a>
+  return <a href={url} className={cn('focus-visible:outline-2 focus-visible:outline-primary', className)} title={label} aria-label={label} onClick={event => { event.preventDefault(); if (onProfile) onProfile(); else void openExternal(url) }}>{children}</a>
 }
 
 /**

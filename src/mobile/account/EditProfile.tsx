@@ -431,7 +431,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         </div>
         <div className="flex items-center gap-2">
           <div className="w-28">
-            <TextField value={draft.accent} onChange={(v) => set('accent', v)} max={7} placeholder="#00f0ff" disabled={!ent.accent} label={t('mobile.edit.accentColourHex')} />
+            <TextField value={draft.accent} onChange={(v) => set('accent', v)} max={7} placeholder="#f5f5f5" disabled={!ent.accent} label={t('mobile.edit.accentColourHex')} />
           </div>
           {draft.accent ? (
             <Button size="sm" variant="ghost" disabled={!ent.accent} onClick={() => set('accent', '')}>
@@ -527,7 +527,7 @@ function ProfileForm({ me, token }: { me: Me; token: string }) {
         />
       </Panel>
 
-      <LinkOut label={t('mobile.edit.viewMyProfile')} url={`${API}/user/${me.username}`} />
+      <LinkOut label={t('mobile.edit.viewMyProfile')} url={`${API}/user/${encodeURIComponent(me.username)}`} />
 
       <SaveBar dirty={dirty} busy={busy} onSave={() => void save()} onReset={reset} status={say} />
 

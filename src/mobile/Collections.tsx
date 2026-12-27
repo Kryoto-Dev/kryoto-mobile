@@ -86,7 +86,7 @@ function Row({ collection, onOpen, moves }: { collection: Collection; onOpen: ()
   return (
     <div className="kryo-radius flex items-center gap-3 border border-border bg-card pe-3">
       <button type="button" onClick={onOpen} className="flex min-w-0 grow items-center gap-3 p-2 text-start">
-        <Poster src={cover?.cover ?? null} title={collection.name} nsfw={cover?.nsfw} className="w-12 shrink-0" small />
+        {cover ? <Poster src={cover.cover} title={collection.name} nsfw={cover.nsfw} ratio="aspect-video" className="w-20 shrink-0" small /> : <span aria-hidden className="m-trace-cells kryo-radius aspect-video w-20 shrink-0 border border-border" />}
         <span className="grid min-w-0 grow">
           <span className="truncate text-sm font-bold text-foreground">{collection.name}</span>
           <span className="text-[11px] text-muted-foreground">
@@ -450,7 +450,7 @@ export function CollectionPage({ id }: { id: string }) {
                 {collection.games.map((g, i) => (
                   <li key={g.slug} className="kryo-radius flex items-center gap-2 border border-border bg-card p-2">
                     <button type="button" onClick={() => push({ kind: 'game', slug: g.slug })} className="flex min-w-0 grow items-center gap-3 text-start">
-                      <Poster src={g.cover} title={g.title} nsfw={g.nsfw} className="w-12 shrink-0" small />
+                      <Poster src={g.cover} title={g.title} nsfw={g.nsfw} ratio="aspect-video" className="w-20 shrink-0" small />
                       <span className="grid min-w-0">
                         <span className="truncate text-sm text-foreground">{g.title}</span>
                         {g.sizeBytes ? <span className="text-[11px] tabular-nums text-muted-foreground"><bdi>{size(g.sizeBytes)}</bdi></span> : null}

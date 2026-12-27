@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, Copy, Library as LibraryIcon, MessageSquare, Store as StoreIcon, User, X } from '@/ui/pixel-icons'
 import { SplashScene } from '@/boot/SplashScene'
+import { useDesign } from '@/lib/design'
+import { WelcomeWall } from '@/mobile/WelcomeWall'
 import { KryoMark } from '@/ui/ascii/KryoMark'
 import { ACTION_FAILED_EVENT, AsciiBar, Button, Caption, IconButton } from '@/ui'
 import { dialogCount, floatCount, watchDialogs } from '@/ui/dialog-focus'
@@ -594,7 +596,7 @@ export function App() {
                     {t.icon(tab === t.id)}
                     <span className="m-tab__name min-w-0 whitespace-nowrap leading-tight">{i18n.t(t.label)}</span>
                     {/* Over the corner, so a count never pushes the name onto two lines. */}
-                    {badges[t.id] ? <CountBadge count={badges[t.id]!} label={BADGE_LABEL[t.id] ? i18n.t(BADGE_LABEL[t.id]!, { count: badges[t.id]! }) : undefined} className="absolute right-0.5 top-0.5" /> : null}
+                    {badges[t.id] ? <CountBadge count={badges[t.id]!} label={BADGE_LABEL[t.id] ? i18n.t(BADGE_LABEL[t.id]!, { count: badges[t.id]! }) : undefined} className="absolute -top-1 right-1 ring-2 ring-background" /> : null}
                   </button>
                 ))}
               </div>
@@ -659,9 +661,10 @@ function Intro({
   onGuest: () => void
 }) {
   const t = useT()
+  const design = useDesign()
   const [lit, setLit] = useState(false)
   return (
-    <div className="absolute inset-0 overflow-hidden bg-background text-foreground dark:bg-black">
+    <div className="absolute inset-0 overflow-hidden bg-background text-foreground">
       <SplashScene
         settled={played}
         className="h-full w-full text-foreground"
@@ -670,9 +673,9 @@ function Intro({
           onRevealed()
         }}
       />
+      {lit && welcome && design === 'shelf' ? <WelcomeWall /> : null}
       {lit && welcome ? (
         <div className="kryo-in absolute inset-x-0 bottom-[calc(var(--sab)+3.25rem)] grid justify-items-center gap-3 px-8">
-          <Caption className="pb-2 text-center tracking-[0.3em]">{t('mobile.app.yourPcsGamesInYour')}</Caption>
           <div className="grid w-full max-w-xs gap-3">
             <Button variant="primary" size="lg" onClick={onSignIn}>
               {t('chat.web.signIn')}

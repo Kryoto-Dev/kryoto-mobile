@@ -7,7 +7,7 @@ import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { cn } from '@/lib/utils'
 import { API } from '@/mobile/auth'
 import { putUpload, request } from '@/mobile/net'
-import { Block, Note, useBackCloses } from '@/mobile/parts'
+import { Block, Busy, Note, useBackCloses } from '@/mobile/parts'
 import { PictureThumb, PictureViewer } from '@/ui/PictureViewer'
 import { useT, T, useI18n } from '@/i18n'
 import { Fault, wordsOf } from '@/mobile/said'
@@ -387,7 +387,7 @@ function Yours({ token }: { token: string }) {
       .catch(() => setFailed(true))
   }, [token])
   if (failed) return <Note className="text-destructive">{t('shell.previewReport.couldNotLoad')}</Note>
-  if (!reports) return <Note>{t('chat.setup.loading')}</Note>
+  if (!reports) return <Busy label={t('chat.setup.loading')} />
   if (!reports.length) return <Note>{t('shell.previewReport.nothingSent')}</Note>
   return (
     <ul className="grid gap-3">

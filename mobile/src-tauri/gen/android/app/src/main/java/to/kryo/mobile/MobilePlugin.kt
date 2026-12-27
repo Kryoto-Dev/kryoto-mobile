@@ -50,6 +50,11 @@ class SiteArgs {
 }
 
 @InvokeArg
+class UpdateFileArgs {
+    var path: String = ""
+}
+
+@InvokeArg
 class SaveArgs {
     var name: String = "file"
     var mime: String = ""
@@ -253,6 +258,18 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun installUpdate(invoke: Invoke) {
+        install(invoke) { MobileUpdater.prepareInstall(activity) }
+    }
+
+    /** An update the app fetched from the Kryoto Nodes. Asked for by Rust (update_nodes.rs), never by the page. */
+    @Command
+    fun installUpdateFile(invoke: Invoke) {
+        val path = invoke.parseArgs(UpdateFileArgs::class.java).path
+        install(invoke) { MobileUpdater.prepareInstallFile(activity, path) }
+    }
+
+    /** Android's "install unknown apps" for Kryoto first, then the checked APK's install screen. */
+    private fun install(invoke: Invoke, prepare: () -> Intent) {
         if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) {
             activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))
             invoke.reject("Allow updates from Kryoto, then tap Install update again.")
@@ -260,7 +277,7 @@ class MobilePlugin(private val activity: Activity) : Plugin(activity) {
         }
         executor.execute {
             try {
-                val intent = MobileUpdater.prepareInstall(activity)
+                val intent = prepare()
                 activity.runOnUiThread { activity.startActivity(intent); invoke.resolve() }
             } catch (e: Exception) { invoke.reject(e.message ?: "The update could not be installed.") }
         }

@@ -1,34 +1,34 @@
 import { useEffect, useState } from 'react'
 import { Check as CheckIcon, Download, ExternalLink, Settings } from '@/ui/pixel-icons'
-import { Button, IconButton } from '@/ui'
+import { Button, Caption, IconButton } from '@/ui'
 import { isTauri } from '@/lib/bridge'
 import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { API, openExternal } from '@/mobile/auth'
 import { useApp } from '@/mobile/context'
 import { Busy, Note, Notice, PageHeader } from '@/mobile/parts'
 import { request } from '@/mobile/net'
-import { mobileAction } from '@/mobile/platform'
+import { checkAppUpdate, installAppUpdate, type AppUpdate } from '@/mobile/platform'
 import { store } from '@/mobile/storage'
 import { useT } from '@/i18n'
 
 type Item = { id: string; title: string; body: string; url: string | null; readAt: string | null }
-type Update = { available: boolean; version: string }
 
 export function UpdatePrompt() {
   const t = useT()
-  const [update, setUpdate] = useState<Update | null>(null)
+  const [update, setUpdate] = useState<AppUpdate | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { fail } = useApp()
   useEffect(() => {
     // Kryoto Mobile Preview asks for newer Preview builds (MobileUpdater.kt reads the `preview` pre-release), and soon.
+    // When GitHub does not answer, the Kryoto Nodes may stand in (platform.ts checkAppUpdate).
     if (!isTauri()) return
     let checked = 0
     let current = true
     const check = () => {
       if (document.visibilityState !== 'visible' || Date.now() - checked < (IS_PREVIEW_BUILD ? 15 * 60 * 1000 : 6 * 60 * 60 * 1000)) return
       checked = Date.now()
-      void mobileAction<Update>('checkUpdate').then((u) => {
+      void checkAppUpdate().then((u) => {
         // Later holds a day, and only for that build: a newer Preview build asks at once.
         if (current && u.available && Date.now() - store.updateLater(u.version) > 24 * 60 * 60 * 1000) setUpdate(u)
       }).catch(() => {})
@@ -41,13 +41,14 @@ export function UpdatePrompt() {
   return <aside role="status" className="kryo-radius fixed inset-x-4 bottom-[calc(var(--sab)+6rem)] z-50 grid gap-2 border border-primary bg-card p-4 shadow-xl">
     <p className="text-xs font-bold">{t('mobile.inbox.kryotoMobileVersionIsReady', { version: update.version })}</p>
     <Note>{t('mobile.inbox.downloadAndInstallItHere')}</Note>
+    {update.from === 'nodes' ? <Caption>{t('mobile.settings.fromNodes')}</Caption> : null}
     {/* Here and not in a toast, which would lie over the button to try again. */}
     {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
     <div className="flex gap-2">
       <Button variant="primary" disabled={busy} onClick={() => {
         setBusy(true)
         setError(null)
-        void mobileAction('installUpdate').catch((e: unknown) => setError(fail(e))).finally(() => setBusy(false))
+        void installAppUpdate(update).catch((e: unknown) => setError(fail(e))).finally(() => setBusy(false))
       }}><Download className="size-3" />{busy ? t('mobile.inbox.preparingUpdate') : t('mobile.inbox.installUpdate')}</Button>
       <Button disabled={busy} onClick={() => { store.setUpdateLater(update.version); setUpdate(null) }}>{t('boot.runtimes.later')}</Button>
     </div>

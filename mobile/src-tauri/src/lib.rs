@@ -1,5 +1,6 @@
 //! Kryoto Mobile's native side: `net_request`, `net_upload` (a file to the
-//! storage address kryo.to hands out) and the opener.
+//! storage address kryo.to hands out), `nodes_update` (the app's update from
+//! the Kryoto Nodes when GitHub does not answer) and the opener.
 //!
 //! Why the web layer does not just `fetch`: kryo.to's account routes
 //! (`/api/account/*`, `/api/desktop/*`, `/api/auth/*`) allow cross-origin calls
@@ -10,7 +11,11 @@
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use url::{Host, Url};
+// The same file as kryoto-minecraft-launcher's; Mobile uses only its update half.
+#[allow(dead_code)]
+mod nodes;
 mod platform;
+mod update_nodes;
 
 #[derive(Deserialize)]
 pub struct NetRequest {
@@ -196,7 +201,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             net_request,
             net_upload,
-            platform::mobile_action
+            platform::mobile_action,
+            update_nodes::nodes_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kryoto Mobile");

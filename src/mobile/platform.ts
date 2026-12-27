@@ -2,6 +2,7 @@ import { useEffect, useState, type RefObject } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import type { Translator } from '@/i18n/core'
 import { isTauri } from '@/lib/bridge'
+import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { store, type Links } from '@/mobile/storage'
 import type { PhoneSnapshot } from '@/mobile/types'
 import { API } from '@/mobile/auth'
@@ -30,6 +31,35 @@ export function saveNotificationPrefs(prefs: MobilePrefs) {
 }
 export const mobileAction = <T = void>(action: string, payload: Record<string, unknown> = {}): Promise<T> =>
   invoke<T>('mobile_action', { action, payload })
+
+/** A newer Kryoto Mobile, and where it comes from: GitHub, or the Kryoto Nodes when GitHub did not answer. */
+export type AppUpdate = { available: boolean; version: string; from: 'github' | 'nodes' }
+
+/** The Kryoto Nodes stand in for GitHub (update_nodes.rs): not in Kryoto Mobile Preview, and only with the setting on. */
+const nodesOn = () => !IS_PREVIEW_BUILD && store.nodes()
+
+/**
+ * GitHub's release first (MobileUpdater.kt). When it does not answer and the
+ * Kryoto Nodes setting is on, the nodes' signed catalog; if they have nothing
+ * either, GitHub's error stands. After a GitHub answer the nodes are asked
+ * quietly too, which keeps their directory on the phone for a day kryo.to is down.
+ */
+export async function checkAppUpdate(): Promise<AppUpdate> {
+  try {
+    const u = await mobileAction<{ available: boolean; version: string }>('checkUpdate')
+    if (nodesOn()) void invoke('nodes_update', { install: false }).catch(() => {})
+    return { available: u.available, version: u.version, from: 'github' }
+  } catch (e) {
+    if (!nodesOn()) throw e
+    const n = await invoke<{ available: boolean; version: string }>('nodes_update', { install: false }).catch(() => null)
+    if (!n) throw e
+    return { available: n.available, version: n.version, from: 'nodes' }
+  }
+}
+
+/** Download the update from where it was found and open Android's install screen; the APK's signing key is checked either way. */
+export const installAppUpdate = (u: AppUpdate): Promise<unknown> =>
+  u.from === 'nodes' ? invoke('nodes_update', { install: true }) : mobileAction('installUpdate')
 
 export type MobileStatus = { notifications: boolean; localNetwork: boolean; target?: string }
 export async function mobileStatus(): Promise<MobileStatus> {

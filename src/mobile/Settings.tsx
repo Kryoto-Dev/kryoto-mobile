@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Bell, BellRing, Download, Heart, LifeBuoy, MessageCircle, Palette, PenLine, QrCode, Settings as SettingsIcon, Shield, User } from '@/ui/pixel-icons'
 import { Button, Caption, Check, Section } from '@/ui'
 import { isTauri } from '@/lib/bridge'
+import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
 import { anchorId } from '@/lib/setting-anchor'
 import { API, openExternal, parseSignInCode, socialOn } from '@/mobile/auth'
 import { AdultArtSetting } from '@/mobile/adult'
@@ -9,7 +10,9 @@ import { LookOptions } from '@/mobile/design'
 import { SameGameSetting } from '@/mobile/players'
 import { useApp, type SettingsSection } from '@/mobile/context'
 import { Block, Busy, LinkRow, Note, Notice, PageHeader } from '@/mobile/parts'
-import { MOBILE_NOTIFICATIONS, mobileAction, mobileStatus, notificationPrefs, saveNotificationPrefs, type MobileStatus } from '@/mobile/platform'
+import { MOBILE_NOTIFICATIONS, checkAppUpdate, installAppUpdate, mobileAction, mobileStatus, notificationPrefs, saveNotificationPrefs, type MobileStatus } from '@/mobile/platform'
+import { store } from '@/mobile/storage'
+import { ToggleRow } from '@/mobile/account/forms'
 import { RemoteConsentCard } from '@/mobile/remote'
 import { ScanCancelled, scanQr } from '@/mobile/scan'
 import { AccountTab } from '@/mobile/account/settings/Account'
@@ -177,11 +180,17 @@ function SettingsHome() {
   )
 }
 
-/** The phone's update check (Kryoto Mobile Preview: newer Preview builds, from the `preview` pre-release). */
+/**
+ * The phone's update check (Kryoto Mobile Preview: newer Preview builds, from
+ * the `preview` pre-release). When GitHub does not answer, the Kryoto Nodes
+ * stand in (platform.ts `checkAppUpdate`), with a quiet line saying so.
+ */
 function AppUpdates() {
   const t = useT()
   const { toast, fail } = useApp()
   const [updating, setUpdating] = useState<string | null>(null)
+  const [fromNodes, setFromNodes] = useState(false)
+  const [nodes, setNodes] = useState(store.nodes)
   if (!isTauri()) return <Note>{t('mobile.settings.installedVersionDot', { version: __APP_VERSION__ })}</Note>
   return (
     <Block>
@@ -194,14 +203,16 @@ function AppUpdates() {
         disabled={!!updating}
         onClick={() => {
           setUpdating(t('chat.security.checking'))
-          void mobileAction<{ available: boolean; version: string }>('checkUpdate')
+          setFromNodes(false)
+          void checkAppUpdate()
             .then(async (u) => {
+              setFromNodes(u.from === 'nodes')
               if (!u.available) {
                 toast(t('update.newest'))
                 return
               }
               setUpdating(t('mobile.settings.downloadingVersion', { version: u.version }))
-              await mobileAction('installUpdate')
+              await installAppUpdate(u)
             })
             .catch((e: unknown) => toast(fail(e)))
             .finally(() => setUpdating(null))
@@ -210,6 +221,18 @@ function AppUpdates() {
         <Download className="size-3" />
         {updating ?? t('update.check')}
       </Button>
+      {fromNodes ? <Caption>{t('mobile.settings.fromNodes')}</Caption> : null}
+      {IS_PREVIEW_BUILD ? null : (
+        <ToggleRow
+          label={t('settings.nodes.use')}
+          hint={t('mobile.settings.nodesHint')}
+          checked={nodes}
+          onChange={(on) => {
+            store.setNodes(on)
+            setNodes(on)
+          }}
+        />
+      )}
     </Block>
   )
 }

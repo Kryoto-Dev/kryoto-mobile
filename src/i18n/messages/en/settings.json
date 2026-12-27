@@ -270,6 +270,7 @@
   "settings.look.theNewKryotoLookDefault": "The new Kryoto look. Default.",
   "settings.look.wishlist": "Wishlist",
   "settings.look.yourNextGame": "Your next game",
+  "settings.nodes.use": "Download from Kryoto Nodes",
   "settings.notesSync.hint": "Notes from the overlay and game pages show on every PC you sign in on, only to you. Off, each new note asks first. Notes already on your account stay there.",
   "settings.notesSync.on": "Keep every note on your account",
   "settings.overlayNotices.hint": "Experimental. While a game you started from Kryoto is in front, Kryoto shows its notifications in the game's corner instead of Windows, without taking the focus from the game. Elsewhere, Windows shows them as before. Not over games in exclusive full screen.",

@@ -11,7 +11,8 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.security.MessageDigest
 
-/** APK updates always come from our public release, and must carry the same
+/** APK updates come from our public release (or, when GitHub does not answer,
+ * from the Kryoto Nodes: [prepareInstallFile]), and must carry the same
  * Android signing certificate as the installed app. Android confirms install. */
 object MobileUpdater {
     private const val RELEASE = "https://api.github.com/repos/Kryoto-Dev/kryoto-mobile/releases/latest"
@@ -106,24 +107,58 @@ object MobileUpdater {
             require(size == update.getLong("size")) { "Update download was incomplete. Try again." }
             val expected = update.optString("digest")
             if (expected.startsWith("sha256:")) require(digest.digest().joinToString("") { "%02x".format(it) } == expected.removePrefix("sha256:")) { "Update verification failed." }
-            @Suppress("DEPRECATION")
-            val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
-            @Suppress("DEPRECATION")
-            val candidate = c.packageManager.getPackageArchiveInfo(partial.absolutePath, flags) ?: error("Invalid update file.")
-            @Suppress("DEPRECATION")
-            val current = c.packageManager.getPackageInfo(c.packageName, flags)
-            require(candidate.packageName == c.packageName && newer(candidate.versionName ?: "", current.versionName ?: "")) { "This is not a newer Kryoto Mobile update." }
-            @Suppress("DEPRECATION")
-            fun signatures(info: android.content.pm.PackageInfo): Set<String> {
-                val certs = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
-                return certs?.map { it.toCharsString() }?.toSet() ?: emptySet()
-            }
-            val signers = signatures(current)
-            require(signers.isNotEmpty() && signatures(candidate) == signers) { "This app uses a different signing key. Install the stable release from kryo.to/mobile first; future updates will install here." }
+            verify(c, partial)
             if (apk.exists()) require(apk.delete())
             require(partial.renameTo(apk))
-            val uri = FileProvider.getUriForFile(c, "${c.packageName}.fileprovider", apk)
-            return Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            return installIntent(c, apk)
         } finally { partial.delete() }
+    }
+
+    /**
+     * An APK the app fetched from the Kryoto Nodes (update_nodes.rs, which
+     * already checked its SHA-256 and size): only a file directly in the cache
+     * folder, then the same checks as a GitHub update. One that fails is deleted.
+     * Kryoto Mobile Preview never takes one: the catalog has no Preview channel.
+     */
+    fun prepareInstallFile(c: Context, path: String): Intent {
+        require(!isPreview(c)) { "Kryoto Preview updates from its own release only." }
+        val cache = c.cacheDir.canonicalFile
+        val file = File(path).canonicalFile
+        require(file.parentFile == cache && file.name.endsWith(".apk") && file.isFile) { "Untrusted update file." }
+        try {
+            verify(c, file)
+        } catch (e: Exception) {
+            file.delete()
+            throw e
+        }
+        return installIntent(c, file)
+    }
+
+    /**
+     * The one check every update file passes before Android is asked to
+     * install it: a Kryoto Mobile APK (this package), newer than the installed
+     * version, signed with the installed app's signing key.
+     */
+    private fun verify(c: Context, file: File) {
+        @Suppress("DEPRECATION")
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        @Suppress("DEPRECATION")
+        val candidate = c.packageManager.getPackageArchiveInfo(file.absolutePath, flags) ?: error("Invalid update file.")
+        @Suppress("DEPRECATION")
+        val current = c.packageManager.getPackageInfo(c.packageName, flags)
+        require(candidate.packageName == c.packageName && newer(candidate.versionName ?: "", current.versionName ?: "")) { "This is not a newer Kryoto Mobile update." }
+        @Suppress("DEPRECATION")
+        fun signatures(info: android.content.pm.PackageInfo): Set<String> {
+            val certs = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+            return certs?.map { it.toCharsString() }?.toSet() ?: emptySet()
+        }
+        val signers = signatures(current)
+        require(signers.isNotEmpty() && signatures(candidate) == signers) { "This app uses a different signing key. Install the stable release from kryo.to/mobile first; future updates will install here." }
+    }
+
+    /** Android's install screen for a checked APK in the cache folder (FileProvider's `cache-path`). */
+    private fun installIntent(c: Context, apk: File): Intent {
+        val uri = FileProvider.getUriForFile(c, "${c.packageName}.fileprovider", apk)
+        return Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }

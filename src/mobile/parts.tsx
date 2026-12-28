@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { useDesign } from '@/lib/design'
 import { artTint, learnTint } from '@/lib/art'
 import { Picture, TitleCard } from '@/ui/Picture'
+import { NewDot } from '@/ui/NewDot'
 import { useShowAdult } from '@/mobile/adult'
 import { adultBlur } from '@/mobile/blur'
 import { useT } from '@/i18n'
@@ -202,7 +203,8 @@ export function Chip({ active, onClick, icon, children }: { active?: boolean; on
  * (`external`: the external-link mark, so leaving the app is never a surprise).
  * `badge` counts what waits there.
  */
-export function LinkRow({ label, hint, onClick, external, badge, icon }: { label: ReactNode; hint?: ReactNode; onClick: () => void; external?: boolean; badge?: number; icon?: ReactNode }) {
+/** `isNew`: Desktop's new-setting dot, on a row with a setting the player has not opened yet. */
+export function LinkRow({ label, hint, onClick, external, badge, icon, isNew }: { label: ReactNode; hint?: ReactNode; onClick: () => void; external?: boolean; badge?: number; icon?: ReactNode; isNew?: boolean }) {
   const t = useT()
   return (
     <button type="button" onClick={onClick} className="m-row kryo-radius flex w-full items-center justify-between gap-3 border border-border bg-card px-4 py-3 text-start text-xs text-foreground">
@@ -214,6 +216,7 @@ export function LinkRow({ label, hint, onClick, external, badge, icon }: { label
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
+        {isNew ? <NewDot /> : null}
         {badge ? <CountBadge count={badge} label={t('mobile.parts.badgeNew', { badge })} /> : null}
         {external ? <ExternalLink aria-label={t('mobile.game.opensKryoTo')} className="size-4 text-muted-foreground" /> : <ChevronRight aria-hidden className="size-4 text-muted-foreground rtl:-scale-x-100" />}
       </span>

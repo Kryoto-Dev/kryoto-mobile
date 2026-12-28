@@ -3,6 +3,7 @@ import { Check, Copy, Library as LibraryIcon, MessageSquare, Store as StoreIcon,
 import { SplashScene } from '@/boot/SplashScene'
 import { useDesign } from '@/lib/design'
 import { WelcomeWall } from '@/mobile/WelcomeWall'
+import { ConnectFirstStart } from '@/mobile/connect'
 import { KryoMark } from '@/ui/ascii/KryoMark'
 import { ACTION_FAILED_EVENT, AsciiBar, Button, Caption, IconButton } from '@/ui'
 import { dialogCount, floatCount, watchDialogs } from '@/ui/dialog-focus'
@@ -663,6 +664,9 @@ function Intro({
   const t = useT()
   const design = useDesign()
   const [lit, setLit] = useState(false)
+  // The first start asks How Kryoto connects once, before Sign in (connect.tsx);
+  // an install from before it was given its choice already (storage.ts).
+  const [connectChosen, setConnectChosen] = useState(store.connectChosen)
   return (
     <div className="absolute inset-0 overflow-hidden bg-background text-foreground">
       <SplashScene
@@ -674,7 +678,11 @@ function Intro({
         }}
       />
       {lit && welcome && design === 'shelf' ? <WelcomeWall /> : null}
-      {lit && welcome ? (
+      {lit && welcome && !connectChosen ? (
+        <div className="kryo-in absolute inset-x-0 bottom-[calc(var(--sab)+3.25rem)] grid justify-items-center px-4">
+          <ConnectFirstStart onDone={() => setConnectChosen(true)} />
+        </div>
+      ) : lit && welcome ? (
         <div className="kryo-in absolute inset-x-0 bottom-[calc(var(--sab)+3.25rem)] grid justify-items-center gap-3 px-8">
           <div className="grid w-full max-w-xs gap-3">
             <Button variant="primary" size="lg" onClick={onSignIn}>

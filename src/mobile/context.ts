@@ -16,7 +16,7 @@ export type ToastOptions = {
  * notifications, chat and calls, and the kryo.to account's own pages
  * (src/mobile/account/settings).
  */
-export type SettingsSection = 'phone' | 'chat' | 'account' | 'appearance' | 'notifications' | 'security' | 'donations'
+export type SettingsSection = 'phone' | 'connect' | 'chat' | 'account' | 'appearance' | 'notifications' | 'security' | 'donations'
 
 /** Where a push goes: a catalog game, a game on the PC, the pairing screen, approving another device's sign-in, Settings, or an account screen. */
 export type Page =

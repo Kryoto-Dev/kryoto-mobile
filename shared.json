@@ -103,7 +103,8 @@
     "ui/logo/LogoMotion.tsx",
     "ui/logo/engine.mjs",
     "ui/logo/scenes.d.mts",
-    "ui/logo/scenes.mjs"
+    "ui/logo/scenes.mjs",
+    "ui/NewDot.tsx"
   ],
   "hashes": {
     "env.d.ts": "32949946d8f0d36d3ebf563ceb53ac873326dbb5cea961da871a0802cceeced2",
@@ -206,6 +207,7 @@
     "ui/logo/LogoMotion.tsx": "50a88113d089d7ed666df967414eac31ebd33a6e5f0a1ba16fcf9f8652d1f7a3",
     "ui/logo/engine.mjs": "53e2018fa5f0b5dfc5cbce6d5560a5df844c756b0cb24c47f763a909558c9ec8",
     "ui/logo/scenes.d.mts": "ffcece5ee3a97be7272ad9ee734d743ce8bd4d6c8957b173ad746262f23db11c",
-    "ui/logo/scenes.mjs": "ddbf120ffa592ca557c6249247e4442f0c826a0417d82528d29d90eb6af57f03"
+    "ui/logo/scenes.mjs": "ddbf120ffa592ca557c6249247e4442f0c826a0417d82528d29d90eb6af57f03",
+    "ui/NewDot.tsx": "4388f215537089d7d3a7a175fd301133990559ac05eae66bdf250afbc7301fca"
   }
 }

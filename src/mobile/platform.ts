@@ -35,23 +35,25 @@ export const mobileAction = <T = void>(action: string, payload: Record<string, u
 /** A newer Kryoto Mobile, and where it comes from: GitHub, or the Kryoto Nodes when GitHub did not answer. */
 export type AppUpdate = { available: boolean; version: string; from: 'github' | 'nodes' }
 
-/** The Kryoto Nodes stand in for GitHub (update_nodes.rs): not in Kryoto Mobile Preview, and only with the setting on. */
-const nodesOn = () => !IS_PREVIEW_BUILD && store.nodes()
+/** The Kryoto Nodes stand in for GitHub (update_nodes.rs): not in Kryoto Mobile Preview, and never under Only Kryoto's servers (Settings > How Kryoto connects). */
+const nodesOn = () => !IS_PREVIEW_BUILD && store.connect() === 'auto'
+/** What update_nodes.rs is told, so the native side refuses on its own too. */
+const nodesUpdate = (install: boolean) => invoke<{ available: boolean; version: string }>('nodes_update', { install, connect: store.connect() })
 
 /**
- * GitHub's release first (MobileUpdater.kt). When it does not answer and the
- * Kryoto Nodes setting is on, the nodes' signed catalog; if they have nothing
+ * GitHub's release first (MobileUpdater.kt). When it does not answer and
+ * Automatic is chosen, the nodes' signed catalog; if they have nothing
  * either, GitHub's error stands. After a GitHub answer the nodes are asked
  * quietly too, which keeps their directory on the phone for a day kryo.to is down.
  */
 export async function checkAppUpdate(): Promise<AppUpdate> {
   try {
     const u = await mobileAction<{ available: boolean; version: string }>('checkUpdate')
-    if (nodesOn()) void invoke('nodes_update', { install: false }).catch(() => {})
+    if (nodesOn()) void nodesUpdate(false).catch(() => {})
     return { available: u.available, version: u.version, from: 'github' }
   } catch (e) {
     if (!nodesOn()) throw e
-    const n = await invoke<{ available: boolean; version: string }>('nodes_update', { install: false }).catch(() => null)
+    const n = await nodesUpdate(false).catch(() => null)
     if (!n) throw e
     return { available: n.available, version: n.version, from: 'nodes' }
   }
@@ -59,7 +61,7 @@ export async function checkAppUpdate(): Promise<AppUpdate> {
 
 /** Download the update from where it was found and open Android's install screen; the APK's signing key is checked either way. */
 export const installAppUpdate = (u: AppUpdate): Promise<unknown> =>
-  u.from === 'nodes' ? invoke('nodes_update', { install: true }) : mobileAction('installUpdate')
+  u.from === 'nodes' ? nodesUpdate(true) : mobileAction('installUpdate')
 
 export type MobileStatus = { notifications: boolean; localNetwork: boolean; target?: string }
 export async function mobileStatus(): Promise<MobileStatus> {

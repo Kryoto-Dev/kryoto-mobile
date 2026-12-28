@@ -12,6 +12,7 @@ import { API, openExternal, profile as loadProfile, siteUrl, type AccountProfile
 import { savedLibrary, type SavedCounts, type SavedEntry } from '@/mobile/catalog'
 import { useHideAdult, withoutAdult } from '@/mobile/adult'
 import { useApp } from '@/mobile/context'
+import { useConnectNew } from '@/mobile/connect'
 import { Block, LinkRow, Note, Pic, Poster, Strip, TopInset } from '@/mobile/parts'
 import { Badges } from '@/mobile/badges'
 import { EmojiGlyph } from '@/rich/EmojiGlyph'
@@ -41,6 +42,8 @@ const updatedMs = (e: SavedEntry) => Date.parse(e.updatedAt ?? '') || 0
 /** Profile: who you are, your lists and play time, then Notifications, Settings and Sign out. */
 export function Profile() {
   const { token, me, signedIn, signIn, signOut, links, link, push, toast, fail, unread } = useApp()
+  // How Kryoto connects is new to a player who had the app before it: Settings wears the dot until it is opened.
+  const connectNew = useConnectNew()
   const { snapshot } = link
   const shelf = useDesign() === 'shelf'
   const { t, language } = useI18n()
@@ -291,7 +294,7 @@ export function Profile() {
           {signedIn ? <LinkRow icon={<Bell />} label={t('shell.menu.notifications')} badge={unread} onClick={() => push({ kind: 'notifications' })} /> : null}
           {signedIn ? <LinkRow icon={<Inbox />} label={t('mobile.notify.group.requests')} hint={t('mobile.profile.askForAGameAnd')} onClick={() => push({ kind: 'requests' })} /> : null}
           <LinkRow icon={<Pin />} label={t('shell.sites.title')} hint={t('shell.sites.intro')} onClick={() => push({ kind: 'sites' })} />
-          <LinkRow icon={<SettingsIcon />} label={t('shell.menu.settings')} hint={t('mobile.profile.thisPhoneYourPcAnd')} onClick={() => push({ kind: 'settings' })} />
+          <LinkRow icon={<SettingsIcon />} label={t('shell.menu.settings')} hint={t('mobile.profile.thisPhoneYourPcAnd')} isNew={connectNew} onClick={() => push({ kind: 'settings' })} />
         </div>
 
         {cells.some(([, value]) => value > 0) ? (

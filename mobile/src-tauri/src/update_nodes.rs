@@ -97,9 +97,14 @@ fn already_fetched(path: &Path, release: &nodes::AppRelease) -> bool {
 
 /// Check the Kryoto Nodes for a newer Kryoto Mobile (`install` false), or
 /// fetch it and hand it to Android's installer (`install` true). Called by the
-/// web layer only when GitHub did not answer and the Kryoto Nodes setting is on.
+/// web layer when GitHub did not answer, with Settings > How Kryoto connects as
+/// `connect`: "kryoto" (Only Kryoto's servers) asks no node at all.
 #[tauri::command]
-pub async fn nodes_update(app: tauri::AppHandle, install: bool) -> Result<NodesUpdate, String> {
+pub async fn nodes_update(app: tauri::AppHandle, install: bool, connect: Option<String>) -> Result<NodesUpdate, String> {
+    let connect = nodes::Connect::from_setting(connect.as_deref().unwrap_or_default());
+    if !connect.uses_nodes() {
+        return Err(nodes::KRYOTO_ONLY.into());
+    }
     if !cfg!(target_os = "android") {
         return Err("This feature is available in the Android app.".into());
     }
@@ -115,7 +120,7 @@ pub async fn nodes_update(app: tauri::AppHandle, install: bool) -> Result<NodesU
     let paths = app.path();
     let kept: PathBuf = paths.app_data_dir().map_err(|e| e.to_string())?.join(KEPT);
     let user_agent = format!("Kryoto-Mobile/{running}");
-    let sources = nodes::Sources { site: site(), worker: String::new(), kept, built_in: BUILT_IN, user_agent: user_agent.clone() };
+    let sources = nodes::Sources { connect, site: site(), worker: String::new(), kept, built_in: BUILT_IN, user_agent: user_agent.clone() };
     let Some(found) = nodes::find_update(&sources, APP, &platforms, &running).await? else { return Ok(none) };
     let update = NodesUpdate { available: true, version: found.release.version.clone(), notes: found.release.notes.clone() };
     if !install {

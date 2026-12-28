@@ -19,7 +19,12 @@ const KEYS = {
   notifications: 'kryoto.mobile.notifications',
   chatHere: 'kryo.chat.here',
   nodes: 'kryoto.mobile.nodes',
+  connect: 'kryoto.mobile.connect',
+  connectNew: 'kryoto.mobile.connect.new',
 } as const
+
+/** Settings > How Kryoto connects (kryoto-node docs/CONNECTING.md): Automatic, or only Kryoto's servers. */
+export type Connect = 'auto' | 'kryoto'
 
 function read(key: string): string | null {
   try {
@@ -102,7 +107,53 @@ export const store = {
   updateLater: (version: string): number => Number(read(`kryoto.mobile.update.${version}`) ?? 0),
   setUpdateLater: (version: string) => write(`kryoto.mobile.update.${version}`, String(Date.now())),
 
-  /** App updates may come from the Kryoto Nodes when GitHub does not answer. On unless switched off. */
-  nodes: (): boolean => read(KEYS.nodes) !== '0',
-  setNodes: (on: boolean) => write(KEYS.nodes, on ? null : '0'),
+  /**
+   * How Kryoto connects. Before it, the phone had a "Download from Kryoto
+   * Nodes" switch (`kryoto.mobile.nodes`, '0' when off): off reads as Only
+   * Kryoto's servers until a choice is saved, which replaces it.
+   */
+  connect: (): Connect => {
+    const v = read(KEYS.connect)
+    if (v === 'kryoto' || v === 'auto') return v
+    return read(KEYS.nodes) === '0' ? 'kryoto' : 'auto'
+  },
+  /** Whether the choice was made (on the first start, or kept for an install from before it). */
+  connectChosen: (): boolean => {
+    const v = read(KEYS.connect)
+    return v === 'kryoto' || v === 'auto'
+  },
+  setConnect: (c: Connect) => {
+    write(KEYS.connect, c)
+    write(KEYS.nodes, null)
+    window.dispatchEvent(new Event('mobile-preferences'))
+  },
+  /** The setting is new to a player who had the app before it: Settings marks it until it is opened. */
+  connectNew: (): boolean => read(KEYS.connectNew) === '1',
+  setConnectSeen: () => {
+    if (read(KEYS.connectNew) === null) return
+    write(KEYS.connectNew, null)
+    window.dispatchEvent(new Event('mobile-preferences'))
+  },
 }
+
+/**
+ * An install from before "How Kryoto connects" is never asked on its start
+ * (the owner: no pop-ups for existing players): it keeps what it had (Automatic,
+ * or Only Kryoto's servers if its nodes switch was off) and gets the
+ * new-setting dot instead. Told apart from a first start by what the app had
+ * saved before this ran: a session, a guest, a linked PC or any of its settings.
+ */
+function keepChoiceForEarlierInstall() {
+  if (store.connectChosen()) return
+  let earlier = false
+  try {
+    for (let i = 0; i < localStorage.length && !earlier; i++) earlier = localStorage.key(i)?.startsWith('kryoto.mobile.') ?? false
+  } catch {
+    return
+  }
+  if (!earlier) return
+  write(KEYS.connect, store.connect())
+  write(KEYS.nodes, null)
+  write(KEYS.connectNew, '1')
+}
+keepChoiceForEarlierInstall()

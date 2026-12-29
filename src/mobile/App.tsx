@@ -54,7 +54,7 @@ const ChatsTab = lazy(() => loadChat().then((m) => ({ default: m.ChatsTab })))
 const ChatRuntime = lazy(() => loadChat().then((m) => ({ default: m.ChatRuntime })))
 const endChat = () => void loadChat().then((m) => m.endChat())
 import { useMobileNotifications } from '@/mobile/platform'
-import { useBackCloses } from '@/mobile/parts'
+import { holdBack, useBackCloses } from '@/mobile/parts'
 import { flushQueuedReports, PreviewReportButton } from '@/mobile/PreviewReport'
 import { PreviewPill, PreviewSheet, usePreviewRound } from '@/mobile/PreviewWelcome'
 import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
@@ -110,10 +110,27 @@ export function App() {
   const onConversation = useCallback((close: (() => void) | null) => setCloseConversation(() => close), [])
   useBackCloses(!!closeConversation, () => closeConversation?.())
   // A dialog (chat's settings, Add a friend), an open list or the emoji picker goes the way Escape takes it; with none of this, Back left the app.
-  const openOver = () => dialogCount() + floatCount()
-  const [dialogs, setDialogs] = useState(openOver)
-  useEffect(() => watchDialogs(() => setDialogs(openOver())), [])
-  useBackCloses(dialogs > 0, () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })), dialogs)
+  // Its history entry is held the moment one opens, not after App renders again:
+  // a Back pressed in between closed the page under the list (CI on 0.4.0).
+  // Each change holds a fresh entry, so after Back closes the top one, Back closes the next.
+  useEffect(() => {
+    const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    let open = 0
+    let release: (() => void) | null = null
+    const follow = () => {
+      const now = dialogCount() + floatCount()
+      if (now === open) return
+      open = now
+      release?.()
+      release = now > 0 ? holdBack(escape) : null
+    }
+    follow()
+    const stop = watchDialogs(follow)
+    return () => {
+      stop()
+      release?.()
+    }
+  }, [])
   const [chatUnread, setChatUnread] = useState(0)
   const social = socialOn(me)
   // Pinned sites and Fluxer as the chat follow the account (src/mobile/sites.ts).

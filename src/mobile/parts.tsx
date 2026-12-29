@@ -328,26 +328,31 @@ window.addEventListener('popstate', () => {
 export function useBackCloses(open: boolean, onClose: () => void, depth = 0) {
   const close = useRef(onClose)
   close.current = onClose
-  useEffect(() => {
-    if (!open) return
-    if (owed) owed -= 1
-    else history.pushState(history.state, '')
-    const layer = { close: () => close.current(), popped: false }
-    layers.push(layer)
-    return () => {
-      layers.splice(layers.indexOf(layer), 1)
-      if (layer.popped) return
-      owed += 1
-      window.clearTimeout(settling)
-      settling = window.setTimeout(() => {
-        const entries = owed
-        owed = 0
-        if (!entries) return
-        ownPops += 1
-        history.go(-entries)
-      }, 0)
-    }
-  }, [open, depth])
+  useEffect(() => (open ? holdBack(() => close.current()) : undefined), [open, depth])
+}
+
+/**
+ * `useBackCloses` outside React's turn: the entry is held the moment this is
+ * called, not after the next render. Returns how to let it go.
+ */
+export function holdBack(onClose: () => void): () => void {
+  if (owed) owed -= 1
+  else history.pushState(history.state, '')
+  const layer = { close: onClose, popped: false }
+  layers.push(layer)
+  return () => {
+    layers.splice(layers.indexOf(layer), 1)
+    if (layer.popped) return
+    owed += 1
+    window.clearTimeout(settling)
+    settling = window.setTimeout(() => {
+      const entries = owed
+      owed = 0
+      if (!entries) return
+      ownPops += 1
+      history.go(-entries)
+    }, 0)
+  }
 }
 
 /**

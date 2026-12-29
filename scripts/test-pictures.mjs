@@ -26,6 +26,7 @@ async function phone({ nsfw = false, held = null, broken = () => false } = {}) {
   page.asked = []
   await page.route('https://kryo.to/**', (route) => {
     const p = new URL(route.request().url()).pathname
+    page.asked.push(p)
     if (p === '/api/auth/me') return route.fulfill({ json: { user: { id: '1', username: 'perktest', displayName: 'Perk Test', features: {}, perks: [], recentAvatars: [], recentBanners: [] } } })
     if (p === '/api/games/test-game') return route.fulfill({ json: { game: { slug: 'test-game', title: 'Test Game', genres: [], version: '1.0', nsfw, created_at: '2026-11-01T00:00:00Z' }, related: [], art: { screenshots: shots } } })
     if (p === '/api/games/test-game/comments') return route.fulfill({ json: { comments: [comment] } })
@@ -48,7 +49,15 @@ async function phone({ nsfw = false, held = null, broken = () => false } = {}) {
   await page.getByRole('button', { name: process.env.DESIGN === 'classic' ? /classic/i : 'Keep the new look' }).first().click()
   await page.getByRole('dialog', { name: 'Kryoto has a new look' }).waitFor({ state: 'detached' })
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('mobile-open-game', { detail: 'test-game', cancelable: true })))
-  await page.getByRole('button', { name: 'Open screenshot 1 of 5' }).waitFor()
+  try {
+    await page.getByRole('button', { name: 'Open screenshot 1 of 5' }).waitFor()
+  } catch (e) {
+    // What the phone shows instead, so a failure on CI can be read from its log.
+    console.log('SCREEN', (await page.locator('body').innerText()).slice(0, 1500))
+    console.log('ERRORS', errors.join(' | '))
+    console.log('ASKED', page.asked.join(' '))
+    throw e
+  }
   return page
 }
 const shot = async (page, name) => {

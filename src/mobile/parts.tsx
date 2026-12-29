@@ -307,10 +307,12 @@ let settling = 0
 let settlePending = false
 /** Pops that are that taking back, not Back being pressed. */
 let ownPops = 0
+/** Pops of pages App takes off itself (`goBackBy`): a tab, a notification, the sign-in. */
+let pagePops = 0
 /** What waits for that taking back to land (`afterBackSettles`). */
 let waiting: (() => void)[] = []
 
-const settled = () => !settlePending && !ownPops
+const settled = () => !settlePending && !ownPops && !pagePops
 function runWaiting() {
   if (!settled() || !waiting.length) return
   const now = waiting
@@ -322,8 +324,12 @@ window.addEventListener('popstate', () => {
   if (ownPops) {
     ownPops -= 1
     // A turn on: App's own popstate reads this entry first, then the new one goes on top.
-    if (!ownPops) window.setTimeout(runWaiting, 0)
+    if (settled()) window.setTimeout(runWaiting, 0)
     return
+  }
+  if (pagePops) {
+    pagePops -= 1
+    if (settled()) window.setTimeout(runWaiting, 0)
   }
   const top = layers.at(-1)
   if (!top) return
@@ -371,14 +377,27 @@ export function holdBack(onClose: () => void): () => void {
 }
 
 /**
- * Runs `push` now, or, while a closed layer's entries are being taken back,
- * once they are: an entry pushed in between is the one `history.go` lands
- * past, and the page it holds closes at once (a game opened as the new-look
- * message went, CI on Linux). Every `history.pushState` goes through this.
+ * Runs `push` now, or, while a closed layer's entries or App's pages
+ * (`goBackBy`) are being taken back, once they are: an entry pushed in
+ * between is the one `history.go` lands past, and the page it holds closes at
+ * once (a game opened as the new-look message went, CI on Linux). Every
+ * `history.pushState` goes through this.
  */
 export function afterBackSettles(push: () => void) {
   if (settled()) push()
   else waiting.push(push)
+}
+
+/**
+ * `history.go(-entries)` for pages App takes off itself (a tab, a notification,
+ * Message from a game's Players, the sign-in once done): what is pushed before
+ * it lands waits for it (`afterBackSettles`), or the go lands past the new
+ * page and closes it.
+ */
+export function goBackBy(entries: number) {
+  if (entries <= 0) return
+  pagePops += 1
+  history.go(-entries)
 }
 
 /**

@@ -121,8 +121,20 @@ try {
   await page.getByRole('heading', { name: 'Test Game' }).first().waitFor({ timeout: 10_000 })
   assert.ok(calls.some((c) => c.method === 'POST' && c.path === '/api/notifications' && c.body?.includes('n1')), 'opening marks it read')
   pass('a game notification opens the game page in the app and is marked read')
+  // A tab takes the open pages off with history.go; a page opened before that lands stays open.
+  const libraryTab = nav.getByRole('button', { name: /^Library/ })
+  await libraryTab.evaluate((tab, slug) => {
+    tab.click()
+    window.dispatchEvent(new CustomEvent('mobile-open-game', { detail: slug, cancelable: true }))
+  }, SLUG)
+  await page.waitForTimeout(600)
+  assert.equal(await libraryTab.getAttribute('aria-current'), 'page', 'the Library tab is open')
+  assert.ok(await page.getByRole('heading', { name: 'Test Game' }).first().isVisible(), 'the game page opened with the tab change is still open')
   await page.goBack()
-  await page.goBack()
+  await page.getByRole('heading', { name: 'Test Game' }).first().waitFor({ state: 'detached' })
+  assert.equal(await libraryTab.getAttribute('aria-current'), 'page', 'Back closed the game page, not the tab')
+  pass('a page opened as a tab change goes stays open, and Back closes it')
+  await profileTab.click()
 
   await page.getByRole('button', { name: /^Settings/ }).click()
   for (const group of ['This phone', 'Your PC and Remote', 'Your kryo.to account']) await page.getByText(group, { exact: true }).waitFor()

@@ -54,7 +54,7 @@ const ChatsTab = lazy(() => loadChat().then((m) => ({ default: m.ChatsTab })))
 const ChatRuntime = lazy(() => loadChat().then((m) => ({ default: m.ChatRuntime })))
 const endChat = () => void loadChat().then((m) => m.endChat())
 import { useMobileNotifications } from '@/mobile/platform'
-import { afterBackSettles, holdBack, useBackCloses } from '@/mobile/parts'
+import { afterBackSettles, goBackBy, holdBack, useBackCloses } from '@/mobile/parts'
 import { flushQueuedReports, PreviewReportButton } from '@/mobile/PreviewReport'
 import { PreviewPill, PreviewSheet, usePreviewRound } from '@/mobile/PreviewWelcome'
 import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
@@ -354,7 +354,7 @@ export function App() {
   }, [])
   /** Takes the sign-in's history entry back off; the pop closes it. */
   const closeSignIn = useCallback(() => {
-    if (signingRef.current) history.back()
+    if (signingRef.current) goBackBy(1)
   }, [])
 
   const push = useCallback((page: Page) => {
@@ -369,13 +369,13 @@ export function App() {
     const opened = (e: Event) => {
       const target = (e as CustomEvent<string>).detail
       if (target === 'downloads') {
-        if (depth.current > 0) history.go(-depth.current)
+        goBackBy(depth.current)
         depth.current = 0
         setTab('library')
         setStack([])
         setDownloadsRequest((n) => n + 1)
       } else if (target === 'chats') {
-        if (depth.current > 0) history.go(-depth.current)
+        goBackBy(depth.current)
         depth.current = 0
         setChatOpened(true)
         setKryotoChat(true)
@@ -392,7 +392,7 @@ export function App() {
     const open = (e: Event) => {
       const username = (e as CustomEvent<string>).detail
       if (typeof username !== 'string' || !username) return
-      if (depth.current > 0) history.go(-depth.current)
+      goBackBy(depth.current)
       depth.current = 0
       setStack([])
       setChatOpened(true)
@@ -416,7 +416,8 @@ export function App() {
   }, [push])
   const openTab = (next: Tab) => {
     if (next !== tab) setSlide(TABS.findIndex((t) => t.id === next) > TABS.findIndex((t) => t.id === tab) ? 28 : -28)
-    if (depth.current > 0) history.go(-depth.current)
+    // Pages pushed before this lands wait for it (parts.tsx goBackBy).
+    goBackBy(depth.current)
     depth.current = 0
     setStack([])
     setTab(next)
@@ -433,11 +434,9 @@ export function App() {
       if (place.section) push({ kind: 'settings', section: place.section })
       revealSetting(place.anchor)
     }
-    // Opening the tab takes the open pages off through history: Settings goes on once that has happened.
-    const deep = depth.current > 0
+    // Opening the tab takes the open pages off through history; Settings' pushes wait for that (goBackBy).
     openTab('profile')
-    if (deep) window.addEventListener('popstate', () => window.setTimeout(go, 0), { once: true })
-    else go()
+    go()
   }
 
   // Download pressed with no PC linked: Connect opens over the game's page; once a PC

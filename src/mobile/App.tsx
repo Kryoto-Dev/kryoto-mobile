@@ -616,11 +616,12 @@ export function App() {
             }}
           />
         ) : null}
-        {/* Before the app opens (the welcome, sign-in) Report is there too: sign-in is what breaks most. */}
+        {/* Before the app opens (the welcome, sign-in) Report is there too: sign-in is what breaks most.
+            On the welcome they sit at the top, so they cover none of its buttons (Continue, Continue as guest). */}
         {IS_PREVIEW_BUILD && (phase === 'welcome' || signingIn) ? (
           <div className="relative z-[80]">
-            <PreviewPill onOpen={() => setAboutPreview(true)} />
-            <PreviewReportButton token={token} page={signingIn ? 'sign-in' : 'welcome'} username={me?.username ?? null} />
+            <PreviewPill onOpen={() => setAboutPreview(true)} top={!signingIn} />
+            <PreviewReportButton token={token} page={signingIn ? 'sign-in' : 'welcome'} username={me?.username ?? null} top={!signingIn} />
           </div>
         ) : null}
         {IS_PREVIEW_BUILD && (aboutPreview || (preview.due && (phase === 'main' || phase === 'welcome') && !signingIn)) ? (

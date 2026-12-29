@@ -76,8 +76,14 @@ function useMove(list: Collection[] | null, setList: (change: (l: Collection[] |
   }
 }
 
-/** Up and down on a row, 32px drawn and 44px to press in either design (the edge starts inside the 1px border); the two never overlap. */
-const MOVE = "relative before:absolute before:-inset-[7px]! before:content-['']"
+/**
+ * A small button on a row: 32px drawn, 46px to press in either design (8px past the
+ * padding edge, 7 past the 1px border). Neighbours stand 16px apart (MOVES), so two
+ * press areas never meet: a press 21px off-centre still lands on its own button,
+ * whatever sub-pixel place the row gets.
+ */
+const MOVE = "relative before:absolute before:-inset-[8px]! before:content-['']"
+const MOVES = "flex shrink-0 gap-4"
 
 /** A collection; with `moves`, one of your own that can stand higher or lower. */
 function Row({ collection, onOpen, moves }: { collection: Collection; onOpen: () => void; moves?: { up?: () => void; down?: () => void } }) {
@@ -95,7 +101,7 @@ function Row({ collection, onOpen, moves }: { collection: Collection; onOpen: ()
         </span>
       </button>
       {moves ? (
-        <span className="flex shrink-0 gap-3">
+        <span className={MOVES}>
           <IconButton label={t('settings.downloadOrder.moveNameUp', { name: collection.name })} disabled={!moves.up} onClick={moves.up} className={MOVE}>
             <ArrowUp className="size-3.5" />
           </IconButton>
@@ -457,14 +463,14 @@ export function CollectionPage({ id }: { id: string }) {
                       </span>
                     </button>
                     {editor ? (
-                      <span className="flex shrink-0 gap-1">
-                        <IconButton label={t('mobile.collections.moveTitleUp', { title: g.title })} disabled={i === 0} onClick={() => void move(i, -1)}>
+                      <span className={MOVES}>
+                        <IconButton label={t('mobile.collections.moveTitleUp', { title: g.title })} disabled={i === 0} onClick={() => void move(i, -1)} className={MOVE}>
                           <ArrowUp className="size-3.5" />
                         </IconButton>
-                        <IconButton label={t('mobile.collections.moveTitleDown', { title: g.title })} disabled={i === collection.games.length - 1} onClick={() => void move(i, 1)}>
+                        <IconButton label={t('mobile.collections.moveTitleDown', { title: g.title })} disabled={i === collection.games.length - 1} onClick={() => void move(i, 1)} className={MOVE}>
                           <ArrowDown className="size-3.5" />
                         </IconButton>
-                        <IconButton label={t('mobile.collections.takeTitleOut', { title: g.title })} onClick={() => void remove(g)}>
+                        <IconButton label={t('mobile.collections.takeTitleOut', { title: g.title })} onClick={() => void remove(g)} className={MOVE}>
                           <X className="size-3.5" />
                         </IconButton>
                       </span>

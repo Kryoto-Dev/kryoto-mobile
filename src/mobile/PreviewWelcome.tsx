@@ -79,8 +79,8 @@ function roundEnds({ t, language }: Translator, iso: string | null | undefined):
   return t('shell.previewWelcome.endsAt', { day, time })
 }
 
-/** "Preview" beside Report: always there in the Preview, opens the sheet below. */
-export function PreviewPill({ onOpen }: { onOpen: () => void }) {
+/** "Preview" beside Report: always there in the Preview, opens the sheet below. `top`: at the top, clear of the welcome's buttons. */
+export function PreviewPill({ onOpen, top = false }: { onOpen: () => void; top?: boolean }) {
   const t = useT()
   if (!IS_PREVIEW_BUILD) return null
   return (
@@ -89,7 +89,7 @@ export function PreviewPill({ onOpen }: { onOpen: () => void }) {
       data-screenshot-skip
       onClick={onOpen}
       aria-label={t('mobile.preview.aboutKryotoMobilePreview')}
-      className="kryo-pill fixed bottom-[calc(var(--sab)+4.75rem)] right-[6.75rem] z-40 flex h-9 items-center gap-1.5 border border-primary bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-primary shadow-lg"
+      className={`kryo-pill fixed ${top ? 'top-[calc(var(--sat)+0.75rem)]' : 'bottom-[calc(var(--sab)+4.75rem)]'} right-[6.75rem] z-40 flex h-9 items-center gap-1.5 border border-primary bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-primary shadow-lg`}
     >
       <FlaskConical className="size-3.5" aria-hidden />
       {t('shell.previewWelcome.pill')}

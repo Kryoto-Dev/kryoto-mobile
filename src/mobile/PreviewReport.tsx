@@ -169,7 +169,8 @@ async function sendSignedOut(q: Queued): Promise<boolean> {
   }
 }
 
-export function PreviewReportButton({ token, page, username }: { token: string | null; page: string; username: string | null }) {
+/** Report, always there in the Preview. `top`: at the top, clear of the welcome's buttons. */
+export function PreviewReportButton({ token, page, username, top = false }: { token: string | null; page: string; username: string | null; top?: boolean }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const [taking, setTaking] = useState(false)
@@ -189,7 +190,7 @@ export function PreviewReportButton({ token, page, username }: { token: string |
           setTaking(false)
           setOpen(true)
         }}
-        className="kryo-pill fixed bottom-[calc(var(--sab)+4.75rem)] right-4 z-40 flex h-9 items-center gap-1.5 border border-border bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground shadow-lg"
+        className={cn('kryo-pill fixed right-4 z-40 flex h-9 items-center gap-1.5 border border-border bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground shadow-lg', top ? 'top-[calc(var(--sat)+0.75rem)]' : 'bottom-[calc(var(--sab)+4.75rem)]')}
       >
         <MessageSquarePlus className="size-3.5" />
         {taking ? t('mobile.preview.picture') : t('shell.previewReport.report')}

@@ -345,6 +345,8 @@ try {
   })
   await signedOut.goto('http://localhost:1423/mobile.html')
   await signedOut.getByRole('button', { name: 'Got it' }).click({ timeout: 20_000 })
+  // A first start asks How Kryoto connects once, before Sign in.
+  await signedOut.getByRole('button', { name: 'Continue', exact: true }).click()
   await signedOut.getByRole('button', { name: /^Sign in/ }).click()
   await signedOut.getByText('Waiting for approval').waitFor()
   await signedOut.getByRole('button', { name: /^Report a bug/ }).click()

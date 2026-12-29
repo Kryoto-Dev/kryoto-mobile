@@ -54,7 +54,7 @@ const ChatsTab = lazy(() => loadChat().then((m) => ({ default: m.ChatsTab })))
 const ChatRuntime = lazy(() => loadChat().then((m) => ({ default: m.ChatRuntime })))
 const endChat = () => void loadChat().then((m) => m.endChat())
 import { useMobileNotifications } from '@/mobile/platform'
-import { holdBack, useBackCloses } from '@/mobile/parts'
+import { afterBackSettles, holdBack, useBackCloses } from '@/mobile/parts'
 import { flushQueuedReports, PreviewReportButton } from '@/mobile/PreviewReport'
 import { PreviewPill, PreviewSheet, usePreviewRound } from '@/mobile/PreviewWelcome'
 import { IS_PREVIEW_BUILD } from '@/lib/endpoint'
@@ -343,11 +343,14 @@ export function App() {
     return () => window.removeEventListener('popstate', onPop)
   }, [])
 
+  // History entries go on once a closed layer's are taken back (parts.tsx afterBackSettles).
   const openSignIn = useCallback(() => {
-    if (signingRef.current) return
-    signingRef.current = true
-    history.pushState({ kdepth: depth.current, ksignin: true }, '')
-    setSigningIn(true)
+    afterBackSettles(() => {
+      if (signingRef.current) return
+      signingRef.current = true
+      history.pushState({ kdepth: depth.current, ksignin: true }, '')
+      setSigningIn(true)
+    })
   }, [])
   /** Takes the sign-in's history entry back off; the pop closes it. */
   const closeSignIn = useCallback(() => {
@@ -355,9 +358,11 @@ export function App() {
   }, [])
 
   const push = useCallback((page: Page) => {
-    depth.current += 1
-    history.pushState({ kdepth: depth.current }, '')
-    setStack((cur) => [...cur, page])
+    afterBackSettles(() => {
+      depth.current += 1
+      history.pushState({ kdepth: depth.current }, '')
+      setStack((cur) => [...cur, page])
+    })
   }, [])
   const back = useCallback(() => history.back(), [])
   useEffect(() => {

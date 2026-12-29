@@ -304,12 +304,25 @@ const layers: { close: () => void; popped: boolean }[] = []
 /** History entries left by layers closed from the screen, and the turn that takes them back. */
 let owed = 0
 let settling = 0
+let settlePending = false
 /** Pops that are that taking back, not Back being pressed. */
 let ownPops = 0
+/** What waits for that taking back to land (`afterBackSettles`). */
+let waiting: (() => void)[] = []
+
+const settled = () => !settlePending && !ownPops
+function runWaiting() {
+  if (!settled() || !waiting.length) return
+  const now = waiting
+  waiting = []
+  now.forEach((run) => run())
+}
 
 window.addEventListener('popstate', () => {
   if (ownPops) {
     ownPops -= 1
+    // A turn on: App's own popstate reads this entry first, then the new one goes on top.
+    if (!ownPops) window.setTimeout(runWaiting, 0)
     return
   }
   const top = layers.at(-1)
@@ -337,7 +350,7 @@ export function useBackCloses(open: boolean, onClose: () => void, depth = 0) {
  */
 export function holdBack(onClose: () => void): () => void {
   if (owed) owed -= 1
-  else history.pushState(history.state, '')
+  else afterBackSettles(() => history.pushState(history.state, ''))
   const layer = { close: onClose, popped: false }
   layers.push(layer)
   return () => {
@@ -345,14 +358,27 @@ export function holdBack(onClose: () => void): () => void {
     if (layer.popped) return
     owed += 1
     window.clearTimeout(settling)
+    settlePending = true
     settling = window.setTimeout(() => {
+      settlePending = false
       const entries = owed
       owed = 0
-      if (!entries) return
+      if (!entries) return runWaiting()
       ownPops += 1
       history.go(-entries)
     }, 0)
   }
+}
+
+/**
+ * Runs `push` now, or, while a closed layer's entries are being taken back,
+ * once they are: an entry pushed in between is the one `history.go` lands
+ * past, and the page it holds closes at once (a game opened as the new-look
+ * message went, CI on Linux). Every `history.pushState` goes through this.
+ */
+export function afterBackSettles(push: () => void) {
+  if (settled()) push()
+  else waiting.push(push)
 }
 
 /**
